@@ -1,0 +1,18 @@
+{
+  "name": "req-graph",
+  "version": "0.1.0",
+  "description": "Grafo de requerimientos versionado (módulos → tareas), editable por LLMs vía CLI, con visor web de solo lectura.",
+  "type": "module",
+  "bin": {
+    "req": "./src/cli.ts"
+  },
+  "scripts": {
+    "test": "bun test",
+    "serve": "bun src/cli.ts serve",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "typescript": "^5.6.0"
+  }
+}

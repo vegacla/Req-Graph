@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Req-Graph</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Ccircle cx=%224%22 cy=%228%22 r=%223%22 fill=%22%233d4fd1%22/%3E%3Ccircle cx=%2212%22 cy=%224%22 r=%222.5%22 fill=%22%233d4fd1%22/%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%222.5%22 fill=%22%233d4fd1%22/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6b66; --line: #e4e3df; --soft: #efeeea;
+    --mod: #3d4fd1; --mod-soft: #e9ecfd; --task: #4a4a46;
+    --nuevo: #1f8a4c; --nuevo-soft: #e3f4ea; --mod2: #b26b00; --mod2-soft: #fbf0dc;
+    --movido: #2d6fb8; --movido-soft: #e2eefa; --elim: #c0392b; --elim-soft: #fbe7e4;
+    --sel: #3d4fd1;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #151514; --panel: #1d1d1c; --ink: #ecebe6; --muted: #9a9993; --line: #2f2f2d; --soft: #262624;
+      --mod: #8f9cff; --mod-soft: #262b4d; --task: #cfcec8;
+      --nuevo: #5fcf8c; --nuevo-soft: #183324; --mod2: #f0b54f; --mod2-soft: #3a2c12;
+      --movido: #78b2f0; --movido-soft: #172a40; --elim: #f07a6c; --elim-soft: #3d1c18; --sel: #8f9cff;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink);
+         display: grid; grid-template-rows: auto 1fr; }
+  button, select, input { font: inherit; color: inherit; }
+
+  header { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line);
+           background: var(--panel); flex-wrap: wrap; }
+  .marca { font-weight: 650; letter-spacing: -0.01em; margin-right: 6px; }
+  .marca span { color: var(--mod); }
+  .buscador { position: relative; flex: 1 1 260px; max-width: 460px; }
+  .buscador input { width: 100%; padding: 7px 10px 7px 30px; border: 1px solid var(--line); border-radius: 8px;
+                    background: var(--bg); outline: none; }
+  .buscador input:focus { border-color: var(--sel); }
+  .buscador svg { position: absolute; left: 9px; top: 9px; opacity: .5; }
+  .resultados { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: var(--panel);
+                border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12);
+                max-height: 60vh; overflow: auto; z-index: 20; display: none; }
+  .resultados.abierto { display: block; }
+  .res { padding: 7px 10px; cursor: pointer; border-bottom: 1px solid var(--soft); }
+  .res:last-child { border-bottom: 0; }
+  .res:hover, .res.activo { background: var(--soft); }
+  .res .ruta { color: var(--muted); font-size: 12px; }
+  .res.elim .t { text-decoration: line-through; color: var(--muted); }
+  .ctrl { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+  .ctrl select { padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); max-width: 190px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .seg button { border: 0; background: transparent; padding: 5px 10px; cursor: pointer; color: var(--muted); }
+  .seg button.on { background: var(--soft); color: var(--ink); font-weight: 550; }
+  .resumen { margin-left: auto; color: var(--muted); font-size: 12.5px; white-space: nowrap; }
+  .vivo { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--nuevo); margin-right: 5px;
+          vertical-align: 1px; transition: box-shadow .3s; }
+  .vivo.pulso { box-shadow: 0 0 0 5px var(--nuevo-soft); }
+
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0; }
+  #lienzo { overflow: auto; min-height: 0; position: relative; }
+  aside { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; min-height: 0; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; grid-template-rows: 1fr 45vh; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+
+  .leyenda { display: flex; gap: 12px; padding: 8px 16px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line);
+             position: sticky; top: 0; background: var(--bg); z-index: 2; }
+  .leyenda i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+
+  /* Árbol */
+  .arbol { padding: 10px 8px 40px; }
+  .fila { display: flex; align-items: center; gap: 8px; padding: 3px 8px; border-radius: 6px; cursor: pointer;
+          border-left: 3px solid transparent; }
+  .fila:hover { background: var(--soft); }
+  .fila.sel { background: var(--mod-soft); }
+  .caret { width: 16px; height: 16px; display: grid; place-items: center; color: var(--muted); flex: none; border-radius: 4px; }
+  .caret:hover { background: var(--line); }
+  .caret svg { transition: transform .12s; }
+  .caret.cerrado svg { transform: rotate(-90deg); }
+  .id { font-family: var(--mono); font-size: 11.5px; color: var(--muted); flex: none; }
+  .tit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .modulo > .tit { font-weight: 600; color: var(--mod); }
+  .chip { font-size: 11px; padding: 0 6px; border-radius: 10px; background: var(--soft); color: var(--muted); flex: none; }
+  .cuenta { font-size: 11.5px; color: var(--muted); flex: none; }
+  .hijos { margin-left: 16px; border-left: 1px solid var(--line); padding-left: 4px; }
+  .fila.d-creado, .fila.d-restaurado { border-left-color: var(--nuevo); }
+  .fila.d-modificado { border-left-color: var(--mod2); }
+  .fila.d-movido { border-left-color: var(--movido); }
+  .fila.eliminado .tit { text-decoration: line-through; color: var(--muted); }
+  .fila.eliminado { opacity: .7; }
+  .fila.d-eliminado { border-left-color: var(--elim); }
+  .marcaD { font-size: 10.5px; font-weight: 600; padding: 0 5px; border-radius: 4px; flex: none; }
+  .m-creado, .m-restaurado { color: var(--nuevo); background: var(--nuevo-soft); }
+  .m-modificado { color: var(--mod2); background: var(--mod2-soft); }
+  .m-movido { color: var(--movido); background: var(--movido-soft); }
+  .m-eliminado { color: var(--elim); background: var(--elim-soft); }
+  .vacio { padding: 40px; color: var(--muted); text-align: center; }
+  .vacio code { font-family: var(--mono); background: var(--soft); padding: 2px 6px; border-radius: 4px; }
+
+  /* Grafo */
+  #svgwrap { position: absolute; inset: 0; top: 33px; cursor: grab; }
+  #svgwrap.arrastrando { cursor: grabbing; }
+  #svgwrap svg { width: 100%; height: 100%; display: block; }
+  .gn rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .gn.modulo rect { fill: var(--mod-soft); stroke: var(--mod); stroke-opacity: .35; }
+  .gn text { fill: var(--ink); font-size: 12.5px; }
+  .gn .gid { font-family: var(--mono); font-size: 10.5px; fill: var(--muted); }
+  .gn.modulo .gt { font-weight: 600; fill: var(--mod); }
+  .gn.sel rect { stroke: var(--sel); stroke-width: 2.4; stroke-opacity: 1; }
+  .gn.d-creado rect, .gn.d-restaurado rect { stroke: var(--nuevo); stroke-width: 2; stroke-opacity: 1; }
+  .gn.d-modificado rect { stroke: var(--mod2); stroke-width: 2; stroke-opacity: 1; }
+  .gn.d-movido rect { stroke: var(--movido); stroke-width: 2; stroke-opacity: 1; }
+  .gn.eliminado rect { stroke-dasharray: 4 3; fill: transparent; }
+  .gn.d-eliminado rect { stroke: var(--elim); stroke-opacity: 1; }
+  .gn.eliminado text { fill: var(--muted); text-decoration: line-through; }
+  .gn { cursor: pointer; }
+  .gtog { fill: var(--panel); stroke: var(--mod); stroke-opacity: .5; }
+  .gtogt { fill: var(--mod); font-size: 11px; font-weight: 700; pointer-events: none; }
+  .arista { fill: none; stroke: var(--line); stroke-width: 1.4; }
+  .arista.elim { stroke-dasharray: 4 3; }
+  .zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 4px; }
+  .zoom button { width: 30px; height: 30px; border: 1px solid var(--line); background: var(--panel); border-radius: 7px; cursor: pointer; }
+
+  /* Panel */
+  .det { padding: 18px 18px 40px; }
+  .det .meta { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .det h2 { margin: 6px 0 4px; font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; }
+  .det h2.tachado { text-decoration: line-through; color: var(--muted); }
+  .migas { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+  .migas a, .lnk { color: var(--mod); cursor: pointer; text-decoration: none; }
+  .migas a:hover, .lnk:hover { text-decoration: underline; }
+  .det h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 6px; font-weight: 600; }
+  .desc { white-space: pre-wrap; }
+  .det ul { margin: 0; padding-left: 18px; }
+  .det li { margin: 2px 0; }
+  .aviso { padding: 8px 10px; border-radius: 7px; font-size: 13px; margin: 10px 0; }
+  .aviso.elim { background: var(--elim-soft); color: var(--elim); }
+  .aviso.cambio { background: var(--mod2-soft); }
+  .linea { position: relative; padding-left: 18px; }
+  .linea::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 1px; background: var(--line); }
+  .ev { position: relative; padding: 0 0 14px; }
+  .ev::before { content: ""; position: absolute; left: -17px; top: 5px; width: 9px; height: 9px; border-radius: 50%;
+                background: var(--panel); border: 2px solid var(--muted); }
+  .ev.op-crear::before, .ev.op-restaurar::before { border-color: var(--nuevo); }
+  .ev.op-editar::before { border-color: var(--mod2); }
+  .ev.op-mover::before { border-color: var(--movido); }
+  .ev.op-eliminar::before { border-color: var(--elim); background: var(--elim); }
+  .ev .cab { font-size: 12px; color: var(--muted); }
+  .ev .cab b { color: var(--ink); font-weight: 600; }
+  .ev .mot { margin: 2px 0 4px; }
+  .ev .org { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+  .camb { font-size: 12.5px; margin-top: 3px; }
+  .camb .c { color: var(--muted); }
+  .antes { color: var(--elim); text-decoration: line-through; }
+  .desp { color: var(--nuevo); }
+  .ayuda { color: var(--muted); padding: 24px 18px; font-size: 13.5px; }
+  .ayuda kbd { font-family: var(--mono); font-size: 11.5px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="marca">Req<span>·</span>Graph</div>
+  <div class="buscador">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg>
+    <input id="q" placeholder="Buscar por título, descripción, criterio o ID  ( / )" autocomplete="off" />
+    <div class="resultados" id="resultados"></div>
+  </div>
+  <label class="ctrl">Ver <select id="at"></select></label>
+  <label class="ctrl">Comparar con <select id="since"></select></label>
+  <label class="ctrl"><input type="checkbox" id="elim" /> eliminados</label>
+  <div class="seg" id="vista"><button data-v="arbol" class="on">Árbol</button><button data-v="grafo">Grafo</button></div>
+  <div class="resumen"><span class="vivo" id="vivo" title="Se actualiza solo cuando cambia la base"></span><span id="resumen"></span></div>
+</header>
+<main>
+  <section id="lienzo"></section>
+  <aside id="panel"></aside>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const fecha = (iso) => iso ? new Date(iso).toLocaleString("es", { dateStyle: "medium", timeStyle: "short" }) : "";
+const CARET = '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
+const ETQ = { creado: "nuevo", restaurado: "restaurado", modificado: "modificado", movido: "movido", eliminado: "eliminado" };
+
+const params = new URLSearchParams(location.search);
+const S = {
+  at: params.get("at") || "", since: params.get("since") || "", sel: params.get("sel") || null,
+  vista: params.get("vista") || "arbol", elim: params.get("elim") === "1",
+  nodos: new Map(), hijos: new Map(), diff: new Map(), estado: null, seq: -1, colapsados: new Set(),
+  zoom: { k: 1, x: 40, y: 40 }, ajustado: false,
+};
+
+function guardarURL() {
+  const p = new URLSearchParams();
+  if (S.at) p.set("at", S.at);
+  if (S.since) p.set("since", S.since);
+  if (S.sel) p.set("sel", S.sel);
+  if (S.vista !== "arbol") p.set("vista", S.vista);
+  if (S.elim) p.set("elim", "1");
+  history.replaceState(null, "", "?" + p.toString());
+}
+
+async function api(path) {
+  const r = await fetch(path);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+// ---------- datos ----------
+async function cargarEstado() {
+  const e = await api("/api/estado");
+  const cambioLista = !S.estado || S.estado.ultimoChangeset !== e.ultimoChangeset || S.estado.baselines.length !== e.baselines.length;
+  S.estado = e;
+  if (cambioLista) llenarSelectores();
+  return e;
+}
+
+function llenarSelectores() {
+  const e = S.estado;
+  const opts = (vacio) => {
+    let h = `<option value="">${vacio}</option>`;
+    if (e.baselines.length) {
+      h += `<optgroup label="Baselines">` + e.baselines.map((b) => `<option value="${esc(b.nombre)}">⚑ ${esc(b.nombre)} (#${b.changeset})</option>`).join("") + `</optgroup>`;
+    }
+    h += `<optgroup label="Changesets">` + [...e.changesets].reverse().map((c) =>
+      `<option value="cs:${c.id}">#${c.id} · ${esc(c.motivo.slice(0, 48))}${c.motivo.length > 48 ? "…" : ""}</option>`).join("") + `</optgroup>`;
+    return h;
+  };
+  $("#at").innerHTML = opts("Actual");
+  $("#since").innerHTML = opts("— nada —");
+  $("#at").value = S.at; $("#since").value = S.since;
+}
+
+async function cargarGrafo() {
+  const q = new URLSearchParams();
+  if (S.at) q.set("at", S.at);
+  if (S.since) q.set("since", S.since);
+  const g = await api("/api/grafo?" + q);
+  S.nodos = new Map(g.nodos.map((n) => [n.id, n]));
+  S.hijos = new Map();
+  for (const n of g.nodos) {
+    const k = n.padre ?? "";
+    if (!S.hijos.has(k)) S.hijos.set(k, []);
+    S.hijos.get(k).push(n);
+  }
+  for (const l of S.hijos.values()) l.sort((a, b) => a.orden - b.orden);
+  S.diff = new Map((g.diff || []).map((d) => [d.id, d]));
+  const vivos = g.nodos.filter((n) => !n.eliminado);
+  const m = vivos.filter((n) => n.tipo === "modulo").length;
+  $("#resumen").textContent = `${m} módulos · ${vivos.length - m} tareas · ${g.nodos.length - vivos.length} eliminados` + (g.momento.etiqueta !== "actual" ? ` · ${g.momento.etiqueta}` : "");
+  render();
+}
+
+function estadoDiff(id) {
+  const d = S.diff.get(id);
+  if (!d) return null;
+  if (d.tipo === "modificado" && d.movido && !d.campos.length) return "movido";
+  return d.tipo;
+}
+
+function visible(n) {
+  return !n.eliminado || S.elim || estadoDiff(n.id) === "eliminado";
+}
+
+function hijosVisibles(id) {
+  return (S.hijos.get(id ?? "") || []).filter(visible);
+}
+
+function ruta(id) {
+  const out = [];
+  let p = S.nodos.get(id)?.padre;
+  const vistos = new Set();
+  while (p && !vistos.has(p)) { vistos.add(p); const n = S.nodos.get(p); if (!n) break; out.unshift(n); p = n.padre; }
+  return out;
+}
+
+function contarTareas(id) {
+  let c = 0;
+  for (const h of hijosVisibles(id)) c += h.tipo === "tarea" ? (h.eliminado ? 0 : 1) : contarTareas(h.id);
+  return c;
+}
+
+// ---------- render ----------
+function render() {
+  guardarURL();
+  const l = $("#lienzo");
+  if (!S.nodos.size) {
+    l.innerHTML = `<div class="vacio">El grafo está vacío.<br><br>Crea nodos con <code>req apply</code> (ver <code>req help apply</code>).</div>`;
+    renderPanel();
+    return;
+  }
+  const leyenda = S.since ? `<div class="leyenda">Cambios desde <b style="color:var(--ink)">${esc($("#since").selectedOptions[0]?.textContent || S.since)}</b>
+     <span><i style="background:var(--nuevo)"></i>nuevo</span><span><i style="background:var(--mod2)"></i>modificado</span>
+     <span><i style="background:var(--movido)"></i>movido</span><span><i style="background:var(--elim)"></i>eliminado</span></div>` : `<div class="leyenda">Clic en un nodo para ver su detalle e historial · doble clic en un módulo para plegarlo</div>`;
+  if (S.vista === "arbol") {
+    l.innerHTML = leyenda + `<div class="arbol">${hijosVisibles(null).map(filaHTML).join("")}</div>`;
+  } else {
+    l.innerHTML = leyenda + `<div id="svgwrap"></div>`;
+    renderGrafo();
+  }
+  renderPanel();
+}
+
+function filaHTML(n) {
+  const d = estadoDiff(n.id);
+  const hijos = n.tipo === "modulo" ? hijosVisibles(n.id) : [];
+  const cerrado = S.colapsados.has(n.id);
+  const cls = ["fila", n.tipo, n.eliminado ? "eliminado" : "", d ? "d-" + d : "", S.sel === n.id ? "sel" : ""].join(" ");
+  const caret = n.tipo === "modulo" && hijos.length ? `<span class="caret ${cerrado ? "cerrado" : ""}" data-tog="${esc(n.id)}">${CARET}</span>` : `<span class="caret"></span>`;
+  const chip = n.estado && n.estado !== "propuesto" ? `<span class="chip">${esc(n.estado)}</span>` : "";
+  const marca = d ? `<span class="marcaD m-${d}">${ETQ[d]}</span>` : "";
+  const cuenta = n.tipo === "modulo" ? `<span class="cuenta">${contarTareas(n.id)}</span>` : "";
+  let h = `<div class="${cls}" data-id="${esc(n.id)}">${caret}<span class="id">${esc(n.id)}</span><span class="tit">${esc(n.titulo)}</span>${chip}${marca}${cuenta}</div>`;
+  if (hijos.length && !cerrado) h += `<div class="hijos">${hijos.map(filaHTML).join("")}</div>`;
+  return h;
+}
+
+// ---------- grafo SVG ----------
+const NW = 230, NH = 46, CX = 270, RY = 58;
+function layout() {
+  const pos = new Map();
+  let fila = 0;
+  const visitar = (n, prof) => {
+    const hijos = n.tipo === "modulo" && !S.colapsados.has(n.id) ? hijosVisibles(n.id) : [];
+    if (!hijos.length) { pos.set(n.id, { x: prof * CX, y: fila++ * RY, n }); return; }
+    const ys = hijos.map((h) => { visitar(h, prof + 1); return pos.get(h.id).y; });
+    pos.set(n.id, { x: prof * CX, y: (ys[0] + ys[ys.length - 1]) / 2, n });
+  };
+  for (const r of hijosVisibles(null)) { visitar(r, 0); fila += 0.4; }
+  return pos;
+}
+
+function cortar(s, max) { return s.length > max ? s.slice(0, max - 1) + "…" : s; }
+
+function renderGrafo() {
+  const wrap = $("#svgwrap");
+  const pos = layout();
+  let aristas = "", nodos = "";
+  for (const { x, y, n } of pos.values()) {
+    if (n.padre && pos.has(n.padre)) {
+      const p = pos.get(n.padre);
+      const x1 = p.x + NW, y1 = p.y + NH / 2, x2 = x, y2 = y + NH / 2, mx = (x1 + x2) / 2;
+      aristas += `<path class="arista ${n.eliminado ? "elim" : ""}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
+    }
+    const d = estadoDiff(n.id);
+    const cls = ["gn", n.tipo, n.eliminado ? "eliminado" : "", d ? "d-" + d : "", S.sel === n.id ? "sel" : ""].join(" ");
+    const sub = [n.id, n.estado !== "propuesto" ? n.estado : "", d ? ETQ[d] : ""].filter(Boolean).join(" · ");
+    const nh = n.tipo === "modulo" ? (S.hijos.get(n.id) || []).filter(visible).length : 0;
+    const tog = nh ? `<g data-tog="${esc(n.id)}" style="cursor:pointer"><circle class="gtog" cx="${x + NW}" cy="${y + NH / 2}" r="8"/><text class="gtogt" x="${x + NW}" y="${y + NH / 2 + 4}" text-anchor="middle">${S.colapsados.has(n.id) ? "+" : "−"}</text></g>` : "";
+    nodos += `<g class="${cls}" data-id="${esc(n.id)}"><title>${esc(n.titulo)}</title><rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="8"/>
+      <text class="gt" x="${x + 12}" y="${y + 19}">${esc(cortar(n.titulo, 30))}</text>
+      <text class="gid" x="${x + 12}" y="${y + 35}">${esc(sub)}</text></g>${tog}`;
+  }
+  wrap.innerHTML = `<svg><g id="vp">${aristas}${nodos}</g></svg><div class="zoom"><button data-z="in" title="Acercar">+</button><button data-z="out" title="Alejar">−</button><button data-z="fit" title="Ajustar">⤢</button></div>`;
+  S.pos = pos;
+  if (!S.ajustado) { ajustar(); S.ajustado = true; } else aplicarZoom();
+  interaccionGrafo(wrap);
+}
+
+function aplicarZoom() {
+  const vp = $("#vp");
+  if (vp) vp.setAttribute("transform", `translate(${S.zoom.x},${S.zoom.y}) scale(${S.zoom.k})`);
+}
+
+function ajustar() {
+  const wrap = $("#svgwrap");
+  if (!wrap || !S.pos?.size) return;
+  let maxX = 0, maxY = 0;
+  for (const p of S.pos.values()) { maxX = Math.max(maxX, p.x + NW); maxY = Math.max(maxY, p.y + NH); }
+  const W = wrap.clientWidth, H = wrap.clientHeight;
+  const k = Math.min(1.2, Math.max(0.2, Math.min((W - 60) / maxX, (H - 60) / maxY)));
+  S.zoom = { k, x: (W - maxX * k) / 2, y: Math.max(20, (H - maxY * k) / 2) };
+  aplicarZoom();
+}
+
+function centrarEn(id) {
+  const wrap = $("#svgwrap");
+  const p = S.pos?.get(id);
+  if (!wrap || !p) return;
+  S.zoom.k = Math.max(S.zoom.k, 0.8);
+  S.zoom.x = wrap.clientWidth / 2 - (p.x + NW / 2) * S.zoom.k;
+  S.zoom.y = wrap.clientHeight / 2 - (p.y + NH / 2) * S.zoom.k;
+  aplicarZoom();
+}
+
+function interaccionGrafo(wrap) {
+  const svg = wrap.querySelector("svg");
+  let arr = null;
+  svg.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".gn,[data-tog]")) return;
+    arr = { x: e.clientX, y: e.clientY, zx: S.zoom.x, zy: S.zoom.y };
+    wrap.classList.add("arrastrando"); svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener("pointermove", (e) => {
+    if (!arr) return;
+    S.zoom.x = arr.zx + e.clientX - arr.x; S.zoom.y = arr.zy + e.clientY - arr.y; aplicarZoom();
+  });
+  svg.addEventListener("pointerup", () => { arr = null; wrap.classList.remove("arrastrando"); });
+  svg.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const r = svg.getBoundingClientRect();
+    const mx = e.clientX - r.left, my = e.clientY - r.top;
+    const f = Math.exp(-e.deltaY * 0.0015);
+    const k = Math.min(2.5, Math.max(0.15, S.zoom.k * f));
+    S.zoom.x = mx - ((mx - S.zoom.x) * k) / S.zoom.k;
+    S.zoom.y = my - ((my - S.zoom.y) * k) / S.zoom.k;
+    S.zoom.k = k; aplicarZoom();
+  }, { passive: false });
+  wrap.querySelector(".zoom").addEventListener("click", (e) => {
+    const z = e.target.closest("button")?.dataset.z;
+    if (z === "fit") return ajustar();
+    if (!z) return;
+    const f = z === "in" ? 1.25 : 0.8, cx = wrap.clientWidth / 2, cy = wrap.clientHeight / 2;
+    const k = Math.min(2.5, Math.max(0.15, S.zoom.k * f));
+    S.zoom.x = cx - ((cx - S.zoom.x) * k) / S.zoom.k; S.zoom.y = cy - ((cy - S.zoom.y) * k) / S.zoom.k; S.zoom.k = k;
+    aplicarZoom();
+  });
+}
+
+// ---------- panel ----------
+let tokenPanel = 0;
+async function renderPanel() {
+  const p = $("#panel");
+  const n = S.sel && S.nodos.get(S.sel);
+  if (!n) {
+    p.innerHTML = `<div class="ayuda"><p>Selecciona un nodo para ver su detalle y su historial completo.</p>
+      <p>Este visor es de solo lectura: el grafo se modifica con la CLI <code>req</code>, normalmente desde un LLM. Se actualiza solo cuando hay cambios.</p>
+      <p><kbd>/</kbd> buscar · <kbd>Esc</kbd> cerrar búsqueda · <kbd>↑</kbd><kbd>↓</kbd> navegar resultados</p></div>`;
+    return;
+  }
+  const r = ruta(n.id);
+  const d = S.diff.get(n.id);
+  const hijos = n.tipo === "modulo" ? (S.hijos.get(n.id) || []) : [];
+  const vivos = hijos.filter((h) => !h.eliminado);
+  let h = `<div class="det">
+    <div class="meta"><span>${esc(n.id)}</span><span>· ${n.tipo}</span><span>· v${n.version}</span><span class="chip">${esc(n.estado)}</span></div>
+    <h2 class="${n.eliminado ? "tachado" : ""}">${esc(n.titulo)}</h2>
+    <div class="migas">${r.length ? r.map((x) => `<a data-ir="${esc(x.id)}">${esc(x.titulo)}</a>`).join(" › ") : "raíz"}</div>`;
+  if (n.eliminado) h += `<div class="aviso elim">Eliminado el ${fecha(n.modificado)} (changeset #${n.modificadoEn}). Se conserva con su historial.</div>`;
+  if (d) {
+    const partes = [];
+    if (d.tipo !== "modificado") partes.push(ETQ[d.tipo]);
+    if (d.movido) partes.push(`movido desde ${esc(S.nodos.get(d.movido.desde)?.titulo || d.movido.desde || "raíz")}`);
+    for (const c of d.campos) partes.push(`${esc(c.campo)} cambió`);
+    h += `<div class="aviso cambio">Desde la comparación: ${partes.join(" · ")}</div>`;
+  }
+  if (n.descripcion) h += `<h3>Descripción</h3><div class="desc">${esc(n.descripcion)}</div>`;
+  if (n.criterios.length) h += `<h3>Criterios de aceptación</h3><ul>${n.criterios.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>`;
+  if (n.etiquetas.length) h += `<h3>Etiquetas</h3><div>${n.etiquetas.map((e) => `<span class="chip">#${esc(e)}</span>`).join(" ")}</div>`;
+  if (n.tipo === "modulo") {
+    h += `<h3>Contiene (${vivos.length}${hijos.length > vivos.length ? ` + ${hijos.length - vivos.length} eliminados` : ""})</h3>`;
+    h += hijos.length ? `<ul>${hijos.filter((x) => !x.eliminado || S.elim).map((x) => `<li><a class="lnk" data-ir="${esc(x.id)}">${esc(x.titulo)}</a> <span class="id">${esc(x.id)}</span>${x.eliminado ? ' <span class="chip">eliminado</span>' : ""}</li>`).join("")}</ul>` : `<div class="c">Sin hijos todavía</div>`;
+  }
+  h += `<h3>Historial</h3><div class="linea" id="hist"><div class="c">Cargando…</div></div></div>`;
+  p.innerHTML = h;
+  const t = ++tokenPanel;
+  try {
+    const hist = await api(`/api/nodo/${encodeURIComponent(n.id)}/historial`);
+    if (t !== tokenPanel) return;
+    $("#hist").innerHTML = [...hist].reverse().map(eventoHTML).join("");
+  } catch (e) { $("#hist").textContent = e.message; }
+}
+
+function valor(v) {
+  if (v === null || v === undefined || v === "") return "∅";
+  if (Array.isArray(v)) return v.length ? v.map(esc).join("; ") : "∅";
+  if (typeof v === "string" && S.nodos.has(v)) return `${esc(S.nodos.get(v).titulo)} <span class="id">${esc(v)}</span>`;
+  return esc(String(v));
+}
+
+function eventoHTML(e) {
+  const OPS = { crear: "Creado", editar: "Editado", mover: "Movido", eliminar: "Eliminado", restaurar: "Restaurado" };
+  let c = "";
+  if (e.op === "editar" || e.op === "mover") {
+    c = e.cambios.filter((x) => x.campo !== "eliminado").map((x) =>
+      `<div class="camb"><span class="c">${esc(x.campo)}:</span> <span class="antes">${valor(x.antes)}</span> → <span class="desp">${valor(x.despues)}</span></div>`).join("");
+  }
+  if (e.op === "crear") {
+    const p = e.cambios.find((x) => x.campo === "padre");
+    c = `<div class="camb"><span class="c">en</span> ${p ? valor(p.despues) : "raíz"}</div>`;
+  }
+  if (e.razon) c += `<div class="camb"><span class="c">razón:</span> ${esc(e.razon)}</div>`;
+  if (e.cascadaDesde) c += `<div class="camb"><span class="c">en cascada desde</span> <a class="lnk" data-ir="${esc(e.cascadaDesde)}">${esc(e.cascadaDesde)}</a></div>`;
+  return `<div class="ev op-${e.op}"><div class="cab"><b>v${e.version} · ${OPS[e.op]}</b> · ${fecha(e.fecha)} · #${e.changeset}${e.autor ? " · " + esc(e.autor) : ""}</div>
+    <div class="mot">${esc(e.motivo)}</div>${e.origen ? `<div class="org">${esc(e.origen)}</div>` : ""}${c}</div>`;
+}
+
+// ---------- selección y eventos ----------
+function seleccionar(id, centrar = true) {
+  if (!S.nodos.has(id)) return;
+  S.sel = id;
+  for (const a of ruta(id)) S.colapsados.delete(a.id);
+  const n = S.nodos.get(id);
+  if (n.eliminado && !S.elim && estadoDiff(id) !== "eliminado") { S.elim = true; $("#elim").checked = true; }
+  render();
+  if (centrar) requestAnimationFrame(() => {
+    if (S.vista === "grafo") centrarEn(id);
+    else document.querySelector(`.fila[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest" });
+  });
+}
+
+$("#lienzo").addEventListener("click", (e) => {
+  const tog = e.target.closest("[data-tog]");
+  if (tog) { const id = tog.dataset.tog; S.colapsados.has(id) ? S.colapsados.delete(id) : S.colapsados.add(id); render(); return; }
+  const f = e.target.closest("[data-id]");
+  if (f) seleccionar(f.dataset.id, false);
+});
+$("#lienzo").addEventListener("dblclick", (e) => {
+  const f = e.target.closest("[data-id]");
+  const n = f && S.nodos.get(f.dataset.id);
+  if (n?.tipo === "modulo") { S.colapsados.has(n.id) ? S.colapsados.delete(n.id) : S.colapsados.add(n.id); render(); }
+});
+$("#panel").addEventListener("click", (e) => { const a = e.target.closest("[data-ir]"); if (a) seleccionar(a.dataset.ir); });
+$("#at").addEventListener("change", (e) => { S.at = e.target.value; cargarGrafo(); });
+$("#since").addEventListener("change", (e) => { S.since = e.target.value; cargarGrafo(); });
+$("#elim").addEventListener("change", (e) => { S.elim = e.target.checked; render(); });
+$("#vista").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  S.vista = b.dataset.v; S.ajustado = false;
+  for (const x of $("#vista").children) x.classList.toggle("on", x === b);
+  render();
+});
+
+// búsqueda
+let timer, resultados = [], activo = -1;
+const q = $("#q"), caja = $("#resultados");
+q.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(buscar, 140); });
+q.addEventListener("focus", () => { if (resultados.length) caja.classList.add("abierto"); });
+q.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { caja.classList.remove("abierto"); q.blur(); }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); activo = Math.max(0, Math.min(resultados.length - 1, activo + (e.key === "ArrowDown" ? 1 : -1))); pintarResultados(); }
+  if (e.key === "Enter" && resultados.length) elegir(resultados[Math.max(0, activo)].id);
+});
+document.addEventListener("click", (e) => { if (!e.target.closest(".buscador")) caja.classList.remove("abierto"); });
+document.addEventListener("keydown", (e) => { if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); } });
+
+async function buscar() {
+  const t = q.value.trim();
+  if (!t) { resultados = []; caja.classList.remove("abierto"); return; }
+  const p = new URLSearchParams({ q: t, deleted: "1" });
+  if (S.at) p.set("at", S.at);
+  resultados = await api("/api/buscar?" + p);
+  activo = resultados.length ? 0 : -1;
+  pintarResultados();
+  caja.classList.add("abierto");
+}
+function pintarResultados() {
+  caja.innerHTML = resultados.length ? resultados.map((r, i) =>
+    `<div class="res ${i === activo ? "activo" : ""} ${r.eliminado ? "elim" : ""}" data-r="${esc(r.id)}"><span class="id">${esc(r.id)}</span> <span class="t">${esc(r.titulo)}</span>${r.eliminado ? ' <span class="chip">eliminado</span>' : ""}<div class="ruta">${esc(r.ruta.join(" › ") || "raíz")}</div></div>`).join("")
+    : `<div class="res"><span class="ruta">Sin resultados</span></div>`;
+}
+caja.addEventListener("click", (e) => { const r = e.target.closest("[data-r]"); if (r) elegir(r.dataset.r); });
+function elegir(id) { caja.classList.remove("abierto"); seleccionar(id); }
+
+// actualización en vivo
+async function sondear() {
+  try {
+    const e = await cargarEstado();
+    if (e.ultimoSeq !== S.seq) {
+      const primera = S.seq === -1;
+      S.seq = e.ultimoSeq;
+      await cargarGrafo();
+      if (!primera) { const v = $("#vivo"); v.classList.add("pulso"); setTimeout(() => v.classList.remove("pulso"), 900); }
+    }
+  } catch (err) { console.warn(err); }
+}
+
+(async () => {
+  for (const x of $("#vista").children) x.classList.toggle("on", x.dataset.v === S.vista);
+  $("#elim").checked = S.elim;
+  await sondear();
+  if (S.sel) seleccionar(S.sel);
+  setInterval(sondear, 3000);
+})();
+</script>
+</body>
+</html>
