@@ -50,7 +50,17 @@ export class Store {
     this.db.exec(ESQUEMA);
   }
 
+  /** Vuelca el WAL al archivo .db, para que el .db solo sea suficiente (p. ej. al versionarlo en git). */
+  checkpoint() {
+    try {
+      this.db.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    } catch {
+      // hay otro lector (p. ej. el visor); el WAL se vuelca más tarde
+    }
+  }
+
   close() {
+    this.checkpoint();
     this.db.close();
   }
 

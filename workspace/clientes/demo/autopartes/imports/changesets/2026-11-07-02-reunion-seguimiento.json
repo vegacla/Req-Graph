@@ -1,0 +1,17 @@
+{
+  "motivo": "Reunión de seguimiento: el cliente agrega retiro en tienda y descarta boleta por ahora",
+  "origen": "examples/notas-seguimiento.md",
+  "autor": "claude",
+  "ops": [
+    { "op": "eliminar", "id": "T-0007", "razon": "El cliente seguirá emitiendo boletas desde su ERP actual" },
+    { "op": "crear", "tipo": "tarea", "padre": "M-0001", "titulo": "Retiro en tienda",
+      "criterios": ["Elegir sucursal en el checkout", "Aviso por email cuando el pedido está listo"] },
+    { "op": "editar", "id": "T-0005", "estado": "aprobado",
+      "criterios": ["Integración Transbank en ambiente de certificación", "Manejo de pago rechazado", "Reembolso parcial desde el panel"] },
+    { "op": "editar", "id": "T-0003", "tipo": "modulo", "titulo": "Carga de productos" },
+    { "op": "crear", "tipo": "tarea", "padre": "T-0003", "titulo": "Plantilla Excel descargable con validaciones" },
+    { "op": "crear", "tipo": "tarea", "padre": "T-0003", "titulo": "Reporte de errores de la carga" },
+    { "op": "mover", "id": "T-0010", "padre": "M-VENTAS" },
+    { "op": "crear", "tipo": "tarea", "padre": "M-ADMIN", "titulo": "Alertas de stock bajo", "etiquetas": ["fase-2"] }
+  ]
+}

@@ -15,13 +15,29 @@ Escritura (siempre en lote, todo o nada)
       Ver formato con: req help apply
   req baseline crear NOMBRE [--desc "texto"]
 
+Proyectos (workspace en la carpeta workspace/ del repositorio, o $REQ_HOME: clientes/<cliente>/<proyecto>/)
+  req proyecto [listar]                  Lista proyectos (* = activo) con sus totales.
+  req proyecto crear cliente/proyecto [--nombre "…"] [--cliente "…"] [--desc "…"]
+  req proyecto usar cliente/proyecto     Fija el proyecto activo.
+  req proyecto info [cliente/proyecto]
+
+Imports y exports (dentro de la carpeta del proyecto)
+  req importar ARCHIVO|- [--tipo transcripcion|correo|documento|changeset] [--nombre N]
+                                         Copia el material a imports/<tipo>/ y muestra la ruta
+                                         para usarla como "origen" del changeset.
+  req exportar informe --desde M [--hasta M]   Cambios de alcance (Markdown) en exports/informes/.
+  req exportar spec [--at M]             Especificación completa (Markdown) en exports/specs/.
+  req exportar csv [--at M] [--deleted]  Nodos en CSV (exports/csv/). Con --stdout imprime en vez de guardar.
+  (req apply guarda cada changeset aplicado en imports/changesets/cs-NNNN.json)
+
 Otros
-  req init [--db RUTA]                   Crea req-graph.db en el directorio actual.
-  req serve [--port 3000]                Visor web de solo lectura.
+  req init [--db RUTA]                   Crea req-graph.db suelta (sin workspace) en el directorio actual.
+  req serve [--port 3000]                Visor web de solo lectura (todos los proyectos del workspace).
 
 MOMENTO: nombre de baseline, cs:N (changeset), o fecha YYYY-MM-DD.
-Globales: --json (salida estructurada), --db RUTA (o REQ_DB; por defecto busca
-req-graph.db hacia arriba desde el directorio actual), --autor (o REQ_AUTOR).
+Globales: --json (salida estructurada), -p cliente/proyecto (o REQ_PROYECTO; también vale solo el
+nombre si es único), --db RUTA (o REQ_DB), --autor (o REQ_AUTOR). Sin nada de eso busca
+req-graph.db hacia arriba desde el directorio actual y, si no, usa el proyecto activo.
 `;
 
 export const AYUDA_APPLY = `req apply — aplica un changeset (lote atómico de operaciones)

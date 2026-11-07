@@ -1,16 +1,18 @@
 #!/usr/bin/env bun
 // CLI `req`: herramientas para que un LLM (o una persona) construya y consulte el grafo.
 
-import { existsSync, readFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
 import { aplicar } from "./aplicar.ts";
 import { Store } from "./db.ts";
 import { buscar, diferencias, grafoEn, historial } from "./consultas.ts";
+import { csvNodos, informeMarkdown, specMarkdown } from "./exportar.ts";
 import * as F from "./formato.ts";
+import * as W from "./workspace.ts";
 import { AYUDA, AYUDA_APPLY } from "./ayuda.ts";
 
-const NOMBRE_DB = "req-graph.db";
-const BOOLEANOS = new Set(["json", "dry-run", "deleted", "help", "cascada"]);
+const NOMBRE_DB = W.NOMBRE_DB;
+const BOOLEANOS = new Set(["json", "dry-run", "deleted", "help", "cascada", "stdout"]);
 
 interface Args {
   pos: string[];
@@ -23,6 +25,7 @@ function parsear(argv: string[]): Args {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]!;
     if (a === "-h") flags.help = true;
+    else if (a === "-p" && i + 1 < argv.length) flags.proyecto = argv[++i]!;
     else if (a.startsWith("--")) {
       const [k, v] = a.slice(2).split("=", 2) as [string, string | undefined];
       if (v !== undefined) flags[k] = v;
@@ -34,27 +37,61 @@ function parsear(argv: string[]): Args {
   return { pos, flags };
 }
 
-/** Busca la base: --db, $REQ_DB, o req-graph.db en el directorio actual o sus padres. */
+/**
+ * Elige la base, en este orden: --db, $REQ_DB, -p/--proyecto, $REQ_PROYECTO,
+ * req-graph.db en el directorio actual o sus padres, y el proyecto activo del workspace.
+ */
 function rutaDb(flags: Args["flags"]): string | null {
   if (typeof flags.db === "string") return resolve(flags.db);
   if (process.env.REQ_DB) return resolve(process.env.REQ_DB);
+  const nombre = typeof flags.proyecto === "string" ? flags.proyecto : process.env.REQ_PROYECTO;
+  if (nombre) {
+    try {
+      return W.resolverProyecto(nombre).db;
+    } catch (e) {
+      fallar((e as Error).message);
+    }
+  }
   let dir = process.cwd();
   while (true) {
     const p = join(dir, NOMBRE_DB);
     if (existsSync(p)) return p;
     const arriba = dirname(dir);
-    if (arriba === dir) return null;
+    if (arriba === dir) break;
     dir = arriba;
   }
+  const activo = W.proyectoActivo();
+  return activo ? W.infoProyecto(activo)!.db : null;
 }
+
+const abiertos: Store[] = [];
 
 function abrir(flags: Args["flags"]): Store {
   const p = rutaDb(flags);
-  if (!p || (!existsSync(p) && !flags.db && !process.env.REQ_DB)) {
-    fallar(`no se encontró ${NOMBRE_DB} aquí ni en directorios padres. Ejecuta \`req init\` o usa --db RUTA / REQ_DB`);
+  if (!p) {
+    fallar(
+      `no hay proyecto. Usa -p cliente/proyecto, \`req proyecto usar cliente/proyecto\`, ejecuta desde la carpeta de un proyecto, o crea uno con \`req proyecto crear cliente/proyecto\``,
+    );
   }
-  if (!existsSync(p!)) fallar(`no existe la base ${p}. Ejecuta \`req init --db ${p}\``);
-  return new Store(p!);
+  if (!existsSync(p)) fallar(`no existe la base ${p}. Ejecuta \`req init --db ${p}\``);
+  const s = new Store(p);
+  abiertos.push(s);
+  return s;
+}
+
+/** Carpeta del proyecto: la que contiene la base (e imports/ y exports/). */
+function dirDelProyecto(flags: Args["flags"]): string {
+  const p = rutaDb(flags);
+  if (!p || !existsSync(p)) fallar("no hay proyecto. Usa -p cliente/proyecto o `req proyecto usar cliente/proyecto`");
+  return dirname(p);
+}
+
+function tituloDelProyecto(dir: string): string {
+  try {
+    return JSON.parse(readFileSync(join(dir, "proyecto.json"), "utf8")).nombre ?? "";
+  } catch {
+    return "";
+  }
 }
 
 function fallar(msg: string, codigo = 1): never {
@@ -73,7 +110,7 @@ async function leerEntrada(origen: string | undefined): Promise<string> {
   }
   if (origen.trim().startsWith("{")) return origen; // JSON en línea
   if (!existsSync(origen)) fallar(`apply: no existe el archivo ${origen}`);
-  return readFileSync(origen, "utf8");
+  return readFileSync(origen, "utf8").replace(/^﻿/, ""); // PowerShell y algunos editores agregan BOM
 }
 
 async function main() {
@@ -190,9 +227,126 @@ async function main() {
         dryRun: !!flags["dry-run"],
         autor: (flags.autor as string) ?? process.env.REQ_AUTOR,
       });
-      salida(json, r, () => F.resultadoTexto(r));
+      // Si el proyecto tiene carpeta imports/, guarda el changeset aplicado ahí (trazabilidad del origen).
+      let archivo: string | null = null;
+      if (r.aplicado && r.changeset) {
+        const dir = dirname(s.db.filename);
+        const destino = join(dir, "imports", W.IMPORTS.changeset);
+        const yaDentro = pos[1] && !pos[1].trim().startsWith("{") && pos[1] !== "-" && resolve(pos[1]).startsWith(destino + sep);
+        if (existsSync(destino) && !yaDentro) {
+          const f = join(destino, `cs-${String(r.changeset).padStart(4, "0")}.json`);
+          writeFileSync(f, JSON.stringify(input, null, 2) + "\n", "utf8");
+          archivo = W.relativo(dir, f);
+        }
+      }
+      salida(json, archivo ? { ...r, archivo } : r, () => F.resultadoTexto(r) + (archivo ? `\nChangeset guardado en ${archivo}` : ""));
       if (!r.ok) process.exit(2);
       return;
+    }
+
+    case "proyecto":
+    case "proyectos": {
+      const sub = pos[1] ?? "listar";
+      try {
+        if (sub === "crear") {
+          const ref = pos[2];
+          if (!ref) fallar('uso: req proyecto crear cliente/proyecto [--nombre "…"] [--cliente "…"] [--desc "…"]');
+          const { info, nuevo } = W.crearProyecto(ref, {
+            nombre: flags.nombre as string | undefined,
+            cliente: flags.cliente as string | undefined,
+            descripcion: flags.desc as string | undefined,
+          });
+          new Store(info.db).close();
+          if (!W.proyectoActivo()) W.fijarActivo(info.ref);
+          return salida(json, { ...info, nuevo }, () =>
+            `${nuevo ? "creado" : "ya existía"} ${info.ref}  (${info.dir})${W.proyectoActivo() === info.ref ? "\nproyecto activo: " + info.ref : ""}`,
+          );
+        }
+        if (sub === "usar") {
+          const ref = pos[2];
+          if (!ref) fallar("uso: req proyecto usar cliente/proyecto");
+          const info = W.resolverProyecto(ref);
+          W.fijarActivo(info.ref);
+          return salida(json, info, () => `proyecto activo: ${info.ref}`);
+        }
+        if (sub === "info") {
+          const info = pos[2] ? W.resolverProyecto(pos[2]) : (() => {
+            const a = W.proyectoActivo();
+            if (!a) fallar("no hay proyecto activo");
+            return W.infoProyecto(a)!;
+          })();
+          const r = W.resumenProyecto(info);
+          return salida(json, r, () =>
+            [`${r.ref}  ${r.nombre}  (cliente: ${r.clienteNombre})`, r.dir, `${r.modulos} módulos · ${r.tareas} tareas · ${r.eliminados} eliminados · ${r.changesets} changesets`].join("\n"),
+          );
+        }
+        if (sub === "listar" || sub === "list") {
+          const activo = W.proyectoActivo();
+          const rs = W.listarProyectos().map(W.resumenProyecto);
+          return salida(json, { workspace: W.home(), activo, proyectos: rs }, () =>
+            rs.length
+              ? rs
+                  .map((r) => `${r.ref === activo ? "*" : " "} ${r.ref.padEnd(28)} ${String(r.modulos).padStart(3)} mód · ${String(r.tareas).padStart(3)} tareas · ${String(r.changesets).padStart(3)} cs   ${r.nombre}`)
+                  .join("\n") + `\n(workspace: ${W.home()}; * = activo)`
+              : `sin proyectos en ${W.home()}. Crea uno con \`req proyecto crear cliente/proyecto\``,
+          );
+        }
+      } catch (e) {
+        fallar((e as Error).message);
+      }
+      fallar("uso: req proyecto [listar | crear cliente/proyecto | usar cliente/proyecto | info [cliente/proyecto]]");
+    }
+
+    case "importar": {
+      const origen = pos[1];
+      if (!origen) fallar("uso: req importar ARCHIVO [--tipo transcripcion|correo|documento|changeset] [--nombre NOMBRE]");
+      const dir = dirDelProyecto(flags);
+      let ruta = origen;
+      let nombre = flags.nombre as string | undefined;
+      if (origen === "-") {
+        if (!nombre) fallar("importar: con stdin indica --nombre (p. ej. --nombre reunion-kickoff.md)");
+        const tmp = join(dir, ".importando.tmp");
+        writeFileSync(tmp, await Bun.stdin.text());
+        ruta = tmp;
+      } else if (!existsSync(origen)) fallar(`importar: no existe ${origen}`);
+      const tipo = (flags.tipo as W.TipoImport | undefined) ?? W.inferirTipoImport(nombre ?? origen);
+      if (!(tipo in W.IMPORTS)) fallar(`importar: tipo "${tipo}" no válido. Usa ${Object.keys(W.IMPORTS).join(", ")}`);
+      const rel = W.importarArchivo(dir, ruta, tipo, nombre);
+      if (origen === "-") unlinkSync(ruta);
+      return salida(json, { tipo, ruta: rel, absoluta: join(dir, rel) }, () => `${rel}\n(úsalo como "origen" del changeset)`);
+    }
+
+    case "exportar": {
+      const que = pos[1];
+      const dir = dirDelProyecto(flags);
+      const s = abrir(flags);
+      const titulo = tituloDelProyecto(dir);
+      let contenido: string;
+      let sub: string;
+      let nombre: string;
+      const hoy = W.fechaHoy();
+      if (que === "informe") {
+        const desde = (flags.desde as string) ?? pos[2];
+        if (!desde) fallar("uso: req exportar informe --desde BASELINE|cs:N|fecha [--hasta M]");
+        const hasta = (flags.hasta as string) ?? "actual";
+        contenido = informeMarkdown(s, desde, hasta, titulo ? `Cambios de alcance — ${titulo}` : "");
+        sub = "informes";
+        nombre = `${hoy}-${W.nombreSeguro(desde)}-a-${W.nombreSeguro(hasta)}.md`;
+      } else if (que === "spec") {
+        contenido = specMarkdown(s, flags.at as string, titulo ? `Especificación — ${titulo}` : "");
+        sub = "specs";
+        nombre = `${hoy}-spec-${W.nombreSeguro((flags.at as string) ?? "actual")}.md`;
+      } else if (que === "csv") {
+        contenido = csvNodos(s, flags.at as string, !!flags.deleted);
+        sub = "csv";
+        nombre = `${hoy}-nodos-${W.nombreSeguro((flags.at as string) ?? "actual")}.csv`;
+      } else fallar("uso: req exportar informe|spec|csv  (ver `req help`)");
+      if (flags.stdout) return void process.stdout.write(contenido);
+      mkdirSync(join(dir, "exports", sub), { recursive: true });
+      const destino = W.rutaLibre(join(dir, "exports", sub), nombre);
+      writeFileSync(destino, contenido, "utf8");
+      const rel = W.relativo(dir, destino);
+      return salida(json, { ruta: rel, absoluta: destino }, () => `generado ${rel}`);
     }
 
     case "baseline": {
@@ -230,10 +384,20 @@ async function main() {
     }
 
     case "serve": {
-      const p = rutaDb(flags);
-      if (!p || !existsSync(p)) fallar(`no se encontró ${NOMBRE_DB}; ejecuta \`req init\` o usa --db`);
-      const { servir } = await import("./servidor.ts");
-      servir(p!, flags.port ? Number(flags.port) : 3000);
+      const { servir, servirWorkspace } = await import("./servidor.ts");
+      const puerto = flags.port ? Number(flags.port) : 3000;
+      const explicito = flags.db || process.env.REQ_DB || flags.proyecto || process.env.REQ_PROYECTO;
+      const p = explicito ? rutaDb(flags) : null;
+      if (p) {
+        if (!existsSync(p)) fallar(`no existe la base ${p}`);
+        servir(p, puerto);
+      } else if (W.listarProyectos().length) {
+        servirWorkspace(puerto);
+      } else {
+        const local = rutaDb(flags);
+        if (!local || !existsSync(local)) fallar(`no hay proyectos. Crea uno con \`req proyecto crear cliente/proyecto\``);
+        servir(local, puerto);
+      }
       return;
     }
 
@@ -242,4 +406,9 @@ async function main() {
   }
 }
 
-main().catch((e) => fallar(e instanceof Error ? e.message : String(e)));
+main()
+  .then(() => {
+    // `serve` mantiene el proceso vivo; el resto cierra las bases volcando el WAL al .db
+    for (const s of abiertos) s.close();
+  })
+  .catch((e) => fallar(e instanceof Error ? e.message : String(e)));

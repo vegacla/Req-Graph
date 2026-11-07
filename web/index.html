@@ -47,6 +47,7 @@
   .res .ruta { color: var(--muted); font-size: 12px; }
   .res.elim .t { text-decoration: line-through; color: var(--muted); }
   .ctrl { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+  .ctrl[hidden] { display: none; }
   .ctrl select { padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); max-width: 190px; }
   .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
   .seg button { border: 0; background: transparent; padding: 5px 10px; cursor: pointer; color: var(--muted); }
@@ -158,6 +159,7 @@
 <body>
 <header>
   <div class="marca">Req<span>·</span>Graph</div>
+  <label class="ctrl" id="selProyecto" hidden>Proyecto <select id="proyecto"></select></label>
   <div class="buscador">
     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M11 11l4 4"/></svg>
     <input id="q" placeholder="Buscar por título, descripción, criterio o ID  ( / )" autocomplete="off" />
@@ -199,8 +201,11 @@ function guardarURL() {
   history.replaceState(null, "", "?" + p.toString());
 }
 
+// En modo workspace la página vive en /p/<cliente>/<proyecto>/ y la API cuelga de ese prefijo.
+const BASE = (/^\/p\/[^/]+\/[^/]+/.exec(location.pathname) || [""])[0];
+
 async function api(path) {
-  const r = await fetch(path);
+  const r = await fetch(BASE + path);
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
@@ -565,7 +570,22 @@ async function sondear() {
   } catch (err) { console.warn(err); }
 }
 
+async function cargarProyectos() {
+  if (!BASE) return;
+  try {
+    const r = await (await fetch("/api/proyectos")).json();
+    const actual = BASE.slice(3);
+    $("#proyecto").innerHTML = r.proyectos.map((p) =>
+      `<option value="${esc(p.ref)}">${esc(p.clienteNombre)} · ${esc(p.nombre)}</option>`).join("");
+    $("#proyecto").value = actual;
+    $("#proyecto").onchange = (ev) => { location.href = "/p/" + ev.target.value + "/"; };
+    $("#selProyecto").hidden = false;
+    document.title = `${r.proyectos.find((p) => p.ref === actual)?.nombre ?? actual} · Req-Graph`;
+  } catch (err) { console.warn(err); }
+}
+
 (async () => {
+  cargarProyectos();
   for (const x of $("#vista").children) x.classList.toggle("on", x.dataset.v === S.vista);
   $("#elim").checked = S.elim;
   await sondear();

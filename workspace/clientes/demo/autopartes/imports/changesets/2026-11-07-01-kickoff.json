@@ -1,0 +1,31 @@
+{
+  "motivo": "Reunión de kickoff con el cliente (tienda online de repuestos)",
+  "origen": "examples/notas-kickoff.md",
+  "autor": "claude",
+  "ops": [
+    { "op": "crear", "ref": "$cat", "id": "M-CATALOGO", "tipo": "modulo", "titulo": "Catálogo", "padre": null,
+      "descripcion": "Navegación y búsqueda de repuestos por vehículo." },
+    { "op": "crear", "tipo": "tarea", "padre": "$cat", "titulo": "Buscar repuesto por marca, modelo y año",
+      "criterios": ["Filtros encadenados marca → modelo → año", "Resultados en < 1 s con 50.000 SKUs"] },
+    { "op": "crear", "tipo": "tarea", "padre": "$cat", "titulo": "Ficha de producto con compatibilidades" },
+    { "op": "crear", "tipo": "tarea", "padre": "$cat", "titulo": "Carga masiva de productos desde Excel",
+      "descripcion": "El cliente mantiene su inventario en una planilla; se sube semanalmente." },
+
+    { "op": "crear", "ref": "$ven", "id": "M-VENTAS", "tipo": "modulo", "titulo": "Ventas", "padre": null },
+    { "op": "crear", "ref": "$car", "tipo": "modulo", "titulo": "Carrito y checkout", "padre": "$ven" },
+    { "op": "crear", "tipo": "tarea", "padre": "$car", "titulo": "Carrito persistente entre sesiones" },
+    { "op": "crear", "tipo": "tarea", "padre": "$car", "titulo": "Pago con Webpay",
+      "criterios": ["Integración Transbank en ambiente de certificación", "Manejo de pago rechazado"] },
+    { "op": "crear", "tipo": "tarea", "padre": "$car", "titulo": "Cálculo de despacho por comuna" },
+    { "op": "crear", "tipo": "tarea", "padre": "$ven", "titulo": "Boleta electrónica (SII)" },
+
+    { "op": "crear", "ref": "$usr", "id": "M-CUENTAS", "tipo": "modulo", "titulo": "Cuentas de usuario", "padre": null },
+    { "op": "crear", "tipo": "tarea", "padre": "$usr", "titulo": "Registro e inicio de sesión con email" },
+    { "op": "crear", "tipo": "tarea", "padre": "$usr", "titulo": "Recuperar contraseña" },
+    { "op": "crear", "tipo": "tarea", "padre": "$usr", "titulo": "Historial de pedidos" },
+
+    { "op": "crear", "ref": "$adm", "id": "M-ADMIN", "tipo": "modulo", "titulo": "Administración", "padre": null },
+    { "op": "crear", "tipo": "tarea", "padre": "$adm", "titulo": "Panel de pedidos para bodega" },
+    { "op": "crear", "tipo": "tarea", "padre": "$adm", "titulo": "Reporte mensual de ventas" }
+  ]
+}

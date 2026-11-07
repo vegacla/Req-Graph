@@ -22,23 +22,55 @@ bun install
 bun link              # deja el comando `req` disponible globalmente
 ```
 
-En tu proyecto:
+## Proyectos, imports y exports
 
-```bash
-req init              # crea ./req-graph.db
-req serve             # visor en http://localhost:3000
+Los proyectos viven en un **workspace** (la carpeta `workspace/` de este repositorio, o la ruta de `REQ_HOME`). Un cliente puede tener varios proyectos, y cada uno guarda su propia base, su material de entrada y sus entregables:
+
+```
+workspace/                           ← se versiona junto con el código
+  clientes/<cliente>/<proyecto>/
+    req-graph.db                     grafo con todo su historial
+    proyecto.json                    nombre y descripción
+    imports/{transcripciones,correos,documentos,changesets}/
+    exports/{informes,specs,csv}/
 ```
 
-`req` busca `req-graph.db` en el directorio actual y en sus padres, igual que git busca `.git`. También puedes indicar la base con `--db RUTA` o con la variable `REQ_DB`.
+```bash
+req proyecto crear acme/tienda --nombre "Tienda online" --cliente "ACME SpA"
+req proyecto crear acme/intranet            # otro proyecto del mismo cliente
+req proyecto                                # lista proyectos (* = activo)
+req proyecto usar acme/tienda               # fija el activo
+
+req importar reunion.md -p acme/tienda      # → imports/transcripciones/2026-11-06-reunion.md
+req apply cambios.json -p acme/tienda       # guarda el changeset en imports/changesets/
+req exportar informe --desde alcance-v1 -p acme/tienda
+req exportar spec | csv
+
+req serve                                   # visor con selector de proyecto, http://localhost:3000
+```
+
+Para saber qué proyecto usa un comando, `req` mira en este orden: `--db`, `REQ_DB`, `-p`/`--proyecto`, `REQ_PROYECTO`, un `req-graph.db` en la carpeta actual o sus padres, y el proyecto activo. `-p` acepta `cliente/proyecto` o solo `proyecto` si el nombre es único.
+
+Sin workspace también funciona: `req init` crea un `req-graph.db` suelto en la carpeta actual.
+
+### Versionar el workspace en git
+
+El workspace va dentro de este repositorio, así que código, proyectos, imports y exports se versionan juntos. Los `.db` también (el `.gitignore` los permite solo bajo `workspace/`), y `req` vuelca el WAL al `.db` al terminar cada comando, de modo que el archivo siempre está completo para el commit.
+
+- Contiene información de clientes: el repositorio de GitHub **debe ser privado**.
+- Los diffs de git sobre un `.db` son binarios. Para ver qué cambió usa `req diff` o `req log`.
+- Si prefieres separar código y datos, apunta `REQ_HOME` a otra carpeta (con su propio repositorio).
 
 ### Probar con el ejemplo
 
 ```bash
-mkdir /tmp/demo && cd /tmp/demo && req init
-req apply ~/req-graph/examples/01-kickoff.json
-req baseline crear alcance-v1 --desc "Alcance firmado"
-req apply ~/req-graph/examples/02-reunion-seguimiento.json
-req tree --since alcance-v1
+req proyecto crear demo/autopartes --nombre "Tienda de autopartes"
+req importar examples/01-kickoff.json -p demo/autopartes --tipo changeset
+req apply workspace/clientes/demo/autopartes/imports/changesets/*-01-kickoff.json -p demo/autopartes
+req baseline crear alcance-v1 --desc "Alcance firmado" -p demo/autopartes
+req apply examples/02-reunion-seguimiento.json -p demo/autopartes
+req tree --since alcance-v1 -p demo/autopartes
+req exportar informe --desde alcance-v1 -p demo/autopartes
 req serve
 ```
 
@@ -64,7 +96,10 @@ req serve
 | `req log` | Changesets recientes. |
 | `req apply ARCHIVO\|-\|'{json}' [--dry-run]` | Aplica un changeset de forma atómica. Ver `req help apply`. |
 | `req baseline crear NOMBRE` / `req baseline` | Crea o lista fotos con nombre del alcance. |
-| `req serve [--port N]` | Visor web. |
+| `req proyecto [listar|crear|usar|info]` | Gestiona los proyectos del workspace. |
+| `req importar ARCHIVO [--tipo T]` | Copia material a `imports/` del proyecto y devuelve la ruta para usar de `origen`. |
+| `req exportar informe|spec|csv` | Genera entregables en `exports/` del proyecto. |
+| `req serve [--port N]` | Visor web de todos los proyectos. |
 
 Un **momento** (`M`) puede ser el nombre de una baseline, `cs:N` (un changeset) o una fecha `YYYY-MM-DD`. Todos los comandos aceptan `--json`.
 
@@ -102,6 +137,8 @@ src/
   aplicar.ts    validación y escritura de changesets
   consultas.ts  momentos, historial, búsqueda, diff
   formato.ts    salida de texto compacta para LLMs
+  workspace.ts  clientes, proyectos, imports y exports por proyecto
+  exportar.ts   informe de cambios, especificación y CSV
   cli.ts        comando `req`
   servidor.ts   API de solo lectura + visor
 web/index.html  visor (HTML + JS sin dependencias)
@@ -110,10 +147,9 @@ skills/         instrucciones para el agente
 
 ## Próximos pasos posibles
 
-- Servidor MCP que exponga las mismas operaciones (`tree`, `search`, `show`, `history`, `apply`) para usarlas desde Claude Desktop.
 - Relaciones transversales entre tareas (`depende_de`, `derivado_de`).
 - Estimaciones por tarea y totales por módulo y por baseline.
-- Exportar a Markdown o CSV.
+- Informe de cambios en PDF.
 
 ```bash
 bun test

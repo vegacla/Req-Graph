@@ -1,0 +1,5 @@
+# Archivos temporales de SQLite (el .db se versiona)
+*.db-wal
+*.db-shm
+*.db-journal
+.req/

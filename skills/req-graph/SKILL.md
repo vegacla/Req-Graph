@@ -9,6 +9,31 @@ El proyecto guarda sus requerimientos en un grafo versionado (`req-graph.db`). L
 
 Ejecuta `req help` y `req help apply` si necesitas la referencia completa.
 
+## Proyectos
+
+Los requerimientos viven en un workspace (la carpeta `workspace/` del repositorio de Req-Graph, o `$REQ_HOME`): `clientes/<cliente>/<proyecto>/`. Un cliente puede tener varios proyectos, y cada uno tiene su propia base, su carpeta `imports/` y su carpeta `exports/`.
+
+- **Antes de cualquier cosa, confirma el proyecto**: `req proyecto` lista los proyectos y marca con `*` el activo. Si el usuario no dijo cuál es y hay duda, pregúntale.
+- Elige el proyecto con `-p cliente/proyecto` en cada comando (o solo `-p proyecto` si el nombre es único). No cambies el proyecto activo con `req proyecto usar` salvo que el usuario lo pida.
+- Si el proyecto no existe: `req proyecto crear cliente/proyecto --nombre "…" --cliente "…"` (en minúsculas y con guiones).
+- Ejecutar `req` dentro de la carpeta de un proyecto lo selecciona automáticamente.
+
+## Material de entrada (imports)
+
+Guarda el material de la fuente en el proyecto antes de armar el changeset, para que el `origen` apunte a un archivo que siga existiendo:
+
+1. `req importar ruta/a/transcripcion.md -p cliente/proyecto` copia el archivo a `imports/transcripciones/` (o `correos/`, `documentos/`; usa `--tipo` si la extensión no basta) y muestra la ruta relativa. Con texto pegado en el chat: `req importar - --nombre reunion-6-nov.md` y el texto por stdin.
+2. Usa esa ruta como `origen` del changeset (p. ej. `imports/transcripciones/2026-11-06-reunion-6-nov.md`).
+3. `req apply` guarda solo cada changeset aplicado en `imports/changesets/cs-NNNN.json`. No lo guardes tú.
+
+## Exports
+
+Cuando el usuario pida un entregable, genéralo con `req exportar` (se guarda en `exports/` del proyecto y devuelve la ruta):
+
+- `req exportar informe --desde alcance-v1` → cambios de alcance en Markdown, para el cliente.
+- `req exportar spec` → especificación completa con descripciones y criterios.
+- `req exportar csv` → nodos en CSV (`--deleted` incluye eliminados).
+
 ## Flujo obligatorio para cambiar requerimientos
 
 1. **Lee antes de escribir.**

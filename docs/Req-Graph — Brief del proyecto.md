@@ -103,16 +103,18 @@ El MVP ya cubre el ciclo completo de escribir, versionar, consultar y ver el gra
 | Agente | Servidor MCP con las mismas operaciones | Descartado por ahora: basta la CLI |
 | Despliegue | API de escritura autenticada, servicio de arranque, autenticación del visor y HTTPS | Descartado: uso local |
 | Agente | Flujo transcripción → changeset propuesto, con revisión humana antes de aplicar | Fase 1 |
-| Núcleo | Varios proyectos por instancia (una base por proyecto o un campo proyecto) | Fase 1 |
+| Núcleo | Varios clientes y varios proyectos por cliente, cada uno con su base, `imports/` y `exports/` (carpeta `workspace/` del repositorio, versionada junto con el código; el repositorio debe ser privado) | Hecho |
+| Agente | `req importar`: el material de entrada queda en la carpeta del proyecto y su ruta sirve de `origen` | Hecho |
+| Visor | Selector de proyecto y un solo visor para todo el workspace | Hecho |
+| Visor | Informe de cambios en Markdown (`req exportar informe`), especificación (`spec`) y CSV | Hecho |
 | Núcleo | Relaciones transversales: dependencias, derivaciones por división o fusión, reemplazos | Fase 2 |
 | Núcleo | Estimación por tarea y totales por módulo y baseline; impacto del diff en esfuerzo | Fase 2 |
 | Agente | Detección de contradicciones y huecos: temas mencionados sin tarea, criterios en conflicto | Fase 2 |
-| Visor | Informe de cambios para el cliente (PDF o Markdown) desde un diff | Fase 2 |
+| Visor | Informe de cambios en PDF desde un diff | Fase 2 |
 | Visor | Comentarios y aprobaciones del cliente sobre nodos o changesets | Fase 2 |
 | Integración | Sincronización con Jira, Linear o GitHub Issues, manteniendo el vínculo al nodo | Fase 3 |
 | Integración | Ingesta directa desde grabaciones, correo y documentos compartidos | Fase 3 |
 | Núcleo | Usuarios, roles y registro de quién aprobó cada changeset | Fase 3 |
-| Integración | Exportar a CSV y Markdown, y generar documento de especificación | Fase 3 |
 
 ## Roadmap
 
@@ -154,7 +156,7 @@ El producto funciona si el alcance se mantiene al día sin esfuerzo y nadie pier
 - [x] ¿Dónde corre el agente que escribe? En local, por la CLI (resuelto el 7-nov-2026).
 - [ ] ¿El cliente verá el visor (por ejemplo, en pantalla compartida) o solo recibirá informes?
 - [ ] ¿Quién aprueba un changeset y queda registrado: basta con el autor o se necesita un flujo de aprobación?
-- [ ] ¿Un proyecto por instancia o varios proyectos en un mismo servidor?
+- [x] ¿Un proyecto por instancia o varios? Varios: workspace con `clientes/<cliente>/<proyecto>/`, una base por proyecto (resuelto el 7-nov-2026).
 - [ ] ¿Qué herramienta de gestión se integra primero (Jira, Linear, GitHub Issues)?
 - [ ] ¿Cómo se estima: horas, puntos o tallas, y lo propone el agente o lo define el equipo?
 
