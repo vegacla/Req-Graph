@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { grafoEn } from "../src/consultas.ts";
 import { Store } from "../src/db.ts";
 import * as P from "../src/propuestas.ts";
+import { crearManejador } from "../src/servidor.ts";
 
 let dir: string;
 let s: Store;
@@ -42,7 +43,7 @@ describe("propuestas", () => {
     P.crearPropuesta(s, dir, cambio("Reportes"));
     const p = P.buscarPropuesta(dir, "p-1")!;
     const { resultado, archivo } = P.aprobarPropuesta(s, dir, p, "claudio");
-    expect(resultado.ok).toBe(true);
+    expect(resultado!.ok).toBe(true);
     expect(archivo).toBe("imports/changesets/cs-0001.json");
     expect(grafoEn(s).grafo.nodos.size).toBe(1);
     expect(P.pendientes(dir)).toHaveLength(0);
@@ -79,10 +80,198 @@ describe("propuestas", () => {
     const z = P.pendientes(dir)[0]!;
     s.escribir({ motivo: "directo", origen: null, autor: null, fecha: new Date().toISOString() }, [{ nodo: "M-Z", op: "crear", datos: { tipo: "modulo", titulo: "Z", padre: null } }]);
     const { resultado } = P.aprobarPropuesta(s, dir, z, null);
-    expect(resultado.ok).toBe(false);
+    expect(resultado!.ok).toBe(false);
     expect(P.pendientes(dir)).toHaveLength(1);
     expect(readdirSync(join(dir, "imports", "changesets"))).toHaveLength(2);
     rmSync(dir, { recursive: true, force: true });
     expect(existsSync(dir)).toBe(false);
+  });
+});
+
+describe("preguntas, roles y estados", () => {
+  const conPreguntas = (extra: Record<string, unknown> = {}) => ({
+    motivo: "Extracción del anexo",
+    origen: "imports/documentos/anexo.pdf",
+    ops: [{ op: "crear", id: "R-1", tipo: "modulo", titulo: "Informes", padre: null, etiquetas: ["pendiente-confirmar"] }],
+    preguntas: [
+      { texto: "¿El informe 10.1 y el reporte 13.11 son el mismo?", opciones: [{ texto: "Mantener separados" }, { texto: "Fusionar" }], clienteSugerido: true, motivoCliente: "es una duda de negocio" },
+      { texto: "¿Cuál es el puntaje total de la oferta?" },
+      { texto: "¿Qué formato de planos soporta el BIM?" },
+    ],
+    ...extra,
+  });
+  const crear = (entrada: any, opts?: { reemplaza?: string }) => {
+    const r = P.crearPropuesta(s, dir, entrada, "claude", opts);
+    if (!r.ok) throw new Error(JSON.stringify(r.resultado.errores));
+    return r.propuesta;
+  };
+
+  test("valida las preguntas y asigna ids Q1, Q2…", () => {
+    const p = crear(conPreguntas());
+    expect(p.preguntas.map((q) => q.id)).toEqual(["Q1", "Q2", "Q3"]);
+    expect(p.preguntas[0]!.opciones!.map((o) => o.id)).toEqual(["a", "b"]);
+    expect(p.preguntas[1]!.libre).toBe(true); // sin opciones: texto libre
+    expect(p.preguntas[0]!.libre).toBe(false);
+    const mala = P.crearPropuesta(s, dir, conPreguntas({ preguntas: [{ texto: "x", opciones: [{ texto: "una sola" }] }, { texto: "" }] }));
+    expect(mala.ok).toBe(false);
+    expect(P.pendientes(dir)).toHaveLength(1);
+  });
+
+  test("la fase pasa de esperando-respuesta a revisar, y sin preguntas está lista", () => {
+    const p = crear(conPreguntas());
+    expect(P.fase(p, s.anotaciones(p.id))).toBe("esperando-respuesta");
+    expect(P.responder(s, p, "Q2", { texto: "140 puntos" }, "claudio", "admin").ok).toBe(true);
+    expect(P.fase(p, s.anotaciones(p.id))).toBe("revisar");
+    const sin = crear({ motivo: "x", ops: [{ op: "crear", tipo: "modulo", titulo: "Y", padre: null }] });
+    expect(P.fase(sin, s.anotaciones(sin.id))).toBe("lista");
+  });
+
+  test("el cliente solo responde lo que se le dirigió y su respuesta no es una decisión", () => {
+    const p = crear(conPreguntas());
+    expect(P.responder(s, p, "Q1", { opcion: "b" }, "hospital", "cliente").ok).toBe(false); // aún no está dirigida al cliente
+    expect(P.redirigir(s, p, "Q1", "cliente", "¿lo confirman?", "claudio").ok).toBe(true);
+    expect(P.responder(s, p, "Q1", { opcion: "b" }, "hospital", "cliente").ok).toBe(true);
+    const v = P.vistaPreguntas(p, s.anotaciones(p.id))[0]!;
+    expect(v.estado).toBe("respondida-cliente");
+    expect(v.decision).toBeNull();
+    expect(P.fase(p, s.anotaciones(p.id))).toBe("esperando-respuesta"); // no basta con la respuesta del cliente
+    expect(P.responder(s, p, "Q1", { opcion: "b" }, "claudio", "admin").ok).toBe(true);
+    expect(P.vistaPreguntas(p, s.anotaciones(p.id))[0]!.estado).toBe("decidida");
+    expect(P.comentar(s, p, "Q2", "hola", "hospital", "cliente").ok).toBe(false); // no es suya
+    expect(P.comentar(s, p, null, "hola", "hospital", "cliente").ok).toBe(false);
+  });
+
+  test("las opciones y el texto libre se validan", () => {
+    const p = crear(conPreguntas());
+    expect(P.responder(s, p, "Q1", { opcion: "z" }, null, "admin").ok).toBe(false);
+    expect(P.responder(s, p, "Q1", { texto: "otra cosa" }, null, "admin").ok).toBe(false); // exige elegir opción
+    expect(P.responder(s, p, "Q1", {}, null, "admin").ok).toBe(false);
+    expect(P.responder(s, p, "Q9", { texto: "x" }, null, "admin").ok).toBe(false);
+  });
+
+  test("un comentario no cambia el estado ni cuenta como decisión", () => {
+    const p = crear(conPreguntas());
+    expect(P.comentar(s, p, "Q2", "Se refiere al puntaje de la página 8", "claudio", "admin").ok).toBe(true);
+    expect(P.comentar(s, p, null, "Prioridad alta", "claudio", "admin").ok).toBe(true);
+    expect(P.fase(p, s.anotaciones(p.id))).toBe("esperando-respuesta");
+    const pk = P.paqueteRevision(s, p);
+    expect(pk.decisiones).toHaveLength(0);
+    expect(pk.comentarios).toHaveLength(2);
+    expect(pk.abiertas).toHaveLength(3);
+  });
+
+  test("no se aplica con decisiones sin incorporar ni con preguntas abiertas, salvo --forzar", () => {
+    const p = crear(conPreguntas());
+    expect(P.aprobarPropuesta(s, dir, p, "claudio").bloqueo).toMatch(/preguntas sin decidir/);
+    P.responder(s, p, "Q2", { texto: "140" }, "claudio", "admin");
+    expect(P.aprobarPropuesta(s, dir, p, "claudio").bloqueo).toMatch(/aún no incorporó/);
+    expect(grafoEn(s).grafo.nodos.size).toBe(0);
+    const forzada = P.aprobarPropuesta(s, dir, p, "claudio", { forzar: true });
+    expect(forzada.resultado!.ok).toBe(true);
+    expect(grafoEn(s).grafo.nodos.size).toBe(1);
+  });
+
+  test("la nueva pasada incorpora decisiones, conserva las preguntas abiertas y arrastra lo anotado", () => {
+    const p1 = crear(conPreguntas());
+    P.redirigir(s, p1, "Q1", "cliente", null, "claudio");
+    P.responder(s, p1, "Q1", { opcion: "b" }, "hospital", "cliente");
+    P.comentar(s, p1, "Q1", "Para el cliente es lo mismo", "claudio", "admin");
+    P.responder(s, p1, "Q2", { texto: "140 puntos" }, "claudio", "admin"); // única decisión
+
+    const base = { motivo: "v2", ops: [{ op: "crear", id: "R-1", tipo: "modulo", titulo: "Informes", padre: null }] };
+    // faltan las preguntas abiertas: se rechaza para no perderlas
+    expect(P.crearPropuesta(s, dir, base, "claude", { reemplaza: "P-0001" }).ok).toBe(false);
+    // volver a preguntar una ya decidida también se rechaza
+    const repite = { ...base, preguntas: [{ id: "Q1", texto: "a" }, { id: "Q2", texto: "b" }, { id: "Q3", texto: "c" }] };
+    expect(P.crearPropuesta(s, dir, repite, "claude", { reemplaza: "P-0001" }).ok).toBe(false);
+    expect(P.pendientes(dir)).toHaveLength(1);
+
+    const p2 = crear(
+      {
+        motivo: "Extracción del anexo (v2)",
+        origen: "imports/documentos/anexo.pdf",
+        ops: [{ op: "crear", id: "R-1", tipo: "modulo", titulo: "Informes", padre: null, descripcion: "Puntaje total: 140" }],
+        preguntas: [
+          { id: "Q1", texto: "¿El informe 10.1 y el reporte 13.11 son el mismo?", opciones: [{ texto: "Mantener separados" }, { texto: "Fusionar" }] },
+          { id: "Q3", texto: "¿Qué formato de planos soporta el BIM?" },
+        ],
+      },
+      { reemplaza: "P-0001" },
+    );
+    expect(p2.id).toBe("P-0002");
+    expect(p2.reemplaza).toBe("P-0001");
+    expect(p2.incorporadas!.map((d) => d.pregunta)).toEqual(["Q2"]);
+    const viejo = P.buscarPropuesta(dir, "P-0001")!;
+    expect(viejo.estado).toBe("reemplazada");
+    expect(viejo.resolucion?.reemplazadaPor).toBe("P-0002");
+    expect(P.pendientes(dir).map((x) => x.id)).toEqual(["P-0002"]);
+
+    // Q1 sigue dirigida al cliente, con su respuesta y su comentario
+    const q1 = P.vistaPreguntas(p2, s.anotaciones(p2.id)).find((x) => x.pregunta.id === "Q1")!;
+    expect(q1.asignadaA).toBe("cliente");
+    expect(q1.respuestasCliente).toHaveLength(1);
+    expect(q1.comentarios).toHaveLength(1);
+    expect(P.fase(p2, s.anotaciones(p2.id))).toBe("esperando-respuesta");
+
+    // las decisiones incorporadas viajan en el motivo del changeset, y por tanto en el historial de los nodos
+    P.responder(s, p2, "Q1", { opcion: "a" }, "claudio", "admin");
+    P.responder(s, p2, "Q3", { texto: "Revit 2015" }, "claudio", "admin");
+    expect(P.fase(p2, s.anotaciones(p2.id))).toBe("revisar"); // decisiones nuevas: toca otra pasada
+    const { resultado } = P.aprobarPropuesta(s, dir, p2, "claudio", { forzar: true });
+    expect(resultado!.ok).toBe(true);
+    const cs = s.changeset(resultado!.changeset!)!;
+    expect(cs.motivo).toContain("Decisiones incorporadas");
+    expect(cs.motivo).toContain("Q2 (P-0001): 140 puntos");
+  });
+});
+
+describe("visor: anotar propuestas", () => {
+  const post = (h: (r: Request) => Promise<Response>, ruta: string, cuerpo: unknown, headers: Record<string, string> = {}) =>
+    h(new Request(`http://localhost:3000/api/propuestas/${ruta}`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(cuerpo) }));
+
+  test("el admin decide, el cliente solo responde lo que se le dirigió, y las anotaciones quedan en la propuesta", async () => {
+    const st = new Store(join(dir, "req-graph.db"));
+    P.crearPropuesta(st, dir, {
+      ...cambio("Reportes"),
+      preguntas: [
+        { id: "Q1", texto: "¿Formato?", opciones: [{ id: "a", texto: "PDF" }, { id: "b", texto: "Excel" }] },
+        { id: "Q2", texto: "¿Cuántos usuarios?", libre: true },
+      ],
+    });
+    const h = crearManejador(st);
+
+    // el cliente no puede tocar una pregunta que no se le dirigió
+    expect((await post(h, "P-0001/responder", { pregunta: "Q1", opcion: "a", rol: "cliente" })).status).toBe(400);
+    // el admin la dirige al cliente y entonces sí
+    expect((await post(h, "P-0001/redirigir", { pregunta: "Q1", a: "cliente", rol: "admin" })).status).toBe(200);
+    expect((await post(h, "P-0001/redirigir", { pregunta: "Q1", a: "admin", rol: "cliente" })).status).toBe(403);
+    expect((await post(h, "P-0001/responder", { pregunta: "Q1", opcion: "b", rol: "cliente", autor: "Ana" })).status).toBe(200);
+
+    let props = await (await h(new Request("http://localhost:3000/api/propuestas"))).json();
+    expect(props[0].preguntas[0].estado).toBe("respondida-cliente");
+    expect(props[0].fase).toBe("esperando-respuesta");
+
+    // la decisión del admin sí cuenta; una opción inválida se rechaza con un error útil
+    const mala = await post(h, "P-0001/responder", { pregunta: "Q1", opcion: "z", rol: "admin" });
+    expect(mala.status).toBe(400);
+    expect((await mala.json()).error).toContain("Opciones");
+    expect((await post(h, "P-0001/responder", { pregunta: "Q1", opcion: "b", rol: "admin", autor: "Claudio" })).status).toBe(200);
+    expect((await post(h, "P-0001/comentar", { pregunta: "Q2", texto: "creo que son ~20", rol: "admin" })).status).toBe(200);
+
+    props = await (await h(new Request("http://localhost:3000/api/propuestas"))).json();
+    expect(props[0].preguntas[0].estado).toBe("decidida");
+    expect(props[0].fase).toBe("revisar");
+    expect((await (await h(new Request("http://localhost:3000/api/estado"))).json()).anotaciones).toBe(4);
+  });
+
+  test("rechaza otros orígenes, cuerpos que no son JSON y propuestas inexistentes", async () => {
+    const st = new Store(join(dir, "req-graph.db"));
+    P.crearPropuesta(st, dir, cambio("Reportes"));
+    const h = crearManejador(st);
+    expect((await post(h, "P-0001/comentar", { texto: "hola" }, { origin: "http://malo.example" })).status).toBe(403);
+    const plano = await h(new Request("http://localhost:3000/api/propuestas/P-0001/comentar", { method: "POST", headers: { "content-type": "text/plain" }, body: "x" }));
+    expect(plano.status).toBe(415);
+    expect((await post(h, "P-0099/comentar", { texto: "hola" })).status).toBe(404);
+    expect(st.anotaciones()).toHaveLength(0);
   });
 });

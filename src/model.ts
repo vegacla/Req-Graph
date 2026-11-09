@@ -100,3 +100,17 @@ export interface ChangesetInput {
   autor?: string;
   ops: Op[];
 }
+
+/** Respuesta, decisión o comentario de una persona sobre una propuesta (tabla append-only). */
+export type Rol = "admin" | "cliente";
+export interface Anotacion {
+  id: number;
+  propuesta: string; // P-0001
+  pregunta: string | null; // Q1; null = comentario general de la propuesta
+  tipo: "comentario" | "respuesta" | "decision" | "redirigir";
+  opcion: string | null;
+  texto: string | null;
+  autor: string | null;
+  rol: Rol;
+  fecha: string;
+}

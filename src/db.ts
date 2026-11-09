@@ -1,7 +1,7 @@
 // Almacenamiento: SQLite con tablas append-only. Nada se actualiza ni se borra.
 
 import { Database } from "bun:sqlite";
-import type { Baseline, Changeset, Evento } from "./model.ts";
+import type { Anotacion, Baseline, Changeset, Evento } from "./model.ts";
 
 const ESQUEMA = `
 CREATE TABLE IF NOT EXISTS changesets (
@@ -29,6 +29,25 @@ CREATE TABLE IF NOT EXISTS baselines (
   descripcion  TEXT,
   fecha        TEXT NOT NULL
 );
+
+-- Anotaciones sobre propuestas: respuestas, decisiones y comentarios de personas (append-only).
+-- Solo las decisiones (rol admin) pueden llegar al grafo; las respuestas del cliente y los comentarios no.
+CREATE TABLE IF NOT EXISTS anotaciones (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  propuesta  TEXT NOT NULL,
+  pregunta   TEXT,
+  tipo       TEXT NOT NULL CHECK (tipo IN ('comentario','respuesta','decision','redirigir')),
+  opcion     TEXT,
+  texto      TEXT,
+  autor      TEXT,
+  rol        TEXT NOT NULL CHECK (rol IN ('admin','cliente')),
+  fecha      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS anotaciones_prop ON anotaciones(propuesta, id);
+CREATE TRIGGER IF NOT EXISTS anotaciones_no_update BEFORE UPDATE ON anotaciones
+  BEGIN SELECT RAISE(ABORT, 'anotaciones es append-only'); END;
+CREATE TRIGGER IF NOT EXISTS anotaciones_no_delete BEFORE DELETE ON anotaciones
+  BEGIN SELECT RAISE(ABORT, 'anotaciones es append-only'); END;
 
 -- Historial inmutable: se prohíbe modificar o borrar eventos y changesets.
 CREATE TRIGGER IF NOT EXISTS eventos_no_update BEFORE UPDATE ON eventos
@@ -120,6 +139,20 @@ export class Store {
       fecha,
     );
     return this.baseline(nombre)!;
+  }
+
+  anotaciones(propuesta?: string): Anotacion[] {
+    const rows = propuesta
+      ? this.db.query("SELECT * FROM anotaciones WHERE propuesta = ? ORDER BY id").all(propuesta)
+      : this.db.query("SELECT * FROM anotaciones ORDER BY id").all();
+    return rows as Anotacion[];
+  }
+
+  anotar(a: Omit<Anotacion, "id" | "fecha"> & { fecha?: string }): number {
+    const r = this.db
+      .query("INSERT INTO anotaciones (propuesta, pregunta, tipo, opcion, texto, autor, rol, fecha) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
+      .get(a.propuesta, a.pregunta, a.tipo, a.opcion, a.texto, a.autor, a.rol, a.fecha ?? new Date().toISOString()) as { id: number };
+    return r.id;
   }
 
   /** Inserta un changeset con sus eventos en una sola transacción. */

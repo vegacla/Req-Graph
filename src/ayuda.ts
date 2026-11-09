@@ -27,6 +27,14 @@ Propuestas (revisión humana antes de aplicar)
   req propuesta ver ID                   Revalida contra el grafo actual y muestra los cambios.
   req propuesta aplicar ID               Aplica (revalida) y la mueve a procesadas/.
   req propuesta rechazar ID --razon "…"  Descarta sin borrar.
+  Preguntas del agente (las resuelven personas; solo las decisiones del admin pasan al grafo):
+  req propuesta responder ID Q1 [--opcion b] [--texto "…"] [--como admin|cliente]
+                                         admin → DECISIÓN; cliente → respuesta (el admin debe confirmarla).
+  req propuesta comentar ID [Q1] "texto" Aclara la idea; no es una decisión.
+  req propuesta redirigir ID Q1 [--a cliente|admin]   Dirige la pregunta al cliente (solo admin).
+  req propuesta revisar ID               Paquete para la nueva pasada del agente: decisiones, comentarios, abiertas.
+  req propuesta crear ARCHIVO --reemplaza ID   Continúa una propuesta: incorpora las decisiones y conserva las abiertas.
+  req pendiente                          Cola de trabajo por estado: qué le toca al agente, al admin o al cliente.
 
 Imports y exports (dentro de la carpeta del proyecto)
   req importar ARCHIVO|- [--tipo transcripcion|correo|documento|changeset] [--nombre N]
@@ -39,7 +47,7 @@ Imports y exports (dentro de la carpeta del proyecto)
 
 Otros
   req init [--db RUTA]                   Crea req-graph.db suelta (sin workspace) en el directorio actual.
-  req serve [--port 3000]                Visor web de solo lectura (todos los proyectos del workspace).
+  req serve [--port 3000]                Visor web (todos los proyectos del workspace).
 
 MOMENTO: nombre de baseline, cs:N (changeset), o fecha YYYY-MM-DD.
 Globales: --json (salida estructurada), -p cliente/proyecto (o REQ_PROYECTO; también vale solo el

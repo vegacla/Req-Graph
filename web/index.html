@@ -57,10 +57,25 @@
           vertical-align: 1px; transition: box-shadow .3s; }
   .vivo.pulso { box-shadow: 0 0 0 5px var(--nuevo-soft); }
 
-  main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; min-height: 0; }
-  #lienzo { overflow: auto; min-height: 0; position: relative; }
-  aside { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; min-height: 0; }
-  @media (max-width: 900px) { main { grid-template-columns: 1fr; grid-template-rows: 1fr 45vh; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 7px var(--panel-w, 400px); min-height: 0; }
+  #lienzo, aside { font-size: calc(14px * var(--k, 1)); }
+  /* Manija para cambiar el ancho del panel */
+  #manija { cursor: col-resize; position: relative; touch-action: none; outline: none; background: var(--line); background-clip: content-box; padding: 0 3px; }
+  #manija:hover, #manija.arrastrando, #manija:focus-visible { background-color: var(--sel); }
+  body.arrastrando { user-select: none; cursor: col-resize; }
+  /* Tamaño de letra por panel */
+  .fz { display: flex; align-items: center; gap: 2px; color: var(--muted); font-size: 12px; }
+  .fz button { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 2px 7px; cursor: pointer; font-size: 12px; }
+  .fz button:hover { background: var(--soft); }
+  .fz .pct { min-width: 46px; font-variant-numeric: tabular-nums; }
+  .fz.apagado { opacity: .45; pointer-events: none; }
+  .pnl { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .barra { display: flex; align-items: center; justify-content: space-between; padding: 3px 10px; border-bottom: 1px solid var(--line);
+           background: var(--panel); font-size: 12px; color: var(--muted); flex: none; }
+  .barra b { font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: 11px; }
+  #lienzo { overflow: auto; min-height: 0; position: relative; flex: 1; }
+  aside { background: var(--panel); overflow: auto; min-height: 0; flex: 1; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; grid-template-rows: 1fr 45vh; } #manija { display: none; } #pnlDetalle { border-top: 1px solid var(--line); } }
 
   .leyenda { display: flex; gap: 12px; padding: 8px 16px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line);
              position: sticky; top: 0; background: var(--bg); z-index: 2; }
@@ -76,11 +91,11 @@
   .caret:hover { background: var(--line); }
   .caret svg { transition: transform .12s; }
   .caret.cerrado svg { transform: rotate(-90deg); }
-  .id { font-family: var(--mono); font-size: 11.5px; color: var(--muted); flex: none; }
+  .id { font-family: var(--mono); font-size: calc(11.5px * var(--k, 1)); color: var(--muted); flex: none; }
   .tit { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .modulo > .tit { font-weight: 600; color: var(--mod); }
-  .chip { font-size: 11px; padding: 0 6px; border-radius: 10px; background: var(--soft); color: var(--muted); flex: none; }
-  .cuenta { font-size: 11.5px; color: var(--muted); flex: none; }
+  .chip { font-size: calc(11px * var(--k, 1)); padding: 0 6px; border-radius: 10px; background: var(--soft); color: var(--muted); flex: none; }
+  .cuenta { font-size: calc(11.5px * var(--k, 1)); color: var(--muted); flex: none; }
   .hijos { margin-left: 16px; border-left: 1px solid var(--line); padding-left: 4px; }
   .fila.d-creado, .fila.d-restaurado { border-left-color: var(--nuevo); }
   .fila.d-modificado { border-left-color: var(--mod2); }
@@ -88,7 +103,7 @@
   .fila.eliminado .tit { text-decoration: line-through; color: var(--muted); }
   .fila.eliminado { opacity: .7; }
   .fila.d-eliminado { border-left-color: var(--elim); }
-  .marcaD { font-size: 10.5px; font-weight: 600; padding: 0 5px; border-radius: 4px; flex: none; }
+  .marcaD { font-size: calc(10.5px * var(--k, 1)); font-weight: 600; padding: 0 5px; border-radius: 4px; flex: none; }
   .m-creado, .m-restaurado { color: var(--nuevo); background: var(--nuevo-soft); }
   .m-modificado { color: var(--mod2); background: var(--mod2-soft); }
   .m-movido { color: var(--movido); background: var(--movido-soft); }
@@ -122,17 +137,17 @@
 
   /* Panel */
   .det { padding: 18px 18px 40px; }
-  .det .meta { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .det h2 { margin: 6px 0 4px; font-size: 19px; line-height: 1.3; letter-spacing: -0.01em; }
+  .det .meta { font-family: var(--mono); font-size: calc(12px * var(--k, 1)); color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .det h2 { margin: 6px 0 4px; font-size: calc(19px * var(--k, 1)); line-height: 1.3; letter-spacing: -0.01em; }
   .det h2.tachado { text-decoration: line-through; color: var(--muted); }
-  .migas { font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
+  .migas { font-size: calc(12.5px * var(--k, 1)); color: var(--muted); margin-bottom: 12px; }
   .migas a, .lnk { color: var(--mod); cursor: pointer; text-decoration: none; }
   .migas a:hover, .lnk:hover { text-decoration: underline; }
-  .det h3 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 6px; font-weight: 600; }
+  .det h3 { font-size: calc(11.5px * var(--k, 1)); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 6px; font-weight: 600; }
   .desc { white-space: pre-wrap; }
   .det ul { margin: 0; padding-left: 18px; }
   .det li { margin: 2px 0; }
-  .aviso { padding: 8px 10px; border-radius: 7px; font-size: 13px; margin: 10px 0; }
+  .aviso { padding: 8px 10px; border-radius: 7px; font-size: calc(13px * var(--k, 1)); margin: 10px 0; }
   .aviso.elim { background: var(--elim-soft); color: var(--elim); }
   .aviso.cambio { background: var(--mod2-soft); }
   .linea { position: relative; padding-left: 18px; }
@@ -144,11 +159,11 @@
   .ev.op-editar::before { border-color: var(--mod2); }
   .ev.op-mover::before { border-color: var(--movido); }
   .ev.op-eliminar::before { border-color: var(--elim); background: var(--elim); }
-  .ev .cab { font-size: 12px; color: var(--muted); }
+  .ev .cab { font-size: calc(12px * var(--k, 1)); color: var(--muted); }
   .ev .cab b { color: var(--ink); font-weight: 600; }
   .ev .mot { margin: 2px 0 4px; }
-  .ev .org { font-size: 12px; color: var(--muted); font-family: var(--mono); }
-  .camb { font-size: 12.5px; margin-top: 3px; }
+  .ev .org { font-size: calc(12px * var(--k, 1)); color: var(--muted); font-family: var(--mono); }
+  .camb { font-size: calc(12.5px * var(--k, 1)); margin-top: 3px; }
   .camb .c { color: var(--muted); }
   .antes { color: var(--elim); text-decoration: line-through; }
   .desp { color: var(--nuevo); }
@@ -156,13 +171,25 @@
   .btn-prop[hidden] { display: none; }
   .btn-prop.on { background: var(--mod2); color: var(--panel); }
   .prop { border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; margin: 10px 0; }
-  .prop .cab { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+  .prop .cab { font-family: var(--mono); font-size: calc(12px * var(--k, 1)); color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
   .prop .mot { font-weight: 600; margin: 4px 0; }
-  .prop ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
-  .prop .cmd { font-family: var(--mono); font-size: 12px; background: var(--mod-soft); border-radius: 6px; padding: 5px 8px; margin-top: 8px; user-select: all; }
+  .prop ul { margin: 6px 0 0; padding-left: 18px; font-size: calc(13px * var(--k, 1)); }
+  .prop .cmd { font-family: var(--mono); font-size: calc(12px * var(--k, 1)); background: var(--mod-soft); border-radius: 6px; padding: 5px 8px; margin-top: 8px; user-select: all; }
+  .quien { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0; font-size: calc(12px * var(--k, 1)); color: var(--muted); }
+  .quien input, .quien select, .pq textarea { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
+  .pq { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; font-size: calc(13px * var(--k, 1)); }
+  .pq .qt { font-weight: 600; } .pq .ctx { color: var(--muted); }
+  .pq .op { display: block; margin: 3px 0; cursor: pointer; }
+  .pq .dec { border-left: 3px solid var(--mod2); padding-left: 8px; margin: 5px 0; font-weight: 600; }
+  .pq .resp, .pq .com { border-left: 3px solid var(--line); padding-left: 8px; margin: 5px 0; color: var(--muted); }
+  .pq textarea { width: 100%; box-sizing: border-box; min-height: 44px; margin-top: 4px; resize: vertical; }
+  .pq .acc { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 5px; }
+  .pq button { font: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: var(--mod-soft); color: inherit; padding: 3px 9px; }
+  .pq button.pri { background: var(--mod2); color: #fff; border-color: var(--mod2); }
+  .pq .msg { color: var(--elim); }
   .prop .err { color: var(--elim); } .prop .adv { color: var(--mod2); }
-  .ayuda { color: var(--muted); padding: 24px 18px; font-size: 13.5px; }
-  .ayuda kbd { font-family: var(--mono); font-size: 11.5px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+  .ayuda { color: var(--muted); padding: 24px 18px; font-size: calc(13.5px * var(--k, 1)); }
+  .ayuda kbd { font-family: var(--mono); font-size: calc(11.5px * var(--k, 1)); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 </style>
 </head>
 <body>
@@ -182,8 +209,9 @@
   <div class="resumen"><span class="vivo" id="vivo" title="Se actualiza solo cuando cambia la base"></span><span id="resumen"></span></div>
 </header>
 <main>
-  <section id="lienzo"></section>
-  <aside id="panel"></aside>
+  <div class="pnl"><div class="barra"><b>Árbol</b><div class="fz" data-fz="arbol" title="Tamaño de letra de este panel"><button data-d="-1" aria-label="Reducir letra">A−</button><button data-d="0" class="pct" aria-label="Restablecer tamaño">100%</button><button data-d="1" aria-label="Aumentar letra">A+</button></div></div><section id="lienzo"></section></div>
+  <div id="manija" role="separator" aria-orientation="vertical" aria-label="Ancho del panel" tabindex="0" title="Arrastra para cambiar el ancho (doble clic: restablecer)"></div>
+  <div class="pnl" id="pnlDetalle"><div class="barra"><b>Detalle</b><div class="fz" data-fz="panel" title="Tamaño de letra de este panel"><button data-d="-1" aria-label="Reducir letra">A−</button><button data-d="0" class="pct" aria-label="Restablecer tamaño">100%</button><button data-d="1" aria-label="Aumentar letra">A+</button></div></div><aside id="panel"></aside></div>
 </main>
 
 <script>
@@ -303,6 +331,7 @@ function contarTareas(id) {
 // ---------- render ----------
 function render() {
   guardarURL();
+  actualizarFuenteArbol();
   const l = $("#lienzo");
   if (!S.nodos.size) {
     l.innerHTML = `<div class="vacio">El grafo está vacío.<br><br>Crea nodos con <code>req apply</code> (ver <code>req help apply</code>).</div>`;
@@ -439,12 +468,83 @@ function interaccionGrafo(wrap) {
 
 // ---------- panel ----------
 let tokenPanel = 0;
+// Quién actúa. Aún sin sesiones (fase D): es una declaración, no una credencial.
+function LSget(k) { try { return localStorage.getItem("req." + k); } catch { return null; } }
+function LSset(k, v) { try { localStorage.setItem("req." + k, v); } catch {} }
+const YO = { rol: LSget("rol") === "cliente" ? "cliente" : "admin", autor: LSget("autor") || "" };
+
+const FASES = { "lista": "lista para aprobar", "esperando-respuesta": "esperando respuesta", "revisar": "decisiones por incorporar (nueva pasada del agente)" };
+
+function preguntasHTML(x) {
+  const todas = x.preguntas || [];
+  const vis = YO.rol === "cliente" ? todas.filter((v) => v.asignadaA === "cliente") : todas;
+  const gen = (x.comentarios || []).map((c) => `<div class="com">💬 ${esc(c.autor || c.rol)}: ${esc(c.texto)}</div>`).join("");
+  let h = `<div class="pq"><span class="chip">${esc(FASES[x.fase] || x.fase)}</span>`;
+  if (YO.rol === "admin") h += gen + `<div class="acc"><button data-comentar="${esc(x.id)}">Comentar la propuesta</button></div>`;
+  if (!vis.length) h += `<div class="c">${YO.rol === "cliente" ? "No hay preguntas dirigidas a ti." : "Sin preguntas."}</div>`;
+  for (const v of vis) {
+    const q = v.pregunta;
+    const op = (id) => (q.opciones || []).find((o) => o.id === id);
+    const nombre = (o) => `${esc(o.id)}) ${esc(o.texto)}`;
+    const estado = v.estado === "decidida" ? "decidida" : v.estado === "respondida-cliente" ? "respondió el cliente" : "abierta";
+    h += `<div class="pq" data-p="${esc(x.id)}" data-q="${esc(q.id)}">
+      <div class="qt">${esc(q.id)} · ${esc(q.texto)} <span class="chip">${estado}</span>${v.asignadaA === "cliente" ? ' <span class="chip">dirigida al cliente</span>' : ""}</div>
+      ${q.contexto ? `<div class="ctx">${esc(q.contexto)}</div>` : ""}
+      ${q.clienteSugerido && YO.rol === "admin" && v.asignadaA !== "cliente" ? `<div class="ctx">El agente sugiere dirigirla al cliente${q.motivoCliente ? ": " + esc(q.motivoCliente) : ""}.</div>` : ""}
+      ${v.decision ? `<div class="dec">Decisión${v.decision.autor ? " (" + esc(v.decision.autor) + ")" : ""}: ${[op(v.decision.opcion) ? nombre(op(v.decision.opcion)) : "", esc(v.decision.texto || "")].filter(Boolean).join(" — ")}</div>` : ""}
+      ${v.respuestasCliente.map((r) => `<div class="resp">Respuesta del cliente${r.autor ? " (" + esc(r.autor) + ")" : ""}: ${op(r.opcion) ? nombre(op(r.opcion)) : ""} ${esc(r.texto || "")} <i>— no es una decisión</i></div>`).join("")}
+      ${v.comentarios.map((c) => `<div class="com">💬 ${esc(c.autor || c.rol)}: ${esc(c.texto)}</div>`).join("")}
+      ${(q.opciones || []).map((o) => `<label class="op"><input type="radio" name="o-${esc(x.id)}-${esc(q.id)}" value="${esc(o.id)}"> ${nombre(o)}</label>`).join("")}
+      <textarea placeholder="${(q.opciones || []).length && !q.libre ? "Nota (opcional)" : "Respuesta o comentario…"}"></textarea>
+      <div class="acc">
+        <button class="pri" data-acc="responder">${YO.rol === "admin" ? "Decidir" : "Responder"}</button>
+        <button data-acc="comentar">Comentar</button>
+        ${YO.rol === "admin" ? `<button data-acc="redirigir" data-a="${v.asignadaA === "cliente" ? "admin" : "cliente"}">${v.asignadaA === "cliente" ? "Recoger (volver al admin)" : "Dirigir al cliente"}</button>` : ""}
+      </div><div class="msg"></div></div>`;
+  }
+  return h + "</div>";
+}
+
+async function enviar(prop, accion, cuerpo) {
+  const r = await fetch(`${BASE}/api/propuestas/${encodeURIComponent(prop)}/${accion}`, {
+    method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...cuerpo, rol: YO.rol, autor: YO.autor || null }),
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("#panel button[data-acc], #panel button[data-comentar]");
+  if (!b) return;
+  if (b.dataset.comentar) {
+    const texto = prompt("Comentario sobre la propuesta (orienta al agente; no es una decisión):");
+    if (!texto) return;
+    try { await enviar(b.dataset.comentar, "comentar", { texto }); await cargarEstado(); renderPanel(); } catch (err) { alert(err.message); }
+    return;
+  }
+  const bloque = b.closest("[data-q]");
+  const prop = bloque.dataset.p, pregunta = bloque.dataset.q, acc = b.dataset.acc;
+  const texto = bloque.querySelector("textarea").value.trim();
+  const opcion = bloque.querySelector("input[type=radio]:checked")?.value;
+  try {
+    if (acc === "redirigir") await enviar(prop, "redirigir", { pregunta, a: b.dataset.a, nota: texto || undefined });
+    else if (acc === "comentar") await enviar(prop, "comentar", { pregunta, texto });
+    else await enviar(prop, "responder", { pregunta, opcion, texto });
+    await cargarEstado();
+    S.nAnot = S.estado.anotaciones;
+    renderPanel();
+  } catch (err) { bloque.querySelector(".msg").textContent = err.message; }
+});
+
 function propHTML(x) {
   const cs = (x.cambios || []).map((c) => `<li><b>${esc(c.accion)}</b> <span class="id">${esc(c.id)}</span> ${esc(c.titulo)}${c.detalle ? ` <span class="c">— ${esc(c.detalle)}</span>` : ""}</li>`).join("");
   const lista = (cls, arr) => (arr || []).map((m) => `<li class="${cls}">${esc(m.mensaje)}</li>`).join("");
   return `<div class="prop"><div class="cab"><span>${esc(x.id)}</span><span>· ${fecha(x.creada)}</span>${x.autor ? `<span>· ${esc(x.autor)}</span>` : ""}${x.desactualizada ? '<span class="chip">el grafo cambió desde entonces</span>' : ""}${x.aplicable ? "" : '<span class="chip">ya no se puede aplicar</span>'}</div>
     <div class="mot">${esc(x.motivo)}</div>${x.origen ? `<div class="id">${esc(x.origen)}</div>` : ""}
     <ul>${lista("err", x.errores)}${lista("adv", x.advertencias)}${cs}</ul>
+    ${preguntasHTML(x)}
     <div class="cmd">req propuesta aplicar ${esc(x.id)}${S.proyecto ? " -p " + esc(S.proyecto) : ""}</div></div>`;
 }
 
@@ -456,8 +556,14 @@ async function renderPanelPropuestas() {
     const xs = await api("/api/propuestas");
     if (t !== tokenPanel) return;
     p.innerHTML = `<div class="det"><h2>Propuestas pendientes</h2>
-      <div class="c">Cambios que el agente dejó listos para revisar. Aún no están en el grafo; este visor es de solo lectura, así que se aprueban con la CLI (copia el comando).</div>
+      <div class="c">Cambios que el agente dejó listos para revisar. Aún no están en el grafo. Aquí puedes responder, decidir, comentar y redirigir preguntas; solo las decisiones del admin cuentan. Aprobar o rechazar se hace con la CLI (copia el comando).</div>
+      <div class="quien">Actúas como
+        <select id="yoRol"><option value="admin">admin</option><option value="cliente">cliente</option></select>
+        <input id="yoAutor" type="text" placeholder="tu nombre" size="14"></div>
       ${xs.length ? xs.map(propHTML).join("") : '<p class="c">No hay propuestas pendientes.</p>'}</div>`;
+    $("#yoRol").value = YO.rol; $("#yoAutor").value = YO.autor;
+    $("#yoRol").onchange = (ev) => { YO.rol = ev.target.value; LSset("rol", YO.rol); renderPanelPropuestas(); };
+    $("#yoAutor").onchange = (ev) => { YO.autor = ev.target.value.trim(); LSset("autor", YO.autor); };
   } catch (e) { p.textContent = e.message; }
 }
 
@@ -467,7 +573,7 @@ async function renderPanel() {
   const n = S.sel && S.nodos.get(S.sel);
   if (!n) {
     p.innerHTML = `<div class="ayuda"><p>Selecciona un nodo para ver su detalle y su historial completo.</p>
-      <p>Este visor es de solo lectura: el grafo se modifica con la CLI <code>req</code>, normalmente desde un LLM. Se actualiza solo cuando hay cambios.</p>
+      <p>El grafo se modifica con la CLI <code>req</code>, normalmente desde un LLM. Se actualiza solo cuando hay cambios.</p>
       <p><kbd>/</kbd> buscar · <kbd>Esc</kbd> cerrar búsqueda · <kbd>↑</kbd><kbd>↓</kbd> navegar resultados</p></div>`;
     return;
   }
@@ -600,9 +706,10 @@ function elegir(id) { caja.classList.remove("abierto"); seleccionar(id); }
 async function sondear() {
   try {
     const e = await cargarEstado();
-    if (e.propuestas !== S.nProp) {
-      S.nProp = e.propuestas;
-      if (S.verProp) renderPanel();
+    if (e.propuestas !== S.nProp || e.anotaciones !== S.nAnot) {
+      S.nProp = e.propuestas; S.nAnot = e.anotaciones;
+      const escribiendo = [...document.querySelectorAll("#panel textarea")].some((t) => t.value.trim());
+      if (S.verProp && !escribiendo) renderPanel();
     }
     if (e.ultimoSeq !== S.seq) {
       const primera = S.seq === -1;
@@ -614,6 +721,84 @@ async function sondear() {
 }
 
 $("#btnProp").addEventListener("click", () => { S.verProp = !S.verProp; $("#btnProp").classList.toggle("on", S.verProp); renderPanel(); });
+
+// ---------- layout: ancho del panel y tamaño de letra por panel ----------
+const LS = {
+  get(k) { try { return localStorage.getItem("req." + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("req." + k, v); } catch {} },
+};
+const PANEL_W = { def: 400, min: 280, max: 900 };
+const anchoActual = () => parseInt(getComputedStyle($("main")).getPropertyValue("--panel-w")) || PANEL_W.def;
+
+function fijarAnchoPanel(px, guardar) {
+  const main = $("main");
+  const tope = Math.max(PANEL_W.min, Math.min(PANEL_W.max, main.clientWidth - 320));
+  const w = Math.round(Math.min(tope, Math.max(PANEL_W.min, px)));
+  main.style.setProperty("--panel-w", w + "px");
+  $("#manija").setAttribute("aria-valuenow", w);
+  if (guardar) LS.set("panelW", w);
+  return w;
+}
+
+function iniciarManija() {
+  const m = $("#manija");
+  fijarAnchoPanel(Number(LS.get("panelW")) || PANEL_W.def, false);
+  m.setAttribute("aria-valuemin", PANEL_W.min);
+  m.setAttribute("aria-valuemax", PANEL_W.max);
+  m.addEventListener("pointerdown", (e) => {
+    m.setPointerCapture(e.pointerId);
+    m.classList.add("arrastrando");
+    document.body.classList.add("arrastrando");
+  });
+  m.addEventListener("pointermove", (e) => {
+    if (!m.hasPointerCapture(e.pointerId)) return;
+    fijarAnchoPanel($("main").getBoundingClientRect().right - e.clientX, false);
+  });
+  const soltar = (e) => {
+    if (!m.hasPointerCapture(e.pointerId)) return;
+    m.releasePointerCapture(e.pointerId);
+    m.classList.remove("arrastrando");
+    document.body.classList.remove("arrastrando");
+    LS.set("panelW", anchoActual());
+  };
+  m.addEventListener("pointerup", soltar);
+  m.addEventListener("pointercancel", soltar);
+  m.addEventListener("dblclick", () => fijarAnchoPanel(PANEL_W.def, true));
+  m.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); fijarAnchoPanel(anchoActual() + 24, true); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); fijarAnchoPanel(anchoActual() - 24, true); }
+    else if (e.key === "Home") { e.preventDefault(); fijarAnchoPanel(PANEL_W.def, true); }
+  });
+  window.addEventListener("resize", () => fijarAnchoPanel(anchoActual(), false));
+}
+
+const FZ = { min: 0.8, max: 1.6, paso: 0.1 };
+const objetivoFz = { arbol: "#lienzo", panel: "#panel" };
+
+function fijarFuente(cual, k, guardar = true) {
+  k = Math.round(Math.min(FZ.max, Math.max(FZ.min, k)) * 100) / 100;
+  $(objetivoFz[cual]).style.setProperty("--k", k);
+  document.querySelector(`.fz[data-fz="${cual}"] .pct`).textContent = Math.round(k * 100) + "%";
+  if (guardar) LS.set("fz." + cual, k);
+  return k;
+}
+
+function iniciarFuentes() {
+  for (const cual of Object.keys(objetivoFz)) {
+    let k = fijarFuente(cual, Number(LS.get("fz." + cual)) || 1, false);
+    document.querySelector(`.fz[data-fz="${cual}"]`).addEventListener("click", (e) => {
+      const b = e.target.closest("button[data-d]");
+      if (!b) return;
+      const d = Number(b.dataset.d);
+      k = fijarFuente(cual, d === 0 ? 1 : k + d * FZ.paso);
+    });
+  }
+}
+
+// En la vista de grafo el texto va dentro de cajas de tamaño fijo: ahí se usa el zoom del propio grafo.
+function actualizarFuenteArbol() {
+  document.querySelector('.fz[data-fz="arbol"]').classList.toggle("apagado", S.vista === "grafo");
+}
 
 async function cargarProyectos() {
   if (!BASE) return;
@@ -631,6 +816,8 @@ async function cargarProyectos() {
 }
 
 (async () => {
+  iniciarManija();
+  iniciarFuentes();
   cargarProyectos();
   for (const x of $("#vista").children) x.classList.toggle("on", x.dataset.v === S.vista);
   $("#elim").checked = S.elim;

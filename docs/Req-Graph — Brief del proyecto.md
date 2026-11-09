@@ -36,8 +36,9 @@ Objetivos del producto completo:
 | --- | --- | --- |
 | Jefe de proyecto o analista | Mantener el alcance al día y defenderlo ante el cliente | Pasa transcripciones al agente, revisa los changesets, crea baselines y presenta diferencias |
 | Equipo de desarrollo | Saber qué construir y por qué | Busca tareas en el visor, lee criterios de aceptación e historial |
-| Cliente | Ver qué se acordó y qué cambió | Recibe un enlace de solo lectura o un informe de diferencias |
-| Agente LLM | Leer y modificar el grafo de forma segura | Usa la CLI `req` y su skill: lee, propone, valida con dry-run y aplica |
+| Admin (jefe de proyecto) | Mantener el alcance al día y tomar las decisiones | Revisa propuestas, decide las preguntas del agente, dirige algunas al cliente, aprueba y gestiona usuarios |
+| Cliente | Ver qué se acordó, qué cambió y aclarar dudas | Ve los proyectos que se le asignen y las preguntas que el admin le dirija; puede responderlas y comentar, pero sus respuestas no son decisiones: las confirma el admin |
+| Agente LLM | Leer y modificar el grafo de forma segura | Usa la CLI `req` y su skill: lee, propone, hace preguntas cuando hay ambigüedad, y continúa en otra pasada a partir del estado en que quedó cada propuesta |
 
 Casos de uso principales:
 
@@ -53,10 +54,11 @@ Casos de uso principales:
 1. **La identidad se separa del contenido.** Un nodo tiene un ID estable que nunca cambia. Título, descripción, padre, tipo y estado son versiones que se acumulan.
 2. **Nada se borra (append-only).** Cada cambio es un evento inmutable. Eliminar un nodo es un evento más: el nodo y su historia se conservan y se pueden restaurar.
 3. **Todo cambio tiene un porqué.** Cada lote de cambios (changeset) lleva un motivo obligatorio y su origen: la reunión, el correo o el documento de donde salió.
-4. **El LLM escribe y los humanos leen y aprueban.** No hay formularios de carga. La interfaz es para ver, buscar y comparar, y las herramientas de escritura están diseñadas para un agente.
-5. **Herramientas pensadas para un LLM.** Hay una sola operación de escritura que recibe lotes y es atómica. Tiene dry-run, errores accionables, IDs legibles y salida compacta en texto con JSON opcional.
-6. **Mover en vez de recrear.** Reorganizar el desglose nunca rompe la historia de un nodo.
-7. **Simple primero.** Un archivo SQLite, sin dependencias en tiempo de ejecución, y el grafo proyectado en memoria. La complejidad se agrega solo cuando el uso la pide.
+4. **El LLM escribe y los humanos leen, deciden y aprueban.** No hay formularios de carga. La interfaz es para ver, buscar y comparar, y para resolver las preguntas que el agente deja. Las herramientas de escritura del grafo están diseñadas para un agente.
+5. **Solo las decisiones llegan al grafo.** Los comentarios aclaran la idea y las respuestas del cliente informan, pero solo la decisión del admin se incorpora, en la siguiente pasada del agente.
+6. **Herramientas pensadas para un LLM.** Hay una sola operación de escritura que recibe lotes y es atómica. Tiene dry-run, errores accionables, IDs legibles y salida compacta en texto con JSON opcional.
+7. **Mover en vez de recrear.** Reorganizar el desglose nunca rompe la historia de un nodo.
+8. **Simple primero.** Un archivo SQLite, sin dependencias en tiempo de ejecución, y el grafo proyectado en memoria. La complejidad se agrega solo cuando el uso la pide.
 
 ## Modelo conceptual
 
@@ -67,6 +69,10 @@ El grafo es la proyección de una secuencia de eventos. Cualquier estado pasado 
 | Nodo | Unidad con ID estable. Puede ser un **módulo** (agrupa) o una **tarea** (hoja verificable) | `M-PAGOS`, `T-0042` |
 | Evento | Cambio inmutable sobre un nodo: crear, editar, mover, eliminar o restaurar | `T-0042` pasa de propuesto a aprobado |
 | Changeset | Lote atómico de eventos con motivo, origen y autor | "Reunión 6-nov: cliente agrega retiro en tienda" |
+| Propuesta | Changeset que el agente deja pendiente para revisión humana, con sus preguntas. Estados: `esperando-respuesta`, `revisar`, `lista`, y luego aplicada, rechazada o reemplazada | `P-0001` |
+| Pregunta | Duda del agente, con alternativas o texto libre; sugiere si el cliente puede responderla | "¿El informe 10.1 y el reporte 13.11 son el mismo?" |
+| Decisión | Respuesta del admin a una pregunta. Es lo único que pasa al grafo | "Mantener separados" |
+| Respuesta del cliente y comentario | Información que orienta al agente; no es una decisión | "Para nosotros es lo mismo" |
 | Baseline | Foto con nombre del grafo en un changeset | `alcance-v1` (firmado) |
 | Momento | Punto en el tiempo para consultar: una baseline, un changeset o una fecha | `--at 2026-10-01` |
 | Diferencia | Comparación entre dos momentos: creados, modificados, movidos, eliminados y restaurados | `req diff alcance-v1` |
@@ -80,15 +86,23 @@ Toda la lógica vive en una librería. La CLI, el servidor MCP y la API son capa
 
 &#91;embedded content: arquitectura · una librería, tres interfaces, un archivo\]
 
-**Decisión (7-nov-2026): uso local.** Req-Graph corre en el computador de quien lo usa. El agente escribe únicamente por la CLI `req`, y no habrá servidor MCP por ahora. El visor se levanta en local (`req serve`, puerto 3000). Las ideas de servidor remoto, autenticación y HTTPS se descartaron: venían de una necesidad puntual de viaje. Si más adelante hace falta acceso remoto, se retoma desde cero.
+**Decisión (7-nov-2026): uso local.** Req-Graph corre en el computador de quien lo usa. El agente escribe únicamente por la CLI `req`, y no habrá servidor MCP por ahora. El visor se levanta en local (`req serve`, puerto 3000).
 
-Nota: el diagrama de arquitectura de arriba aún muestra un MCP y una API autenticada. Quedan fuera del alcance actual.
+**Actualización (9-nov-2026): preparado para abrirse.** Se planea abrir el visor a otras personas, así que la autenticación y los roles vuelven al alcance, sin MCP ni API de escritura del grafo. El diseño:
+
+- **Roles:** `admin` y `cliente`. El cliente solo ve los proyectos que se le asignen y, dentro de ellos, las preguntas que el admin le dirija (no las propuestas completas ni los comentarios internos).
+- **Escritura desde el visor:** limitada a respuestas, decisiones y comentarios. El grafo solo cambia por la CLI.
+- **Credenciales:** usuarios y contraseñas (hash argon2id) y sesiones en una base propia fuera del git, en `workspace/.req/`, que ya se ignora. El workspace se versiona y no debe contener credenciales.
+- **Red:** el servidor escucha solo en `127.0.0.1`. Para exponerlo se exige autenticación y HTTPS mediante un proxy (Caddy o cloudflared), con cookies seguras y protección CSRF.
+- **CLI:** sigue siendo acceso local de confianza, como admin.
+
+Nota: el diagrama de arquitectura de arriba aún muestra un MCP y una API autenticada. El MCP sigue descartado y no habrá API de escritura del grafo.
 
 **Stack y despliegue.** TypeScript sobre Bun, SQLite embebido (`bun:sqlite`) y un visor en HTML y JavaScript sin dependencias. Se instala con `bun install` y `bun link`, que deja el comando `req` disponible. Cada proyecto guarda su grafo en un `req-graph.db`, que se respalda copiando el archivo.
 
 ## Alcance funcional
 
-El MVP ya cubre el ciclo completo de escribir, versionar, consultar y ver el grafo. Lo que falta es lo que lo vuelve un producto para equipos: escritura remota, extracción desde transcripciones, estimaciones, integraciones y acceso controlado.
+El MVP ya cubre el ciclo completo de escribir, versionar, consultar y ver el grafo, y además el flujo de propuestas con preguntas y decisiones. Lo que falta es lo que lo vuelve un producto para equipos: acceso controlado con roles, la interfaz para responder, estimaciones e integraciones.
 
 | Área | Funcionalidad | Estado |
 | --- | --- | --- |
@@ -101,7 +115,12 @@ El MVP ya cubre el ciclo completo de escribir, versionar, consultar y ver el gra
 | Visor | Árbol y grafo, búsqueda, historial, comparación contra baseline y actualización en vivo | Hecho (MVP) |
 | Despliegue | Instalación local con Bun, comando `req` global y visor en el puerto 3000 | Hecho |
 | Agente | Servidor MCP con las mismas operaciones | Descartado por ahora: basta la CLI |
-| Despliegue | API de escritura autenticada, servicio de arranque, autenticación del visor y HTTPS | Descartado: uso local |
+| Despliegue | API de escritura del grafo y servicio de arranque | Descartado: uso local |
+| Seguridad | Usuarios admin y cliente, sesiones, permisos por proyecto, escucha solo en localhost, y HTTPS con proxy para abrirlo | Siguiente (fase D) |
+| Agente | Preguntas del agente con alternativas, clasificación de las que puede responder el cliente, estados (`esperando-respuesta`, `revisar`, `lista`) y nueva pasada con `req propuesta revisar` y `--reemplaza` | Hecho (CLI) |
+| Núcleo | Decisiones, respuestas del cliente y comentarios (tabla `anotaciones`, append-only); solo las decisiones llegan al grafo, y quedan en el motivo del changeset | Hecho (CLI) |
+| Visor | Responder, decidir, comentar y redirigir preguntas desde el panel de Propuestas | Hecho |
+| Visor | Ancho de paneles con el mouse y tamaño de letra por panel (A− / A+) | Hecho |
 | Agente | Flujo transcripción → changeset propuesto, con revisión humana antes de aplicar | En curso: propuestas con revisión y aprobación listas (`req propuesta`); falta probarlas con transcripciones reales |
 | Núcleo | Varios clientes y varios proyectos por cliente, cada uno con su base, `imports/` y `exports/` (carpeta `workspace/` del repositorio, versionada junto con el código; el repositorio debe ser privado) | Hecho |
 | Agente | `req importar`: el material de entrada queda en la carpeta del proyecto y su ruta sirve de `origen` | Hecho |
@@ -111,10 +130,10 @@ El MVP ya cubre el ciclo completo de escribir, versionar, consultar y ver el gra
 | Núcleo | Estimación por tarea y totales por módulo y baseline; impacto del diff en esfuerzo | Fase 2 |
 | Agente | Detección de contradicciones y huecos: temas mencionados sin tarea, criterios en conflicto | Fase 2 |
 | Visor | Informe de cambios en PDF desde un diff | Fase 2 |
-| Visor | Comentarios y aprobaciones del cliente sobre nodos o changesets | Fase 2 |
+| Visor | Comentarios del cliente también sobre nodos ya aplicados | Fase 2 |
 | Integración | Sincronización con Jira, Linear o GitHub Issues, manteniendo el vínculo al nodo | Fase 3 |
 | Integración | Ingesta directa desde grabaciones, correo y documentos compartidos | Fase 3 |
-| Núcleo | Usuarios, roles y registro de quién aprobó cada changeset | Fase 3 |
+| Núcleo | Registro de quién aprobó cada changeset, con gestión de usuarios desde el visor | Fase 3 |
 
 ## Roadmap
 
@@ -145,8 +164,12 @@ El producto funciona si el alcance se mantiene al día sin esfuerzo y nadie pier
 | --- | --- |
 | El agente interpreta mal una conversación e introduce requerimientos falsos | Dry-run obligatorio, revisión humana de changesets grandes, motivo y origen siempre visibles, y todo es reversible |
 | El grafo se llena de ruido (tareas vagas o duplicadas) | Convenciones en la skill, advertencias de duplicados y la etiqueta `pendiente-confirmar` para lo ambiguo |
-| Exponer requerimientos confidenciales del cliente | Todo corre en local y el visor no se expone a la red. Los `.db` están en `.gitignore`; no subirlos a repositorios públicos |
-| Pérdida del archivo `.db` | Respaldos periódicos copiando el archivo; el repositorio no lo versiona |
+| Exponer requerimientos confidenciales del cliente | Hoy todo corre en local. Los `.db` del workspace se versionan, así que el repositorio debe ser privado. Antes de abrir el visor: autenticación, roles, permisos por proyecto, HTTPS y escucha solo en localhost |
+| Una respuesta del cliente se trata como decisión | Solo el rol admin puede decidir; la respuesta del cliente queda marcada y no cuenta hasta que el admin la confirme |
+| El cliente ve información interna (propuestas, comentarios) | Ve solo las preguntas que el admin le dirige, no las propuestas completas ni los comentarios internos |
+| Credenciales dentro del repositorio | La base de usuarios vive en `workspace/.req/`, ignorada por git |
+| El agente pierde preguntas o repite las ya decididas | `--reemplaza` rechaza una propuesta nueva que omita preguntas abiertas o repita decisiones; `aplicar` bloquea si hay preguntas sin resolver |
+| Pérdida del archivo `.db` | El workspace está versionado en git (repositorio privado), que sirve de respaldo; los diffs de un `.db` son binarios, así que el historial legible está en `req log` y `req diff` |
 | Escrituras concurrentes desde varios agentes | SQLite en modo WAL y changesets atómicos; si crece el uso, cola de escritura o Postgres |
 | Rendimiento al reproducir muchos eventos | Hoy son milisegundos con miles de nodos. Si hace falta: snapshots periódicos y proyección incremental |
 | Una tarea convertida en módulo conserva el prefijo `T-` | Aceptado a propósito para que los IDs sean estables; se puede pasar a un prefijo neutro |
@@ -154,18 +177,22 @@ El producto funciona si el alcance se mantiene al día sin esfuerzo y nadie pier
 **Preguntas abiertas**
 
 - [x] ¿Dónde corre el agente que escribe? En local, por la CLI (resuelto el 7-nov-2026).
-- [ ] ¿El cliente verá el visor (por ejemplo, en pantalla compartida) o solo recibirá informes?
-- [ ] ¿Quién aprueba un changeset y queda registrado: basta con el autor o se necesita un flujo de aprobación?
+- [x] ¿El cliente verá el visor? Sí, con rol `cliente`: solo ve las preguntas que el admin le dirija (resuelto el 9-nov-2026).
+- [x] ¿Quién decide y aprueba? El rol `admin`. Ninguna respuesta del cliente es una decisión (resuelto el 9-nov-2026).
+- [ ] ¿El registro de quién aprobó cada changeset basta con el autor o se necesita un flujo de aprobación de varios pasos?
 - [x] ¿Un proyecto por instancia o varios? Varios: workspace con `clientes/<cliente>/<proyecto>/`, una base por proyecto (resuelto el 7-nov-2026).
 - [ ] ¿Qué herramienta de gestión se integra primero (Jira, Linear, GitHub Issues)?
 - [ ] ¿Cómo se estima: horas, puntos o tallas, y lo propone el agente o lo define el equipo?
 
 ## Estado actual y siguientes pasos
 
-El MVP está en [github.com/vegacla/req-graph](https://github.com/vegacla/req-graph) con 15 tests pasando. Está instalado en local (Bun 1.4.4 y comando `req` global), con la skill copiada a `~/.claude/skills/req-graph` y datos de ejemplo en `demo/` (kickoff, baseline `alcance-v1` y una reunión de seguimiento). El visor corre en http://localhost:3000.
+El proyecto está en [github.com/vegacla/Req-Graph](https://github.com/vegacla/Req-Graph) (privado) con 33 tests pasando. Está instalado en local (Bun 1.4.4 y comando `req` global), con la skill copiada a `~/.claude/skills/req-graph`. El workspace está en la carpeta `workspace/` del repositorio, con proyectos de ejemplo (`demo/autopartes`, `demo/intranet`) y el proyecto real `hospital-ancud/sgm`, cuyo anexo técnico ya se extrajo como propuesta. El visor corre en http://localhost:3000.
 
 - [x] Instalar Bun y dejar el MVP funcionando en local, con ejemplos
 - [x] Decidir dónde corre el agente que escribe: en local, por la CLI
 - [ ] Probar el flujo completo con las transcripciones de un proyecto real y ajustar las convenciones de la skill
-- [ ] Decidir si el cliente verá el visor o solo informes
+- [x] Decidir si el cliente verá el visor: sí, solo las preguntas dirigidas por el admin
+- [x] Fase C: interfaz para responder, decidir, comentar y redirigir preguntas desde el visor
+- [ ] Fase D: usuarios admin y cliente, sesiones, permisos por proyecto, escucha en localhost y HTTPS
+- [ ] Volver a extraer el anexo de SGM con preguntas para las ambigüedades (clasificación por confirmar y solapes)
 - [x] Definir el flujo de revisión: propuestas pendientes que una persona aplica o rechaza (`req propuesta`)

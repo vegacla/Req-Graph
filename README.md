@@ -3,7 +3,7 @@
 Grafo de requerimientos versionado. Los **módulos** son nodos y las **tareas** son hojas.
 
 - Lo construye un LLM a través de la CLI `req`.
-- Las personas lo consultan en un visor web de solo lectura.
+- Las personas lo consultan en un visor web: solo lectura, salvo responder, decidir, comentar y redirigir las preguntas de las propuestas.
 - Cada nodo tiene su propio historial, que se conserva incluso si el nodo se elimina.
 
 ```
@@ -65,7 +65,34 @@ req propuesta aplicar P-0001                       # aplica, archiva cs-NNNN.jso
 req propuesta rechazar P-0001 --razon "El cliente se arrepintió"
 ```
 
-Las propuestas están en `imports/propuestas/`, y las aplicadas o rechazadas se conservan en `imports/propuestas/procesadas/`, con quién las resolvió y por qué. Si el grafo cambió desde que se propuso, se avisa, y al aplicar siempre se revalida. El visor las muestra en el botón **Propuestas**, con los cambios y el comando para aprobarlas; sigue siendo de solo lectura.
+Las propuestas están en `imports/propuestas/`, y las aplicadas o rechazadas se conservan en `imports/propuestas/procesadas/`, con quién las resolvió y por qué. Si el grafo cambió desde que se propuso, se avisa, y al aplicar siempre se revalida. El visor las muestra en el botón **Propuestas**, con los cambios, las preguntas (se responden, deciden, comentan y redirigen desde ahí) y el comando para aprobarlas; aprobar o rechazar sigue siendo cosa de la CLI. Mientras no haya sesiones (fase D), el rol admin/cliente que se elige en el panel es una declaración, no una credencial; por eso el servidor solo escucha en localhost y exige JSON del mismo origen.
+
+### Preguntas, decisiones y estados
+
+Cuando algo es ambiguo, el agente no lo adivina: deja **preguntas** dentro de la propuesta, con alternativas o texto libre. Las personas las resuelven y el agente continúa en otra pasada.
+
+| Pieza | Quién | ¿Pasa al grafo? |
+|---|---|---|
+| **Pregunta** | El agente | No |
+| **Decisión** (respuesta del admin) | Admin | Sí, cuando el agente la incorpora |
+| **Respuesta del cliente** | Cliente, solo a preguntas que el admin le dirigió | No: el admin debe confirmarla con una decisión |
+| **Comentario** | Cualquiera | No: orienta, no decide |
+
+El agente clasifica cada pregunta con `clienteSugerido` (si cree que el cliente puede responderla), pero es el admin quien la **redirige** al cliente.
+
+```bash
+req pendiente -p acme/sgm                          # cola de trabajo por estado: qué le toca a quién
+req propuesta ver P-0001                           # preguntas, respuestas, decisiones y comentarios
+req propuesta redirigir P-0001 Q1                  # admin: dirigir la pregunta al cliente
+req propuesta responder P-0001 Q1 --opcion b       # admin: DECISIÓN  (con --como cliente: respuesta)
+req propuesta comentar P-0001 Q2 "Se refiere al puntaje de la página 8"
+req propuesta revisar P-0001                       # paquete para la nueva pasada del agente
+req propuesta crear nuevo.json --reemplaza P-0001  # incorpora decisiones, conserva las abiertas
+```
+
+Fases de una propuesta pendiente: **`esperando-respuesta`** (quedan preguntas sin decidir), **`revisar`** (hay decisiones que el agente aún no incorporó) y **`lista`** (se puede aprobar). `req propuesta aplicar` no aplica en las dos primeras, salvo con `--forzar`. Las decisiones incorporadas quedan escritas en el motivo del changeset y, por tanto, en el historial de los nodos. Las respuestas se guardan en la tabla `anotaciones` de la base del proyecto (append-only).
+
+Por ahora la CLI actúa como admin (`--como cliente` simula al cliente). Los roles con usuarios y contraseñas, y la interfaz para responder desde el visor, vienen en las siguientes fases.
 
 ### Versionar el workspace en git
 
@@ -155,7 +182,7 @@ src/
   workspace.ts  clientes, proyectos, imports y exports por proyecto
   exportar.ts   informe de cambios, especificación y CSV
   cli.ts        comando `req`
-  servidor.ts   API de solo lectura + visor
+  servidor.ts   API (lectura, más las anotaciones de propuestas) + visor
 web/index.html  visor (HTML + JS sin dependencias)
 skills/         instrucciones para el agente
 ```

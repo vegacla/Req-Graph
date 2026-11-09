@@ -50,6 +50,43 @@ Cuando el usuario pida un entregable, genéralo con `req exportar` (se guarda en
    - `req propuesta` lista las pendientes y `req propuesta ver P-0001` las revalida. Las personas también las ven en el visor, en el botón "Propuestas".
    - Si el usuario te pide expresamente aplicar sin revisión, usa `req apply` (con `--dry-run` antes).
 
+## Preguntas, estados y nuevas pasadas
+
+Cuando algo sea ambiguo o haya alternativas reales, **no lo resuelvas tú ni lo escondas en una etiqueta**: deja una pregunta en la propuesta. Las personas la resuelven y tú continúas en otra pasada, retomando desde el estado en que quedó.
+
+**1. Al empezar cualquier sesión, mira el estado:** `req pendiente -p cliente/proyecto`. Cada propuesta pendiente está en una fase:
+- `revisar`: hay decisiones que aún no incorporaste. **Te toca a ti**: ve al paso 4.
+- `esperando-respuesta`: quedan preguntas sin decidir. Le toca a una persona: no hagas nada salvo avisar.
+- `lista`: sin preguntas pendientes. Le toca al admin aprobar.
+
+**2. Cómo preguntar.** Agrega `preguntas` al JSON de `req propuesta crear`:
+```json
+"preguntas": [
+  {"texto": "¿El informe 10.1 y el reporte 13.11 son el mismo?",
+   "contexto": "Ítems 10.1 y 13.11 del anexo",
+   "opciones": [{"texto": "Mantener separados"}, {"texto": "Fusionar"}],
+   "refs": ["R-10-1", "R-13-11"],
+   "clienteSugerido": true, "motivoCliente": "Es una duda sobre cómo opera el hospital"}
+]
+```
+- Con `opciones` (mínimo 2, ids a, b, c…) la persona elige una. Agrega `"libre": true` si además puede escribir otra cosa. Sin `opciones`, responde con texto.
+- Las preguntas se numeran Q1, Q2… Escribe preguntas concretas y que se puedan contestar, no "¿está bien?".
+- La propuesta debe ser aplicable aunque las preguntas sigan abiertas: pon en las ops tu mejor interpretación, y márcala con `pendiente-confirmar` si corresponde.
+
+**3. Clasifica quién puede responder (`clienteSugerido`).** Pon `true` solo en preguntas de **hechos o preferencias del negocio** que el cliente conoce: cómo opera su proceso, a qué se refiere un término, qué formato o prioridad usan, si una funcionalidad sigue vigente. Pon `false` (o nada) en decisiones **técnicas, de alcance, de precio, de estimación o de estrategia** y en todo lo que afecte la posición comercial. Explica el porqué en `motivoCliente`. Es solo una sugerencia: el admin decide a quién dirigirla. **Una respuesta del cliente nunca es una decisión**: el admin debe confirmarla.
+
+**4. Nueva pasada (fase `revisar`).**
+1. `req propuesta revisar P-0001` (con `--json` trae también el changeset original). Muestra: las **decisiones** a incorporar, los **comentarios** (orientan cómo redactar, no son decisiones), las **respuestas del cliente** (informativas, aún sin decisión) y las preguntas **abiertas**.
+2. Arma el changeset corregido. **Solo las decisiones cambian el grafo**: incorpóralas en las ops (descripción, criterios, etiquetas, estado, estructura) y quita `pendiente-confirmar` de lo que ya se resolvió. No conviertas comentarios ni respuestas del cliente en cambios.
+3. Incluye en `preguntas` **todas las que siguen abiertas, con el mismo id** (se conservan sus respuestas, comentarios y a quién están dirigidas). **No repitas** las ya decididas: el comando lo rechaza.
+4. `req propuesta crear nuevo.json --reemplaza P-0001`. La anterior queda como `reemplazada` y las decisiones incorporadas viajan en el motivo del changeset, así aparecen en el historial de los nodos.
+
+**5. Reglas.**
+- Nunca respondas ni decidas una pregunta por tu cuenta (`req propuesta responder` es de las personas).
+- `req propuesta aplicar` rechaza propuestas con preguntas abiertas o decisiones sin incorporar. No uses `--forzar` salvo que el usuario lo pida expresamente.
+- Si el usuario te dice que ya respondió, vuelve a mirar `req pendiente`.
+- Con `--como cliente` los comandos se ejecutan con el rol cliente (para pruebas); en uso normal el cliente responde desde el visor.
+
 ## Convenciones de modelado
 
 - **Módulo**: un área funcional o un grupo de tareas relacionadas, como "Pagos", "Catálogo" o "Carrito y checkout". Puede anidarse.
