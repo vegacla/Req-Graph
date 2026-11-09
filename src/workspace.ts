@@ -149,6 +149,7 @@ export function crearProyecto(
     creado: new Date().toISOString(),
   });
   for (const sub of Object.values(IMPORTS)) mantener(join(dir, "imports", sub));
+  mantener(join(dir, "imports", "propuestas"));
   for (const sub of EXPORTS) mantener(join(dir, "exports", sub));
   return { info: infoProyecto(ref)!, nuevo: true };
 }
@@ -293,4 +294,13 @@ export function importarArchivo(dirProy: string, origen: string, tipo: TipoImpor
 
 export function relativo(dirProy: string, ruta: string): string {
   return relative(dirProy, ruta).replace(/\\/g, "/");
+}
+
+/** Guarda el changeset aplicado en imports/changesets/cs-NNNN.json si el proyecto tiene esa carpeta. Devuelve la ruta relativa. */
+export function archivarChangeset(dirProy: string, n: number, input: unknown): string | null {
+  const dir = join(dirProy, "imports", IMPORTS.changeset);
+  if (!existsSync(dir)) return null;
+  const f = join(dir, `cs-${String(n).padStart(4, "0")}.json`);
+  writeFileSync(f, JSON.stringify(input, null, 2) + "\n", "utf8");
+  return relativo(dirProy, f);
 }

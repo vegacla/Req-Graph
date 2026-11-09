@@ -8,11 +8,12 @@ import { Store } from "./db.ts";
 import { buscar, diferencias, grafoEn, historial } from "./consultas.ts";
 import { csvNodos, informeMarkdown, specMarkdown } from "./exportar.ts";
 import * as F from "./formato.ts";
+import * as PR from "./propuestas.ts";
 import * as W from "./workspace.ts";
 import { AYUDA, AYUDA_APPLY } from "./ayuda.ts";
 
 const NOMBRE_DB = W.NOMBRE_DB;
-const BOOLEANOS = new Set(["json", "dry-run", "deleted", "help", "cascada", "stdout"]);
+const BOOLEANOS = new Set(["json", "dry-run", "deleted", "help", "cascada", "stdout", "todas"]);
 
 interface Args {
   pos: string[];
@@ -231,13 +232,8 @@ async function main() {
       let archivo: string | null = null;
       if (r.aplicado && r.changeset) {
         const dir = dirname(s.db.filename);
-        const destino = join(dir, "imports", W.IMPORTS.changeset);
-        const yaDentro = pos[1] && !pos[1].trim().startsWith("{") && pos[1] !== "-" && resolve(pos[1]).startsWith(destino + sep);
-        if (existsSync(destino) && !yaDentro) {
-          const f = join(destino, `cs-${String(r.changeset).padStart(4, "0")}.json`);
-          writeFileSync(f, JSON.stringify(input, null, 2) + "\n", "utf8");
-          archivo = W.relativo(dir, f);
-        }
+        const yaDentro = pos[1] && !pos[1].trim().startsWith("{") && pos[1] !== "-" && resolve(pos[1]).startsWith(join(dir, "imports", W.IMPORTS.changeset) + sep);
+        if (!yaDentro) archivo = W.archivarChangeset(dir, r.changeset, input);
       }
       salida(json, archivo ? { ...r, archivo } : r, () => F.resultadoTexto(r) + (archivo ? `\nChangeset guardado en ${archivo}` : ""));
       if (!r.ok) process.exit(2);
@@ -295,6 +291,83 @@ async function main() {
         fallar((e as Error).message);
       }
       fallar("uso: req proyecto [listar | crear cliente/proyecto | usar cliente/proyecto | info [cliente/proyecto]]");
+    }
+
+    case "propuesta":
+    case "propuestas": {
+      const sub = pos[1] ?? "listar";
+      const dir = dirDelProyecto(flags);
+      const s = abrir(flags);
+      const autor = (flags.autor as string) ?? process.env.REQ_AUTOR ?? null;
+      const buscarP = (ref: string | undefined) => {
+        if (!ref) fallar(`uso: req propuesta ${sub} ID   (p. ej. P-0001)`);
+        const p = PR.buscarPropuesta(dir, ref);
+        if (!p) fallar(`no existe la propuesta ${ref}. Mira las pendientes con \`req propuesta\``);
+        return p;
+      };
+      const resumen = (p: PR.Propuesta) => {
+        const cs = p.changeset;
+        const rev = p.estado === "pendiente" ? PR.revisar(s, p) : null;
+        const marca = p.estado !== "pendiente" ? ` [${p.estado}${p.resolucion?.changeset ? ` → #${p.resolucion.changeset}` : ""}]` : PR.desactualizada(s, p) ? " [grafo cambió desde la propuesta]" : "";
+        return `${p.id}  ${cs.motivo}${marca}\n    ${(cs.ops ?? []).length} ops${cs.origen ? ` · origen: ${cs.origen}` : ""} · ${F.fechaCorta(p.creada)}${rev && !rev.ok ? " · ya no se puede aplicar" : ""}`;
+      };
+
+      if (sub === "crear") {
+        const texto = await leerEntrada(pos[2]);
+        let input: any;
+        try {
+          input = JSON.parse(texto);
+        } catch (e) {
+          fallar(`propuesta crear: JSON inválido: ${(e as Error).message}`);
+        }
+        const r = PR.crearPropuesta(s, dir, input, autor ?? undefined);
+        if (!r.ok) {
+          salida(json, r.resultado, () => `No se guardó la propuesta: el changeset tiene errores.\n` + F.resultadoTexto(r.resultado));
+          process.exit(2);
+        }
+        const rel = W.relativo(dir, r.propuesta.archivo);
+        return salida(json, { id: r.propuesta.id, archivo: rel, resultado: r.resultado }, () =>
+          `Propuesta ${r.propuesta.id} guardada en ${rel} (pendiente de revisión)\n` +
+          F.resultadoTexto(r.resultado) +
+          `\n\nRevisa con \`req propuesta ver ${r.propuesta.id}\`; aplica con \`req propuesta aplicar ${r.propuesta.id}\` o descarta con \`req propuesta rechazar ${r.propuesta.id} --razon "…"\`.`,
+        );
+      }
+      if (sub === "listar" || sub === "list") {
+        const pend = PR.pendientes(dir);
+        const todas = flags.todas ? PR.procesadas(dir) : [];
+        const lista = [...pend, ...todas];
+        return salida(
+          json,
+          lista.map((p) => ({ id: p.id, estado: p.estado, motivo: p.changeset.motivo, origen: p.changeset.origen ?? null, ops: (p.changeset.ops ?? []).length, creada: p.creada, desactualizada: PR.desactualizada(s, p), resolucion: p.resolucion ?? null })),
+          () => (lista.length ? lista.map(resumen).join("\n") : "sin propuestas pendientes"),
+        );
+      }
+      if (sub === "ver") {
+        const p = buscarP(pos[2]);
+        const rev = p.estado === "pendiente" ? PR.revisar(s, p) : null;
+        return salida(json, { ...p, revision: rev }, () =>
+          resumen(p) + (rev ? "\n\n" + F.resultadoTexto(rev) : p.resolucion?.razon ? `\n    razón: ${p.resolucion.razon}` : ""),
+        );
+      }
+      if (sub === "aplicar") {
+        const p = buscarP(pos[2]);
+        if (p.estado !== "pendiente") fallar(`la propuesta ${p.id} ya está ${p.estado}`);
+        const { resultado, archivo } = PR.aprobarPropuesta(s, dir, p, autor);
+        salida(json, { ...resultado, archivo }, () =>
+          F.resultadoTexto(resultado) + (resultado.ok ? `\nPropuesta ${p.id} aplicada${archivo ? `; changeset guardado en ${archivo}` : ""}` : `\nLa propuesta ${p.id} sigue pendiente: corrígela o recházala.`),
+        );
+        if (!resultado.ok) process.exit(2);
+        return;
+      }
+      if (sub === "rechazar") {
+        const p = buscarP(pos[2]);
+        if (p.estado !== "pendiente") fallar(`la propuesta ${p.id} ya está ${p.estado}`);
+        const razon = flags.razon as string;
+        if (!razon || razon === "true") fallar('uso: req propuesta rechazar ID --razon "por qué se descarta"');
+        PR.rechazarPropuesta(dir, p, razon, autor);
+        return salida(json, { id: p.id, estado: "rechazada", razon }, () => `Propuesta ${p.id} rechazada (se conserva en imports/propuestas/procesadas/)`);
+      }
+      fallar("uso: req propuesta [listar [--todas] | crear ARCHIVO|- | ver ID | aplicar ID | rechazar ID --razon …]");
     }
 
     case "importar": {

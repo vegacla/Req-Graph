@@ -1,0 +1,24 @@
+{
+  "id": "P-0003",
+  "estado": "rechazada",
+  "creada": "2026-11-09T15:17:37.073Z",
+  "baseChangeset": 2,
+  "changeset": {
+    "motivo": "Chat 7-nov: pregunta por un modo oscuro del panel",
+    "origen": "chat con el cliente",
+    "ops": [
+      {
+        "op": "crear",
+        "tipo": "tarea",
+        "titulo": "Modo oscuro en el panel de bodega",
+        "padre": "M-ADMIN"
+      }
+    ],
+    "autor": "claude"
+  },
+  "resolucion": {
+    "fecha": "2026-11-09T15:17:37.108Z",
+    "por": "claudio",
+    "razon": "Fuera de alcance: el cliente lo descartó en la llamada"
+  }
+}

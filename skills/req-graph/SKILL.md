@@ -24,7 +24,7 @@ Guarda el material de la fuente en el proyecto antes de armar el changeset, para
 
 1. `req importar ruta/a/transcripcion.md -p cliente/proyecto` copia el archivo a `imports/transcripciones/` (o `correos/`, `documentos/`; usa `--tipo` si la extensión no basta) y muestra la ruta relativa. Con texto pegado en el chat: `req importar - --nombre reunion-6-nov.md` y el texto por stdin.
 2. Usa esa ruta como `origen` del changeset (p. ej. `imports/transcripciones/2026-11-06-reunion-6-nov.md`).
-3. `req apply` guarda solo cada changeset aplicado en `imports/changesets/cs-NNNN.json`. No lo guardes tú.
+3. `req apply` y `req propuesta aplicar` guardan solos cada changeset aplicado en `imports/changesets/cs-NNNN.json`, y las propuestas viven en `imports/propuestas/`. No los guardes tú.
 
 ## Exports
 
@@ -43,11 +43,12 @@ Cuando el usuario pida un entregable, genéralo con `req exportar` (se guarda en
 2. **Arma un solo changeset** por fuente: una reunión, un correo o un documento.
    - `motivo`: qué pasó y qué decidió el cliente, en una frase. Por ejemplo: "Reunión 6-nov: cliente agrega retiro en tienda".
    - `origen`: de dónde viene. Puede ser una ruta de archivo, el asunto de un correo o un enlace.
-3. **Valida** con `req apply - --dry-run <<'EOF' ... EOF`.
-   - Si hay **errores**, corrígelos. Los mensajes indican la op con un índice que parte de 0.
+3. **Deja el changeset como propuesta** para que una persona lo revise: `req propuesta crear cambios.json` (o por stdin con `-`). Valida con dry-run y, si no hay errores, lo guarda como pendiente (`P-0001`…) sin tocar el grafo. Si hay errores no se guarda: corrígelos (los mensajes indican la op, con índice desde 0).
    - Revisa cada **advertencia de posible duplicado**. Si el nodo ya existe, edítalo en vez de crear otro. Si estaba eliminado, usa `restaurar` y menciónalo al usuario.
-4. **Muestra el resumen al usuario** antes de aplicar si el cambio es grande, elimina cosas o contradice requerimientos existentes.
-5. **Aplica** con el mismo comando sin `--dry-run`. Después informa el número de changeset y los IDs creados.
+4. **Muestra el resumen al usuario** (lo imprime `req propuesta crear`) y espera su aprobación. No apliques tú mismo una propuesta salvo que el usuario lo pida o lo apruebe.
+5. **Aplica** con `req propuesta aplicar P-0001` (revalida contra el grafo actual) o descarta con `req propuesta rechazar P-0001 --razon "…"`. Informa el número de changeset y los IDs creados.
+   - `req propuesta` lista las pendientes y `req propuesta ver P-0001` las revalida. Las personas también las ven en el visor, en el botón "Propuestas".
+   - Si el usuario te pide expresamente aplicar sin revisión, usa `req apply` (con `--dry-run` antes).
 
 ## Convenciones de modelado
 

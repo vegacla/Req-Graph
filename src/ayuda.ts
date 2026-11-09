@@ -21,6 +21,13 @@ Proyectos (workspace en la carpeta workspace/ del repositorio, o $REQ_HOME: clie
   req proyecto usar cliente/proyecto     Fija el proyecto activo.
   req proyecto info [cliente/proyecto]
 
+Propuestas (revisión humana antes de aplicar)
+  req propuesta crear ARCHIVO|-          Valida con dry-run y deja el changeset pendiente (P-0001…). Sin errores no se guarda.
+  req propuesta [listar] [--todas]       Pendientes (y con --todas, también aplicadas y rechazadas).
+  req propuesta ver ID                   Revalida contra el grafo actual y muestra los cambios.
+  req propuesta aplicar ID               Aplica (revalida) y la mueve a procesadas/.
+  req propuesta rechazar ID --razon "…"  Descarta sin borrar.
+
 Imports y exports (dentro de la carpeta del proyecto)
   req importar ARCHIVO|- [--tipo transcripcion|correo|documento|changeset] [--nombre N]
                                          Copia el material a imports/<tipo>/ y muestra la ruta

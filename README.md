@@ -53,6 +53,20 @@ Para saber qué proyecto usa un comando, `req` mira en este orden: `--db`, `REQ_
 
 Sin workspace también funciona: `req init` crea un `req-graph.db` suelto en la carpeta actual.
 
+### Revisión de propuestas
+
+El agente no aplica cambios por su cuenta: deja un changeset como **propuesta** y una persona lo aprueba.
+
+```bash
+req propuesta crear cambios.json -p acme/tienda   # valida (dry-run) y guarda P-0001 como pendiente
+req propuesta -p acme/tienda                       # lista las pendientes (--todas incluye las resueltas)
+req propuesta ver P-0001                           # revalida contra el grafo actual
+req propuesta aplicar P-0001                       # aplica, archiva cs-NNNN.json y la mueve a procesadas/
+req propuesta rechazar P-0001 --razon "El cliente se arrepintió"
+```
+
+Las propuestas están en `imports/propuestas/`, y las aplicadas o rechazadas se conservan en `imports/propuestas/procesadas/`, con quién las resolvió y por qué. Si el grafo cambió desde que se propuso, se avisa, y al aplicar siempre se revalida. El visor las muestra en el botón **Propuestas**, con los cambios y el comando para aprobarlas; sigue siendo de solo lectura.
+
 ### Versionar el workspace en git
 
 El workspace va dentro de este repositorio, así que código, proyectos, imports y exports se versionan juntos. Los `.db` también (el `.gitignore` los permite solo bajo `workspace/`), y `req` vuelca el WAL al `.db` al terminar cada comando, de modo que el archivo siempre está completo para el commit.
@@ -97,6 +111,7 @@ req serve
 | `req apply ARCHIVO\|-\|'{json}' [--dry-run]` | Aplica un changeset de forma atómica. Ver `req help apply`. |
 | `req baseline crear NOMBRE` / `req baseline` | Crea o lista fotos con nombre del alcance. |
 | `req proyecto [listar|crear|usar|info]` | Gestiona los proyectos del workspace. |
+| `req propuesta [listar|crear|ver|aplicar|rechazar]` | Propuestas de changeset pendientes de revisión humana. |
 | `req importar ARCHIVO [--tipo T]` | Copia material a `imports/` del proyecto y devuelve la ruta para usar de `origen`. |
 | `req exportar informe|spec|csv` | Genera entregables en `exports/` del proyecto. |
 | `req serve [--port N]` | Visor web de todos los proyectos. |

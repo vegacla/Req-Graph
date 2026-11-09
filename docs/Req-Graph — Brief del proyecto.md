@@ -102,7 +102,7 @@ El MVP ya cubre el ciclo completo de escribir, versionar, consultar y ver el gra
 | Despliegue | Instalación local con Bun, comando `req` global y visor en el puerto 3000 | Hecho |
 | Agente | Servidor MCP con las mismas operaciones | Descartado por ahora: basta la CLI |
 | Despliegue | API de escritura autenticada, servicio de arranque, autenticación del visor y HTTPS | Descartado: uso local |
-| Agente | Flujo transcripción → changeset propuesto, con revisión humana antes de aplicar | Fase 1 |
+| Agente | Flujo transcripción → changeset propuesto, con revisión humana antes de aplicar | En curso: propuestas con revisión y aprobación listas (`req propuesta`); falta probarlas con transcripciones reales |
 | Núcleo | Varios clientes y varios proyectos por cliente, cada uno con su base, `imports/` y `exports/` (carpeta `workspace/` del repositorio, versionada junto con el código; el repositorio debe ser privado) | Hecho |
 | Agente | `req importar`: el material de entrada queda en la carpeta del proyecto y su ruta sirve de `origen` | Hecho |
 | Visor | Selector de proyecto y un solo visor para todo el workspace | Hecho |
@@ -168,4 +168,4 @@ El MVP está en [github.com/vegacla/req-graph](https://github.com/vegacla/req-gr
 - [x] Decidir dónde corre el agente que escribe: en local, por la CLI
 - [ ] Probar el flujo completo con las transcripciones de un proyecto real y ajustar las convenciones de la skill
 - [ ] Decidir si el cliente verá el visor o solo informes
-- [ ] Definir el flujo transcripción → changeset con revisión humana (fase 1)
+- [x] Definir el flujo de revisión: propuestas pendientes que una persona aplica o rechaza (`req propuesta`)

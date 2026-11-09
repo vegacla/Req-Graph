@@ -1,14 +1,19 @@
 // Visor web de solo lectura: API JSON + página estática.
 
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Store } from "./db.ts";
+import * as PR from "./propuestas.ts";
 import * as W from "./workspace.ts";
 import { buscar, diferencias, grafoEn, historial } from "./consultas.ts";
 
 const WEB = join(import.meta.dir, "..", "web", "index.html");
 
 export function crearManejador(store: Store) {
+  /** Carpeta del proyecto (la de la base); vacía si la base es en memoria. */
+  const dirProy = store.db.filename && store.db.filename !== ":memory:" ? dirname(store.db.filename) : null;
+  const pendientes = () => (dirProy ? PR.pendientes(dirProy) : []);
+
   const json = (datos: unknown, status = 200) =>
     new Response(JSON.stringify(datos), {
       status,
@@ -30,9 +35,29 @@ export function crearManejador(store: Store) {
         return json({
           ultimoSeq: store.ultimoSeq(),
           ultimoChangeset: store.ultimoChangeset(),
+          propuestas: pendientes().length,
           baselines: store.baselines(),
           changesets: store.changesets().map((c) => ({ ...c, eventos: conteo.get(c.id) ?? 0 })),
         });
+      }
+      if (p === "/api/propuestas") {
+        return json(
+          pendientes().map((pr) => {
+            const rev = PR.revisar(store, pr);
+            return {
+              id: pr.id,
+              creada: pr.creada,
+              motivo: pr.changeset.motivo,
+              origen: pr.changeset.origen ?? null,
+              autor: pr.changeset.autor ?? null,
+              desactualizada: PR.desactualizada(store, pr),
+              aplicable: rev.ok,
+              errores: rev.errores,
+              advertencias: rev.advertencias,
+              cambios: rev.cambios,
+            };
+          }),
+        );
       }
       if (p === "/api/grafo") {
         const at = url.searchParams.get("at");

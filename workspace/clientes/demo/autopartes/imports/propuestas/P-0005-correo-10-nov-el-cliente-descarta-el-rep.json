@@ -1,0 +1,23 @@
+{
+  "id": "P-0005",
+  "estado": "pendiente",
+  "creada": "2026-11-09T15:22:48.409Z",
+  "baseChangeset": 4,
+  "changeset": {
+    "motivo": "Correo 10-nov: el cliente descarta el reporte mensual de ventas",
+    "origen": "correo: Re: reportes",
+    "ops": [
+      {
+        "op": "eliminar",
+        "id": "T-0012",
+        "razon": "Lo calculan desde el ERP"
+      },
+      {
+        "op": "mover",
+        "id": "T-0016",
+        "padre": "M-VENTAS"
+      }
+    ],
+    "autor": "claude"
+  }
+}

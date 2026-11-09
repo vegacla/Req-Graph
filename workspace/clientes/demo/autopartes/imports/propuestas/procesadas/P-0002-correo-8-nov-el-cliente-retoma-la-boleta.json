@@ -1,0 +1,23 @@
+{
+  "id": "P-0002",
+  "estado": "aplicada",
+  "creada": "2026-11-09T15:17:37.028Z",
+  "baseChangeset": 2,
+  "changeset": {
+    "motivo": "Correo 8-nov: el cliente retoma la boleta electrónica",
+    "origen": "correo: Re: boletas",
+    "ops": [
+      {
+        "op": "restaurar",
+        "id": "T-0007",
+        "padre": "M-VENTAS"
+      }
+    ],
+    "autor": "claude"
+  },
+  "resolucion": {
+    "fecha": "2026-11-09T15:20:51.973Z",
+    "por": "claudio",
+    "changeset": 4
+  }
+}

@@ -152,6 +152,15 @@
   .camb .c { color: var(--muted); }
   .antes { color: var(--elim); text-decoration: line-through; }
   .desp { color: var(--nuevo); }
+  .btn-prop { border: 1px solid var(--mod2); background: var(--mod2-soft); color: var(--mod2); border-radius: 999px; padding: 4px 11px; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+  .btn-prop[hidden] { display: none; }
+  .btn-prop.on { background: var(--mod2); color: var(--panel); }
+  .prop { border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; margin: 10px 0; }
+  .prop .cab { font-family: var(--mono); font-size: 12px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; }
+  .prop .mot { font-weight: 600; margin: 4px 0; }
+  .prop ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+  .prop .cmd { font-family: var(--mono); font-size: 12px; background: var(--mod-soft); border-radius: 6px; padding: 5px 8px; margin-top: 8px; user-select: all; }
+  .prop .err { color: var(--elim); } .prop .adv { color: var(--mod2); }
   .ayuda { color: var(--muted); padding: 24px 18px; font-size: 13.5px; }
   .ayuda kbd { font-family: var(--mono); font-size: 11.5px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
 </style>
@@ -168,6 +177,7 @@
   <label class="ctrl">Ver <select id="at"></select></label>
   <label class="ctrl">Comparar con <select id="since"></select></label>
   <label class="ctrl"><input type="checkbox" id="elim" /> eliminados</label>
+  <button class="btn-prop" id="btnProp" hidden title="Cambios propuestos por el agente, pendientes de aprobación"></button>
   <div class="seg" id="vista"><button data-v="arbol" class="on">Árbol</button><button data-v="grafo">Grafo</button></div>
   <div class="resumen"><span class="vivo" id="vivo" title="Se actualiza solo cuando cambia la base"></span><span id="resumen"></span></div>
 </header>
@@ -185,6 +195,7 @@ const ETQ = { creado: "nuevo", restaurado: "restaurado", modificado: "modificado
 
 const params = new URLSearchParams(location.search);
 const S = {
+  verProp: false, nProp: -1,
   at: params.get("at") || "", since: params.get("since") || "", sel: params.get("sel") || null,
   vista: params.get("vista") || "arbol", elim: params.get("elim") === "1",
   nodos: new Map(), hijos: new Map(), diff: new Map(), estado: null, seq: -1, colapsados: new Set(),
@@ -214,6 +225,10 @@ async function api(path) {
 // ---------- datos ----------
 async function cargarEstado() {
   const e = await api("/api/estado");
+  const bp = $("#btnProp");
+  bp.hidden = !e.propuestas && !S.verProp;
+  bp.textContent = `Propuestas (${e.propuestas})`;
+  bp.classList.toggle("on", S.verProp);
   const cambioLista = !S.estado || S.estado.ultimoChangeset !== e.ultimoChangeset || S.estado.baselines.length !== e.baselines.length;
   S.estado = e;
   if (cambioLista) llenarSelectores();
@@ -424,8 +439,31 @@ function interaccionGrafo(wrap) {
 
 // ---------- panel ----------
 let tokenPanel = 0;
+function propHTML(x) {
+  const cs = (x.cambios || []).map((c) => `<li><b>${esc(c.accion)}</b> <span class="id">${esc(c.id)}</span> ${esc(c.titulo)}${c.detalle ? ` <span class="c">— ${esc(c.detalle)}</span>` : ""}</li>`).join("");
+  const lista = (cls, arr) => (arr || []).map((m) => `<li class="${cls}">${esc(m.mensaje)}</li>`).join("");
+  return `<div class="prop"><div class="cab"><span>${esc(x.id)}</span><span>· ${fecha(x.creada)}</span>${x.autor ? `<span>· ${esc(x.autor)}</span>` : ""}${x.desactualizada ? '<span class="chip">el grafo cambió desde entonces</span>' : ""}${x.aplicable ? "" : '<span class="chip">ya no se puede aplicar</span>'}</div>
+    <div class="mot">${esc(x.motivo)}</div>${x.origen ? `<div class="id">${esc(x.origen)}</div>` : ""}
+    <ul>${lista("err", x.errores)}${lista("adv", x.advertencias)}${cs}</ul>
+    <div class="cmd">req propuesta aplicar ${esc(x.id)}${S.proyecto ? " -p " + esc(S.proyecto) : ""}</div></div>`;
+}
+
+async function renderPanelPropuestas() {
+  const p = $("#panel");
+  p.innerHTML = '<div class="det"><h2>Propuestas pendientes</h2><div class="c">Cargando…</div></div>';
+  const t = ++tokenPanel;
+  try {
+    const xs = await api("/api/propuestas");
+    if (t !== tokenPanel) return;
+    p.innerHTML = `<div class="det"><h2>Propuestas pendientes</h2>
+      <div class="c">Cambios que el agente dejó listos para revisar. Aún no están en el grafo; este visor es de solo lectura, así que se aprueban con la CLI (copia el comando).</div>
+      ${xs.length ? xs.map(propHTML).join("") : '<p class="c">No hay propuestas pendientes.</p>'}</div>`;
+  } catch (e) { p.textContent = e.message; }
+}
+
 async function renderPanel() {
   const p = $("#panel");
+  if (S.verProp) return renderPanelPropuestas();
   const n = S.sel && S.nodos.get(S.sel);
   if (!n) {
     p.innerHTML = `<div class="ayuda"><p>Selecciona un nodo para ver su detalle y su historial completo.</p>
@@ -494,6 +532,7 @@ function eventoHTML(e) {
 function seleccionar(id, centrar = true) {
   if (!S.nodos.has(id)) return;
   S.sel = id;
+  if (S.verProp) { S.verProp = false; $("#btnProp").classList.remove("on"); }
   for (const a of ruta(id)) S.colapsados.delete(a.id);
   const n = S.nodos.get(id);
   if (n.eliminado && !S.elim && estadoDiff(id) !== "eliminado") { S.elim = true; $("#elim").checked = true; }
@@ -561,6 +600,10 @@ function elegir(id) { caja.classList.remove("abierto"); seleccionar(id); }
 async function sondear() {
   try {
     const e = await cargarEstado();
+    if (e.propuestas !== S.nProp) {
+      S.nProp = e.propuestas;
+      if (S.verProp) renderPanel();
+    }
     if (e.ultimoSeq !== S.seq) {
       const primera = S.seq === -1;
       S.seq = e.ultimoSeq;
@@ -570,11 +613,14 @@ async function sondear() {
   } catch (err) { console.warn(err); }
 }
 
+$("#btnProp").addEventListener("click", () => { S.verProp = !S.verProp; $("#btnProp").classList.toggle("on", S.verProp); renderPanel(); });
+
 async function cargarProyectos() {
   if (!BASE) return;
   try {
     const r = await (await fetch("/api/proyectos")).json();
     const actual = BASE.slice(3);
+    S.proyecto = actual;
     $("#proyecto").innerHTML = r.proyectos.map((p) =>
       `<option value="${esc(p.ref)}">${esc(p.clienteNombre)} · ${esc(p.nombre)}</option>`).join("");
     $("#proyecto").value = actual;
