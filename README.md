@@ -98,6 +98,10 @@ Fases de una propuesta pendiente: **`esperando-respuesta`** (quedan preguntas si
 
 La CLI actúa como admin (`--como cliente` simula al cliente): es acceso local de confianza y no usa los usuarios del visor.
 
+## Preferencias del visor
+
+El visor recuerda en el navegador (localStorage) cómo lo dejaste: el proyecto, la vista (árbol o grafo), "eliminados", el ancho y el tamaño de letra de cada panel, y, por proyecto, el momento que miras, la comparación, el nodo seleccionado, las ramas cerradas y si el panel de Propuestas estaba abierto. Lo que venga en la URL manda sobre lo guardado, para que un enlace compartido se vea igual. Una pregunta decidida muestra la decisión y un botón **Editar**; editarla registra una decisión nueva, y el historial conserva la anterior.
+
 ## Usuarios y acceso al visor
 
 Sin usuarios el visor funciona como siempre: abierto, pero solo desde la propia máquina (rechaza otro `Host` y las peticiones de un proxy). Al crear el primer usuario pasa a exigir inicio de sesión.

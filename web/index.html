@@ -229,15 +229,46 @@ const fecha = (iso) => iso ? new Date(iso).toLocaleString("es", { dateStyle: "me
 const CARET = '<svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>';
 const ETQ = { creado: "nuevo", restaurado: "restaurado", modificado: "modificado", movido: "movido", eliminado: "eliminado" };
 
+// En modo workspace la página vive en /p/<cliente>/<proyecto>/ y la API cuelga de ese prefijo.
+const BASE = (/^\/p\/[^/]+\/[^/]+/.exec(location.pathname) || [""])[0];
+const REF = BASE.slice(3); // "cliente/proyecto" (vacío si es una base suelta)
+
+// Preferencias de visualización en localStorage. Las generales (vista, eliminados, proyecto…) valen para todo;
+// las que dependen del contenido (momento, comparación, nodo, ramas cerradas…) se guardan por proyecto.
+// Lo que venga en la URL manda sobre lo guardado, para que los enlaces compartidos se vean igual.
+const prefs = {
+  get(k) { try { return localStorage.getItem("req." + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem("req." + k, v); } catch {} },
+  gp(k) { return prefs.get("p." + REF + "." + k); },
+  sp(k, v) { prefs.set("p." + REF + "." + k, v); },
+};
+function listaGuardada(k) {
+  try { const v = JSON.parse(prefs.gp(k) || "[]"); return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []; } catch { return []; }
+}
+
 const params = new URLSearchParams(location.search);
 const S = {
-  crudo: false,
-  verProp: false, nProp: -1,
-  at: params.get("at") || "", since: params.get("since") || "", sel: params.get("sel") || null,
-  vista: params.get("vista") || "arbol", elim: params.get("elim") === "1",
-  nodos: new Map(), hijos: new Map(), diff: new Map(), estado: null, seq: -1, colapsados: new Set(),
+  crudo: prefs.get("crudo") === "1",
+  verProp: prefs.gp("verProp") === "1", nProp: -1,
+  at: params.has("at") ? params.get("at") : prefs.gp("at") || "",
+  since: params.has("since") ? params.get("since") : prefs.gp("since") || "",
+  sel: params.get("sel") || prefs.gp("sel") || null,
+  vista: params.get("vista") || (prefs.get("vista") === "grafo" ? "grafo" : "arbol"),
+  elim: params.has("elim") ? params.get("elim") === "1" : prefs.get("elim") === "1",
+  nodos: new Map(), hijos: new Map(), diff: new Map(), estado: null, seq: -1, colapsados: new Set(listaGuardada("colapsados")),
   zoom: { k: 1, x: 40, y: 40 }, ajustado: false,
 };
+
+function guardarPrefs() {
+  prefs.set("vista", S.vista);
+  prefs.set("elim", S.elim ? "1" : "0");
+  prefs.set("crudo", S.crudo ? "1" : "0");
+  prefs.sp("at", S.at);
+  prefs.sp("since", S.since);
+  prefs.sp("sel", S.sel || "");
+  prefs.sp("verProp", S.verProp ? "1" : "0");
+  prefs.sp("colapsados", JSON.stringify([...S.colapsados]));
+}
 
 function guardarURL() {
   const p = new URLSearchParams();
@@ -247,10 +278,8 @@ function guardarURL() {
   if (S.vista !== "arbol") p.set("vista", S.vista);
   if (S.elim) p.set("elim", "1");
   history.replaceState(null, "", "?" + p.toString());
+  guardarPrefs();
 }
-
-// En modo workspace la página vive en /p/<cliente>/<proyecto>/ y la API cuelga de ese prefijo.
-const BASE = (/^\/p\/[^/]+\/[^/]+/.exec(location.pathname) || [""])[0];
 
 async function api(path) {
   const r = await fetch(BASE + path);
@@ -264,6 +293,7 @@ async function api(path) {
 async function cargarEstado() {
   const e = await api("/api/estado");
   const bp = $("#btnProp");
+  if (!S.estado && !e.propuestas) S.verProp = false; // no se reabre el panel de propuestas si ya no hay ninguna
   bp.hidden = !e.propuestas && !S.verProp;
   bp.textContent = `Propuestas (${e.propuestas})`;
   bp.classList.toggle("on", S.verProp);
@@ -287,6 +317,9 @@ function llenarSelectores() {
   $("#at").innerHTML = opts("Actual");
   $("#since").innerHTML = opts("— nada —");
   $("#at").value = S.at; $("#since").value = S.since;
+  // un momento guardado que ya no existe (baseline o changeset) vuelve a "Actual"
+  if ($("#at").value !== S.at) { S.at = ""; $("#at").value = ""; }
+  if ($("#since").value !== S.since) { S.since = ""; $("#since").value = ""; }
 }
 
 async function cargarGrafo() {
@@ -503,6 +536,8 @@ const FASES = { "lista": "lista para aprobar", "esperando-respuesta": "esperando
 
 // Ítem del anexo al que apunta una pregunta: se nombra y, al pasar el mouse, muestra su texto original.
 let itemsProp = {};
+let ultimoXs = [];
+const editando = new Set(); // preguntas decididas que el admin está reabriendo ("P-0001/Q1")
 function numeroItem(it) { return /[íi]tem\s+([\d.]+)/i.exec(it.descripcion || "")?.[1] || it.id; }
 function refsHTML(x, q) {
   const its = (q.refs || []).map((id) => (x.items || {})[id.toUpperCase()]).filter(Boolean);
@@ -545,6 +580,9 @@ function preguntasHTML(x) {
     const q = v.pregunta;
     const op = (id) => (q.opciones || []).find((o) => o.id === id);
     const nombre = (o) => `${esc(o.id)}) ${esc(o.texto)}`;
+    const decidida = v.estado === "decidida";
+    const reabre = YO.rol === "admin" && decidida && editando.has(x.id + "/" + q.id);
+    const form = YO.rol === "admin" ? !decidida || reabre : !decidida; // decidida: sin formulario salvo que el admin pida editar
     const estado = v.estado === "decidida" ? "decidida" : v.estado === "respondida-cliente" ? "respondió el cliente" : "abierta";
     h += `<div class="pq" data-p="${esc(x.id)}" data-q="${esc(q.id)}">
       <div class="qt">${esc(q.id)} · ${esc(q.texto)} <span class="chip">${estado}</span>${v.asignadaA === "cliente" ? ' <span class="chip">dirigida al cliente</span>' : ""}</div>
@@ -554,13 +592,13 @@ function preguntasHTML(x) {
       ${v.decision ? `<div class="dec">Decisión${v.decision.autor ? " (" + esc(v.decision.autor) + ")" : ""}: ${[op(v.decision.opcion) ? nombre(op(v.decision.opcion)) : "", esc(v.decision.texto || "")].filter(Boolean).join(" — ")}</div>` : ""}
       ${v.respuestasCliente.map((r) => `<div class="resp">Respuesta del cliente${r.autor ? " (" + esc(r.autor) + ")" : ""}: ${op(r.opcion) ? nombre(op(r.opcion)) : ""} ${esc(r.texto || "")} <i>— no es una decisión</i></div>`).join("")}
       ${v.comentarios.map((c) => `<div class="com">💬 ${esc(c.autor || c.rol)}: ${esc(c.texto)}</div>`).join("")}
-      ${(q.opciones || []).map((o) => `<label class="op"><input type="radio" name="o-${esc(x.id)}-${esc(q.id)}" value="${esc(o.id)}"> ${nombre(o)}</label>`).join("")}
-      <textarea placeholder="${(q.opciones || []).length && !q.libre ? "Nota (opcional)" : "Respuesta o comentario…"}"></textarea>
+      ${form ? `${(q.opciones || []).map((o) => `<label class="op"><input type="radio" name="o-${esc(x.id)}-${esc(q.id)}" value="${esc(o.id)}"${reabre && v.decision.opcion === o.id ? " checked" : ""}> ${nombre(o)}</label>`).join("")}
+      <textarea placeholder="${(q.opciones || []).length && !q.libre ? "Nota (opcional)" : "Respuesta o comentario…"}">${reabre ? esc(v.decision.texto || "") : ""}</textarea>
       <div class="acc">
-        <button class="pri" data-acc="responder">${YO.rol === "admin" ? "Decidir" : "Responder"}</button>
-        <button data-acc="comentar">Comentar</button>
-        ${YO.rol === "admin" ? `<button data-acc="redirigir" data-a="${v.asignadaA === "cliente" ? "admin" : "cliente"}">${v.asignadaA === "cliente" ? "Recoger (volver al admin)" : "Dirigir al cliente"}</button>` : ""}
-      </div><div class="msg"></div></div>`;
+        <button class="pri" data-acc="responder">${reabre ? "Guardar cambio" : YO.rol === "admin" ? "Decidir" : "Responder"}</button>
+        ${reabre ? '<button data-acc="cancelar">Cancelar</button>' : '<button data-acc="comentar">Comentar</button>'}
+        ${YO.rol === "admin" && !reabre ? `<button data-acc="redirigir" data-a="${v.asignadaA === "cliente" ? "admin" : "cliente"}">${v.asignadaA === "cliente" ? "Recoger (volver al admin)" : "Dirigir al cliente"}</button>` : ""}
+      </div>` : YO.rol === "admin" ? `<div class="acc"><button data-acc="editar">Editar</button></div>` : ""}<div class="msg"></div></div>`;
   }
   return h + "</div>";
 }
@@ -587,12 +625,18 @@ document.addEventListener("click", async (e) => {
   }
   const bloque = b.closest("[data-q]");
   const prop = bloque.dataset.p, pregunta = bloque.dataset.q, acc = b.dataset.acc;
+  if (acc === "editar" || acc === "cancelar") {
+    acc === "editar" ? editando.add(prop + "/" + pregunta) : editando.delete(prop + "/" + pregunta);
+    pintarPropuestas();
+    return;
+  }
   const texto = bloque.querySelector("textarea").value.trim();
   const opcion = bloque.querySelector("input[type=radio]:checked")?.value;
   try {
     if (acc === "redirigir") await enviar(prop, "redirigir", { pregunta, a: b.dataset.a, nota: texto || undefined });
     else if (acc === "comentar") await enviar(prop, "comentar", { pregunta, texto });
     else await enviar(prop, "responder", { pregunta, opcion, texto });
+    editando.delete(prop + "/" + pregunta);
     await cargarEstado();
     S.nAnot = S.estado.anotaciones;
     renderPanel();
@@ -626,15 +670,23 @@ async function renderPanelPropuestas() {
   try {
     const xs = await api("/api/propuestas");
     if (t !== tokenPanel) return;
-    itemsProp = Object.fromEntries(xs.map((x) => [x.id, x.items || {}]));
+    ultimoXs = xs;
+    pintarPropuestas();
+  } catch (e) { p.textContent = e.message; }
+}
+
+function pintarPropuestas() {
+  const p = $("#panel"), xs = ultimoXs;
+  itemsProp = Object.fromEntries(xs.map((x) => [x.id, x.items || {}]));
+  {
     p.innerHTML = `<div class="det"><h2>Propuestas pendientes</h2>
       <div class="c">Cambios que el agente dejó listos para revisar. Aún no están en el grafo. Aquí puedes responder, decidir, comentar y redirigir preguntas; solo las decisiones del admin cuentan. Aprobar o rechazar se hace con la CLI (copia el comando).</div>
       ${YO.rol === "admin" ? `<label class="quien"><input type="checkbox" id="crudo"${S.crudo ? " checked" : ""}> Mostrar los avisos de parecido que el agente descartó (${xs.reduce((n, x) => n + (x.avisos || []).filter((a) => a.veredicto === "distintos").length, 0)})</label>` : ""}
       ${YO.abierto ? '<div class="quien">Firmas como <input id="yoAutor" type="text" placeholder="tu nombre" size="14"></div>' : ""}
       ${xs.length ? xs.map(propHTML).join("") : '<p class="c">No hay propuestas pendientes.</p>'}</div>`;
-    if ($("#crudo")) $("#crudo").onchange = (ev) => { S.crudo = ev.target.checked; renderPanelPropuestas(); };
+    if ($("#crudo")) $("#crudo").onchange = (ev) => { S.crudo = ev.target.checked; guardarPrefs(); pintarPropuestas(); };
     if ($("#yoAutor")) { $("#yoAutor").value = YO.autor; $("#yoAutor").onchange = (ev) => { YO.autor = ev.target.value.trim(); LSset("autor", YO.autor); }; }
-  } catch (e) { p.textContent = e.message; }
+  }
 }
 
 async function renderPanel() {
@@ -790,7 +842,7 @@ async function sondear() {
   } catch (err) { console.warn(err); }
 }
 
-$("#btnProp").addEventListener("click", () => { S.verProp = !S.verProp; $("#btnProp").classList.toggle("on", S.verProp); renderPanel(); });
+$("#btnProp").addEventListener("click", () => { S.verProp = !S.verProp; $("#btnProp").classList.toggle("on", S.verProp); guardarPrefs(); renderPanel(); });
 
 // ---------- layout: ancho del panel y tamaño de letra por panel ----------
 const LS = {
@@ -879,7 +931,8 @@ async function cargarProyectos() {
     $("#proyecto").innerHTML = r.proyectos.map((p) =>
       `<option value="${esc(p.ref)}">${esc(p.clienteNombre)} · ${esc(p.nombre)}</option>`).join("");
     $("#proyecto").value = actual;
-    $("#proyecto").onchange = (ev) => { location.href = "/p/" + ev.target.value + "/"; };
+    prefs.set("proyecto", actual); // la raíz "/" reabre este proyecto
+    $("#proyecto").onchange = (ev) => { prefs.set("proyecto", ev.target.value); location.href = "/p/" + ev.target.value + "/"; };
     $("#selProyecto").hidden = false;
     document.title = `${r.proyectos.find((p) => p.ref === actual)?.nombre ?? actual} · Req-Graph`;
   } catch (err) { console.warn(err); }
@@ -893,7 +946,8 @@ async function cargarProyectos() {
   for (const x of $("#vista").children) x.classList.toggle("on", x.dataset.v === S.vista);
   $("#elim").checked = S.elim;
   await sondear();
-  if (S.sel) seleccionar(S.sel);
+  if (S.sel && !S.verProp) seleccionar(S.sel);
+  else renderPanel();
   setInterval(sondear, 3000);
 })();
 </script>

@@ -353,8 +353,15 @@ export function crearManejadorWorkspace(): Manejador {
     if (url.pathname === "/" || url.pathname === "/index.html") {
       const activo = W.proyectoActivo();
       const destino = visibles().find((p) => p.ref === activo) ?? visibles()[0];
-      if (destino) return Response.redirect(`${url.origin}/p/${destino.ref}/`, 302);
-      return json({ error: "no tienes proyectos asignados" }, 404);
+      if (!destino) return json({ error: "no tienes proyectos asignados" }, 404);
+      // El visor recuerda el último proyecto abierto (localStorage), así que la raíz decide en el navegador.
+      // Si no hay nada guardado, o ya no existe o no es accesible, va al activo.
+      const refs = JSON.stringify(visibles().map((p) => p.ref));
+      const html = `<!doctype html><meta charset="utf-8"><title>Req-Graph</title><script>` +
+        `var ok=${refs},d=${JSON.stringify(destino.ref)},r=null;try{r=localStorage.getItem("req.proyecto")}catch(e){}` +
+        `location.replace("/p/"+(ok.indexOf(r)>=0?r:d)+"/"+location.search)</script>` +
+        `<noscript><a href="/p/${destino.ref}/">Abrir ${destino.ref}</a></noscript>`;
+      return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     }
     return json({ error: "no encontrado" }, 404);
   };

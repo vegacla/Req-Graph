@@ -97,7 +97,13 @@ describe("workspace", () => {
     const h = crearManejadorWorkspace();
     const get = (p: string) => h(new Request("http://x" + p));
 
-    expect((await get("/")).status).toBe(302); // al proyecto activo
+    // la raíz decide en el navegador: el último proyecto guardado, o el activo si no hay o ya no existe
+    const raiz = await get("/");
+    expect(raiz.status).toBe(200);
+    const html = await raiz.text();
+    expect(html).toContain('req.proyecto');
+    expect(html).toContain('["acme/intranet","acme/tienda","beta/app"');
+    expect(html).toContain('d="acme/tienda"');
     const lista = (await (await get("/api/proyectos")).json()) as any;
     expect(lista.proyectos).toHaveLength(4);
     expect((await get("/p/acme/tienda/")).status).toBe(200);
