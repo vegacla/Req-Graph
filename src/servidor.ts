@@ -35,6 +35,23 @@ export function crearManejador(store: Store, ref: string | null = null) {
   const dirProy = store.db.filename && store.db.filename !== ":memory:" ? dirname(store.db.filename) : null;
   const pendientes = () => (dirProy ? PR.pendientes(dirProy) : []);
 
+  /**
+   * Los ítems a los que apuntan las preguntas (`refs`), con su texto original, para mostrarlos al pasar el mouse.
+   * Salen de la propia propuesta (los nodos que crea) o, si ya existen, del grafo.
+   */
+  const itemsDe = (pr: PR.Propuesta, ids: string[]) => {
+    const enOps = new Map<string, any>((pr.changeset.ops ?? []).filter((o: any) => o?.op === "crear" && o.id).map((o: any) => [String(o.id).toUpperCase(), o]));
+    let grafo: ReturnType<typeof grafoEn>["grafo"] | null = null;
+    const out: Record<string, { id: string; titulo: string; descripcion: string; criterios: string[]; enGrafo: boolean }> = {};
+    for (const id of new Set(ids.map((i) => i.toUpperCase()))) {
+      const nodo = (grafo ??= grafoEn(store, null).grafo).get(id);
+      const op = enOps.get(id);
+      const fuente = nodo ?? op;
+      if (fuente) out[id] = { id, titulo: fuente.titulo ?? "", descripcion: fuente.descripcion ?? "", criterios: fuente.criterios ?? [], enGrafo: !!nodo };
+    }
+    return out;
+  };
+
   /** Lo que ve cada rol de las propuestas. El cliente solo recibe las preguntas que se le dirigieron. */
   const vistaPropuestas = (yo: Identidad) => {
     const todas = pendientes().map((pr) => ({ pr, anots: store.anotaciones(pr.id) }));
@@ -50,6 +67,7 @@ export function crearManejador(store: Store, ref: string | null = null) {
           desactualizada: PR.desactualizada(store, pr),
           fase: PR.fase(pr, anots),
           preguntas: PR.vistaPreguntas(pr, anots),
+          items: itemsDe(pr, pr.preguntas.flatMap((q) => q.refs ?? [])),
           comentarios: anots.filter((a) => a.tipo === "comentario" && !a.pregunta),
           aplicable: rev.ok,
           errores: rev.errores,
@@ -72,6 +90,7 @@ export function crearManejador(store: Store, ref: string | null = null) {
         preguntas: PR.vistaPreguntas(pr, anots)
           .filter((v) => v.asignadaA === "cliente")
           .map((v) => ({ ...v, decision: null, comentarios: v.comentarios.filter((c) => c.rol === "cliente") })),
+        items: itemsDe(pr, PR.vistaPreguntas(pr, anots).filter((v) => v.asignadaA === "cliente").flatMap((v) => v.pregunta.refs ?? [])),
         comentarios: [],
         aplicable: true,
         errores: [],

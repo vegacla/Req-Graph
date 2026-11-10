@@ -177,6 +177,11 @@
   .prop .cmd { font-family: var(--mono); font-size: calc(12px * var(--k, 1)); background: var(--mod-soft); border-radius: 6px; padding: 5px 8px; margin-top: 8px; user-select: all; }
   .sesion { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; white-space: nowrap; }
   .sesion button { font: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; padding: 2px 8px; }
+  .refs { margin: 4px 0; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; }
+  a.ref { color: var(--mod); text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; border-radius: 4px; }
+  a.ref:hover, a.ref:focus-visible { background: var(--mod-soft); outline: none; }
+  #tip { position: fixed; z-index: 50; width: min(380px, calc(100vw - 16px)); max-height: 60vh; overflow: auto; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 6px 24px rgba(0,0,0,.25); padding: 9px 11px; font-size: 13px; pointer-events: none; }
+  #tip .tx { white-space: pre-wrap; margin-top: 5px; } #tip ul { margin: 6px 0 0; padding-left: 18px; }
   .quien { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0; font-size: calc(12px * var(--k, 1)); color: var(--muted); }
   .quien input, .quien select, .pq textarea { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
   .pq { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; font-size: calc(13px * var(--k, 1)); }
@@ -496,6 +501,39 @@ document.addEventListener("click", async (e) => {
 
 const FASES = { "lista": "lista para aprobar", "esperando-respuesta": "esperando respuesta", "revisar": "decisiones por incorporar (nueva pasada del agente)" };
 
+// Ítem del anexo al que apunta una pregunta: se nombra y, al pasar el mouse, muestra su texto original.
+let itemsProp = {};
+function numeroItem(it) { return /[íi]tem\s+([\d.]+)/i.exec(it.descripcion || "")?.[1] || it.id; }
+function refsHTML(x, q) {
+  const its = (q.refs || []).map((id) => (x.items || {})[id.toUpperCase()]).filter(Boolean);
+  if (!its.length) return "";
+  return `<div class="refs"><span class="c">Ítems afectados:</span> ${its.map((it) =>
+    `<a class="ref" tabindex="0" data-p="${esc(x.id)}" data-id="${esc(it.id)}">${esc(numeroItem(it))} · ${esc(it.titulo)}</a>`).join("")}</div>`;
+}
+const tip = document.createElement("div");
+tip.id = "tip"; tip.hidden = true; tip.setAttribute("role", "tooltip");
+document.body.appendChild(tip);
+function mostrarTip(a) {
+  const it = (itemsProp[a.dataset.p] || {})[a.dataset.id];
+  if (!it) return;
+  tip.innerHTML = `<b>${esc(it.id)} · ${esc(it.titulo)}</b>${it.descripcion ? `<div class="tx">${esc(it.descripcion)}</div>` : ""}` +
+    (it.criterios.length ? `<ul>${it.criterios.map((c) => `<li>${esc(c)}</li>`).join("")}</ul>` : "");
+  tip.hidden = false;
+  const r = a.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 8)) + "px";
+  tip.style.top = (r.bottom + h + 8 > innerHeight ? Math.max(8, r.top - h - 6) : r.bottom + 6) + "px";
+}
+document.addEventListener("mouseover", (e) => { const a = e.target.closest?.("a.ref"); if (a) mostrarTip(a); });
+document.addEventListener("mouseout", (e) => { if (e.target.closest?.("a.ref")) tip.hidden = true; });
+document.addEventListener("focusin", (e) => { const a = e.target.closest?.("a.ref"); if (a) mostrarTip(a); });
+document.addEventListener("focusout", () => { tip.hidden = true; });
+document.addEventListener("click", (e) => {
+  const a = e.target.closest?.("a.ref");
+  const it = a && (itemsProp[a.dataset.p] || {})[a.dataset.id];
+  if (!it || !S.nodos?.has(it.id)) return; // los ítems de una propuesta aún no están en el grafo
+  S.verProp = false; $("#btnProp").classList.remove("on"); seleccionar(it.id);
+});
+
 function preguntasHTML(x) {
   const todas = x.preguntas || [];
   const vis = YO.rol === "cliente" ? todas.filter((v) => v.asignadaA === "cliente") : todas;
@@ -510,6 +548,7 @@ function preguntasHTML(x) {
     const estado = v.estado === "decidida" ? "decidida" : v.estado === "respondida-cliente" ? "respondió el cliente" : "abierta";
     h += `<div class="pq" data-p="${esc(x.id)}" data-q="${esc(q.id)}">
       <div class="qt">${esc(q.id)} · ${esc(q.texto)} <span class="chip">${estado}</span>${v.asignadaA === "cliente" ? ' <span class="chip">dirigida al cliente</span>' : ""}</div>
+      ${refsHTML(x, q)}
       ${q.contexto ? `<div class="ctx">${esc(q.contexto)}</div>` : ""}
       ${q.clienteSugerido && YO.rol === "admin" && v.asignadaA !== "cliente" ? `<div class="ctx">El agente sugiere dirigirla al cliente${q.motivoCliente ? ": " + esc(q.motivoCliente) : ""}.</div>` : ""}
       ${v.decision ? `<div class="dec">Decisión${v.decision.autor ? " (" + esc(v.decision.autor) + ")" : ""}: ${[op(v.decision.opcion) ? nombre(op(v.decision.opcion)) : "", esc(v.decision.texto || "")].filter(Boolean).join(" — ")}</div>` : ""}
@@ -587,6 +626,7 @@ async function renderPanelPropuestas() {
   try {
     const xs = await api("/api/propuestas");
     if (t !== tokenPanel) return;
+    itemsProp = Object.fromEntries(xs.map((x) => [x.id, x.items || {}]));
     p.innerHTML = `<div class="det"><h2>Propuestas pendientes</h2>
       <div class="c">Cambios que el agente dejó listos para revisar. Aún no están en el grafo. Aquí puedes responder, decidir, comentar y redirigir preguntas; solo las decisiones del admin cuentan. Aprobar o rechazar se hace con la CLI (copia el comando).</div>
       ${YO.rol === "admin" ? `<label class="quien"><input type="checkbox" id="crudo"${S.crudo ? " checked" : ""}> Mostrar los avisos de parecido que el agente descartó (${xs.reduce((n, x) => n + (x.avisos || []).filter((a) => a.veredicto === "distintos").length, 0)})</label>` : ""}

@@ -16,10 +16,13 @@ beforeAll(() => {
   st = new Store(join(dir, "req-graph.db"));
   P.crearPropuesta(st, dir, {
     motivo: "Reunión secreta con el cliente",
-    ops: [{ op: "crear", tipo: "modulo", titulo: "Reportes", padre: null }],
+    ops: [
+      { op: "crear", tipo: "modulo", id: "M-REP", titulo: "Reportes", padre: null, descripcion: "Anexo, ítem 1.1. «El software debe generar informes»" },
+      { op: "crear", tipo: "tarea", id: "R-INT", titulo: "Margen interno", padre: "M-REP", descripcion: "Texto solo del equipo" },
+    ],
     preguntas: [
-      { id: "Q1", texto: "¿Formato del informe?", opciones: [{ id: "a", texto: "PDF" }, { id: "b", texto: "Excel" }] },
-      { id: "Q2", texto: "Pregunta interna del equipo", libre: true },
+      { id: "Q1", texto: "¿Formato del informe?", refs: ["M-REP"], opciones: [{ id: "a", texto: "PDF" }, { id: "b", texto: "Excel" }] },
+      { id: "Q2", texto: "Pregunta interna del equipo", refs: ["R-INT"], libre: true },
     ],
   });
 });
@@ -155,6 +158,11 @@ describe("visor con sesión", () => {
     expect(vistaAna).toHaveLength(1);
     expect(vistaAna[0].preguntas.map((v: any) => v.pregunta.id)).toEqual(["Q1"]); // Q2 es del admin
     expect(vistaAna[0].cambios).toEqual([]);
+    // los ítems afectados llegan con su texto original, pero solo los de las preguntas que se le dirigieron
+    expect(Object.keys(vistaAna[0].items)).toEqual(["M-REP"]);
+    expect(vistaAna[0].items["M-REP"].descripcion).toContain("«El software debe generar informes»");
+    const vistaAdmin = await ver(admin);
+    expect(Object.keys(vistaAdmin[0].items).sort()).toEqual(["M-REP", "R-INT"]);
     expect(vistaAna[0].motivo).not.toContain("secreta");
     expect(JSON.stringify(vistaAna)).not.toContain("interno:");
 

@@ -74,6 +74,7 @@ Cuando algo sea ambiguo o haya alternativas reales, **no lo resuelvas tú ni lo 
 ]
 ```
 - Con `opciones` (mínimo 2, ids a, b, c…) la persona elige una. Agrega `"libre": true` si además puede escribir otra cosa. Sin `opciones`, responde con texto.
+- **Pon siempre en `refs` los IDs de los ítems afectados** (los de la propuesta o los que ya existen). El visor los nombra bajo la pregunta y, al pasar el mouse, muestra su descripción original, así quien responde ve el texto de la fuente sin buscarlo. Por eso la `descripcion` de cada nodo debe conservar la cita textual.
 - Las preguntas se numeran Q1, Q2… Escribe preguntas concretas y que se puedan contestar, no "¿está bien?".
 - La propuesta debe ser aplicable aunque las preguntas sigan abiertas: pon en las ops tu mejor interpretación, y márcala con `pendiente-confirmar` si corresponde.
 
