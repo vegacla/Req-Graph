@@ -84,7 +84,19 @@ Campos de un nodo: tipo, título, descripción, estado, criterios de aceptación
 
 Toda la lógica vive en una librería. La CLI, el servidor MCP y la API son capas delgadas encima, así que el agente y el visor ven siempre las mismas reglas.
 
-&#91;embedded content: arquitectura · una librería, tres interfaces, un archivo\]
+```mermaid
+flowchart LR
+    agente["Agente LLM<br/>(con la skill)"] -->|"lee y escribe"| cli["CLI req<br/>(acceso local de confianza)"]
+    admin["Admin"] -->|"revisa y decide"| visor
+    cliente["Cliente"] -->|"responde y comenta"| proxy["Proxy HTTPS<br/>(Caddy o cloudflared)<br/>solo si se expone"]
+    proxy --> visor["Visor Vue<br/>req serve · 127.0.0.1:3000<br/>sesiones, roles y CSRF"]
+    cli --> lib["Librería<br/>eventos, changesets, propuestas,<br/>consultas y diferencias"]
+    visor -->|"lee el grafo; escribe solo<br/>respuestas, decisiones y comentarios"| lib
+    lib --> db[("req-graph.db<br/>SQLite por proyecto<br/>append-only")]
+    visor --> auth[("workspace/.req/<br/>usuarios y sesiones<br/>fuera de git")]
+```
+
+Una librería concentra las reglas, y la CLI y el visor son capas delgadas encima, así que el agente y el visor ven siempre lo mismo. El grafo solo cambia por la CLI.
 
 **Decisión (7-nov-2026): uso local.** Req-Graph corre en el computador de quien lo usa. El agente escribe únicamente por la CLI `req`, y no habrá servidor MCP por ahora. El visor se levanta en local (`req serve`, puerto 3000).
 
@@ -95,8 +107,6 @@ Toda la lógica vive en una librería. La CLI, el servidor MCP y la API son capa
 - **Credenciales:** usuarios y contraseñas (hash argon2id) y sesiones en una base propia fuera del git, en `workspace/.req/`, que ya se ignora. El workspace se versiona y no debe contener credenciales.
 - **Red:** el servidor escucha solo en `127.0.0.1`. Para exponerlo se exige autenticación y HTTPS mediante un proxy (Caddy o cloudflared), con cookies seguras y protección CSRF.
 - **CLI:** sigue siendo acceso local de confianza, como admin.
-
-Nota: el diagrama de arquitectura de arriba aún muestra un MCP y una API autenticada. El MCP sigue descartado y no habrá API de escritura del grafo (el diagrama es un elemento incrustado y no se edita desde este archivo).
 
 **Stack y despliegue.** TypeScript sobre Bun y SQLite embebido (`bun:sqlite`). El visor es una aplicación Vue 3 compilada con Vite+ (`web/ui/`): sus herramientas son solo de desarrollo y el servidor únicamente sirve el resultado (`web/ui/dist/`), así que en ejecución no hay dependencias. Se instala con `bun install` y `bun link`, que deja el comando `req` disponible; el visor se compila con `bun run web:install` y `bun run web:build`, y hay que repetir el build si cambia `web/ui/`. Cada proyecto guarda su grafo en un `req-graph.db`, que se respalda copiando el archivo.
 
@@ -140,7 +150,16 @@ El MVP ya cubre el ciclo completo de escribir, versionar, consultar y ver el gra
 
 El orden lo define el uso real: primero que un equipo pueda trabajar con Req-Graph de forma segura, después que ayude a controlar el alcance y al final que se conecte con las herramientas de ejecución.
 
-&#91;embedded content: roadmap · 4 fases y 3 condiciones de paso\]
+```mermaid
+flowchart LR
+    f0["Fase 0 · MVP<br/>grafo versionado, CLI,<br/>visor, propuestas<br/>(hecha)"]
+    f1["Fase 1 · Trabajo en equipo seguro<br/>roles, sesiones, preguntas<br/>y decisiones, visor Vue<br/>(hecha; falta uso real)"]
+    f2["Fase 2 · Control del alcance<br/>estimación, relaciones,<br/>contradicciones y huecos,<br/>informe en PDF"]
+    f3["Fase 3 · Ejecución<br/>Jira, Linear o GitHub Issues,<br/>ingesta directa,<br/>registro de aprobaciones"]
+    f0 --> f1
+    f1 -->|"un proyecto real<br/>probado de punta a punta"| f2
+    f2 -->|"estimación y huecos<br/>usados en una negociación"| f3
+```
 
 No hay fechas comprometidas. Cada fase empieza cuando se cumple la condición de la anterior, y el detalle de cada funcionalidad está en la tabla de alcance funcional.
 
