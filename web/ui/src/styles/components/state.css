@@ -1,0 +1,21 @@
+@layer components {
+  .rg-state {
+    padding: var(--space-8);
+    color: var(--color-text-muted);
+    text-align: center;
+  }
+
+  .rg-state--empty code {
+    padding: var(--space-1) var(--space-3);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-subtle);
+  }
+
+  .rg-state--loading {
+    padding: var(--space-6);
+  }
+
+  .rg-state--error {
+    color: var(--color-danger-fg);
+  }
+}

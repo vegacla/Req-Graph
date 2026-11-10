@@ -1,0 +1,35 @@
+@layer components {
+  .rg-notice {
+    margin: var(--space-5) 0;
+    padding: var(--space-4) var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--color-info-bg);
+    color: var(--color-info-fg);
+    font-size: calc(var(--font-size-md) * var(--k, 1));
+  }
+
+  .rg-notice--neutro {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-secondary);
+  }
+
+  .rg-notice--exito {
+    background: var(--color-success-bg);
+    color: var(--color-success-fg);
+  }
+
+  .rg-notice--info {
+    background: var(--color-info-bg);
+    color: var(--color-info-fg);
+  }
+
+  .rg-notice--aviso {
+    background: var(--color-warning-bg);
+    color: var(--color-warning-fg);
+  }
+
+  .rg-notice--peligro {
+    background: var(--color-danger-bg);
+    color: var(--color-danger-fg);
+  }
+}

@@ -1,6 +1,7 @@
 /* Generado por scripts/build-tokens.ts desde tokens/tokens.json. No editar a mano. */
 @layer tokens {
-  :root {
+  :root,
+  [data-theme="light"] {
     color-scheme: light;
     --space-1: 2px;
     --space-2: 4px;
@@ -82,7 +83,7 @@
     --color-switch-thumb: #ffffff;
   }
 
-  :root[data-theme="dark"] {
+  [data-theme="dark"] {
     color-scheme: dark;
     --color-bg-canvas: #151514;
     --color-bg-surface: #1d1d1c;

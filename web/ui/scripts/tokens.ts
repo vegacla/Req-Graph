@@ -51,13 +51,14 @@ export function generarCss(t: Tokens): string {
   const { light, dark, shared } = resolverTokens(t);
   return `/* Generado por scripts/build-tokens.ts desde tokens/tokens.json. No editar a mano. */
 @layer tokens {
-  :root {
+  :root,
+  [data-theme="light"] {
     color-scheme: light;
 ${decl(shared, "    ")}
 ${decl(light, "    ")}
   }
 
-  :root[data-theme="dark"] {
+  [data-theme="dark"] {
     color-scheme: dark;
 ${decl(dark, "    ")}
   }

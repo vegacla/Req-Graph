@@ -3,4 +3,15 @@
 
 @import "./generated/tokens.css";
 @import "./base.css";
-@import "./components/theme-switch.css";
+@import "./components/button.css";
+@import "./components/chip.css";
+@import "./components/icon.css";
+@import "./components/segmented.css";
+@import "./components/field.css";
+@import "./components/switch.css";
+@import "./components/kbd.css";
+@import "./components/tooltip.css";
+@import "./components/notice.css";
+@import "./components/state.css";
+@import "./components/dialog.css";
+@import "./components/toast.css";
