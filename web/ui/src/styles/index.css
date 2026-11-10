@@ -3,6 +3,12 @@
 
 @import "./generated/tokens.css";
 @import "./base.css";
+
+@import "./layout/app-shell.css";
+@import "./layout/header.css";
+@import "./layout/panes.css";
+@import "./layout/splitter.css";
+
 @import "./components/button.css";
 @import "./components/chip.css";
 @import "./components/icon.css";
@@ -15,3 +21,7 @@
 @import "./components/state.css";
 @import "./components/dialog.css";
 @import "./components/toast.css";
+@import "./components/brand.css";
+@import "./components/font-size.css";
+@import "./components/search.css";
+@import "./components/header-bits.css";

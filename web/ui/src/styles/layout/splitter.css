@@ -1,0 +1,23 @@
+@layer layout {
+  .rg-splitter {
+    position: relative;
+    padding: 0 var(--space-3);
+    background: var(--color-border-default);
+    background-clip: content-box;
+    cursor: col-resize;
+    outline: none;
+    touch-action: none;
+  }
+
+  .rg-splitter:hover,
+  .rg-splitter:focus-visible,
+  .rg-splitter--active {
+    background-color: var(--color-selection-border);
+  }
+
+  @media (max-width: 900px) {
+    .rg-splitter {
+      display: none;
+    }
+  }
+}

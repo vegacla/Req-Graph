@@ -2,6 +2,7 @@ import { mount } from "@vue/test-utils";
 import { axe } from "vitest-axe";
 import { beforeAll, describe, expect, test } from "vitest";
 import { nextTick } from "vue";
+import { simularDialogo } from "@/testing/dom";
 import Button from "./Button.vue";
 import Chip from "./Chip.vue";
 import ConfirmDialog from "./ConfirmDialog.vue";
@@ -32,18 +33,7 @@ async function accesible(w: ReturnType<typeof mount>) {
   expect(r.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
 }
 
-beforeAll(() => {
-  // happy-dom no implementa el elemento <dialog> modal por completo
-  const d = HTMLDialogElement.prototype as HTMLDialogElement & { open: boolean };
-  if (!d.showModal) {
-    d.showModal = function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    };
-    d.close = function (this: HTMLDialogElement) {
-      this.removeAttribute("open");
-    };
-  }
-});
+beforeAll(simularDialogo);
 
 describe("Button", () => {
   test("variante, tamaño, tipo y estado deshabilitado", async () => {

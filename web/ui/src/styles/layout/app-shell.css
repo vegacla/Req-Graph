@@ -1,0 +1,25 @@
+@layer layout {
+  .rg-app {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    height: 100%;
+  }
+
+  .rg-app__main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--size-splitter) var(--panel-w, 400px);
+    min-height: 0;
+  }
+
+  .rg-is-dragging {
+    cursor: col-resize;
+    user-select: none;
+  }
+
+  @media (max-width: 900px) {
+    .rg-app__main {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr 45vh;
+    }
+  }
+}

@@ -1,0 +1,32 @@
+@layer components {
+  .rg-font-size {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .rg-font-size__button {
+    padding: var(--space-1) var(--space-3);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+  }
+
+  .rg-font-size__button:hover {
+    background: var(--color-bg-subtle);
+  }
+
+  .rg-font-size__value {
+    min-width: 46px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rg-font-size--off {
+    opacity: 0.45;
+    pointer-events: none;
+  }
+}

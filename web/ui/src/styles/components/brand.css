@@ -1,0 +1,11 @@
+@layer components {
+  .rg-brand {
+    margin-right: var(--space-3);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: -0.01em;
+  }
+
+  .rg-brand__dot {
+    color: var(--color-accent-default);
+  }
+}
