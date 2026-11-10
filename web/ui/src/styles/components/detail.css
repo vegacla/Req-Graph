@@ -1,0 +1,209 @@
+@layer components {
+  .rg-detail {
+    padding: 18px 18px 40px;
+  }
+
+  .rg-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-accent-default);
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .rg-link:hover {
+    text-decoration: underline;
+  }
+
+  .rg-id {
+    color: var(--color-text-muted);
+    font-family: var(--font-family-mono);
+    font-size: calc(var(--font-size-sm) * var(--k, 1) * 0.96);
+  }
+
+  .rg-node-ref {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .rg-node-header {
+    display: block;
+  }
+
+  .rg-node-header__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    color: var(--color-text-muted);
+    font-family: var(--font-family-mono);
+    font-size: calc(var(--font-size-sm) * var(--k, 1));
+  }
+
+  .rg-node-header__title {
+    margin: var(--space-3) 0 var(--space-2);
+    font-size: calc(var(--font-size-xl) * var(--k, 1));
+    letter-spacing: -0.01em;
+    line-height: var(--font-leading-tight);
+  }
+
+  .rg-node-header__title--deleted {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+  }
+
+  .rg-breadcrumbs {
+    margin-bottom: var(--space-5);
+    color: var(--color-text-muted);
+    font-size: calc(var(--font-size-md) * var(--k, 1));
+  }
+
+  .rg-detail-section {
+    margin: 0;
+  }
+
+  .rg-detail-section__title {
+    margin: 18px 0 var(--space-3);
+    color: var(--color-text-muted);
+    font-size: calc(var(--font-size-sm) * var(--k, 1) * 0.96);
+    font-weight: var(--font-weight-bold);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .rg-detail-section__text {
+    white-space: pre-wrap;
+  }
+
+  .rg-detail-section__list {
+    margin: 0;
+    padding-left: 18px;
+  }
+
+  .rg-detail-section__list li {
+    margin: var(--space-2) 0;
+  }
+
+  .rg-detail-section__empty {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .rg-tag-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .rg-children__item--deleted {
+    color: var(--color-text-muted);
+    text-decoration: line-through;
+  }
+
+  .rg-value {
+    overflow-wrap: anywhere;
+  }
+
+  .rg-value--empty {
+    color: var(--color-text-muted);
+  }
+
+  .rg-timeline {
+    position: relative;
+    margin: 0;
+    padding: 0 0 0 18px;
+    list-style: none;
+  }
+
+  .rg-timeline::before {
+    position: absolute;
+    top: 6px;
+    bottom: 6px;
+    left: 5px;
+    width: 1px;
+    background: var(--color-border-default);
+    content: "";
+  }
+
+  .rg-event {
+    position: relative;
+    padding: 0 0 14px;
+  }
+
+  .rg-event::before {
+    position: absolute;
+    top: 5px;
+    left: -17px;
+    width: 9px;
+    height: 9px;
+    border: 2px solid var(--color-text-muted);
+    border-radius: 50%;
+    background: var(--color-bg-surface);
+    content: "";
+  }
+
+  .rg-event--crear::before,
+  .rg-event--restaurar::before {
+    border-color: var(--color-status-added-fg);
+  }
+
+  .rg-event--editar::before {
+    border-color: var(--color-status-modified-fg);
+  }
+
+  .rg-event--mover::before {
+    border-color: var(--color-status-moved-fg);
+  }
+
+  .rg-event--eliminar::before {
+    border-color: var(--color-status-removed-fg);
+    background: var(--color-status-removed-fg);
+  }
+
+  .rg-event__head {
+    color: var(--color-text-muted);
+    font-size: calc(var(--font-size-sm) * var(--k, 1));
+  }
+
+  .rg-event__head b {
+    color: var(--color-text-primary);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .rg-event__motive {
+    margin: var(--space-1) 0 var(--space-2);
+  }
+
+  .rg-event__origin {
+    color: var(--color-text-muted);
+    font-family: var(--font-family-mono);
+    font-size: calc(var(--font-size-sm) * var(--k, 1));
+  }
+
+  .rg-field-change {
+    margin-top: var(--space-2);
+    font-size: calc(var(--font-size-md) * var(--k, 1) * 0.96);
+  }
+
+  .rg-field-change__label {
+    color: var(--color-text-muted);
+  }
+
+  .rg-field-change__before {
+    color: var(--color-status-removed-fg);
+    text-decoration: line-through;
+  }
+
+  .rg-field-change__after {
+    color: var(--color-status-added-fg);
+  }
+
+  .rg-help {
+    padding: var(--space-7) 18px;
+    color: var(--color-text-muted);
+    font-size: calc(var(--font-size-base) * var(--k, 1) * 0.96);
+  }
+}

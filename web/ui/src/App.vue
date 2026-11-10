@@ -4,7 +4,7 @@ import AppShell from "@/components/layout/AppShell.vue";
 import FontSizeControl from "@/components/layout/FontSizeControl.vue";
 import Pane from "@/components/layout/Pane.vue";
 import PaneSplitter from "@/components/layout/PaneSplitter.vue";
-import EmptyState from "@/components/ui/EmptyState.vue";
+import DetailContainer from "@/containers/DetailContainer.vue";
 import FeedbackHost from "@/containers/FeedbackHost.vue";
 import HeaderContainer from "@/containers/HeaderContainer.vue";
 import LienzoContainer from "@/containers/LienzoContainer.vue";
@@ -68,7 +68,7 @@ const tituloLienzo = computed(() => (prefs.vista === "grafo" ? "Grafo" : "Árbol
           @cambiar="layout.cambiarFuente('panel', $event)"
         />
       </template>
-      <EmptyState>El detalle llega en las fases 7 y 8 de la migración.</EmptyState>
+      <DetailContainer />
     </Pane>
 
     <template #overlay><FeedbackHost /></template>

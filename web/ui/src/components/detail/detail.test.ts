@@ -1,0 +1,247 @@
+import { mount } from "@vue/test-utils";
+import { afterEach, describe, expect, test } from "vitest";
+import { axe } from "vitest-axe";
+import type { DetalleVM, EventoVM } from "@/ui/types";
+import Breadcrumbs from "./Breadcrumbs.vue";
+import ChildrenList from "./ChildrenList.vue";
+import CriteriaList from "./CriteriaList.vue";
+import DescriptionSection from "./DescriptionSection.vue";
+import FieldChange from "./FieldChange.vue";
+import HelpPanel from "./HelpPanel.vue";
+import HistoryEvent from "./HistoryEvent.vue";
+import HistoryTimeline from "./HistoryTimeline.vue";
+import NodeDetail from "./NodeDetail.vue";
+import NodeHeader from "./NodeHeader.vue";
+import NodeRef from "./NodeRef.vue";
+import TagList from "./TagList.vue";
+import ValorView from "./ValorView.vue";
+
+afterEach(() => document.body.replaceChildren());
+
+const sinContraste = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
+
+const detalle = (extra: Partial<DetalleVM> = {}): DetalleVM => ({
+  id: "M-A",
+  tipo: "modulo",
+  version: 3,
+  estado: "aprobado",
+  titulo: "Pagos",
+  eliminado: false,
+  migas: [{ id: "M-RAIZ", titulo: "Tienda" }],
+  avisoEliminado: null,
+  avisoCambio: null,
+  descripcion: "Cobrar al cliente.\nCon tarjeta.",
+  criterios: ["Acepta Visa", "Acepta Mastercard"],
+  etiquetas: ["cliente-pidio", "fase-2"],
+  contiene: {
+    titulo: "Contiene (2 + 1 eliminados)",
+    items: [
+      { id: "T-1", titulo: "Pagar con tarjeta", eliminado: false, estadoChip: "hecho" },
+      { id: "T-2", titulo: "Pagar con cheque", eliminado: true, estadoChip: null },
+    ],
+  },
+  ...extra,
+});
+
+const evento = (extra: Partial<EventoVM> = {}): EventoVM => ({
+  clave: "1",
+  op: "editar",
+  titulo: "v2 · Editado",
+  fecha: "2 nov 2026, 10:00",
+  changeset: 2,
+  autor: "ana",
+  motivo: "Cambia el título",
+  origen: "imports/reunion.md",
+  lineas: [
+    { etiqueta: "titulo:", antes: { tipo: "texto", texto: "Pago" }, despues: { tipo: "texto", texto: "Pagos" } },
+  ],
+  ...extra,
+});
+
+describe("referencias y breadcrumbs", () => {
+  test("NodeRef muestra el título como enlace y el ID, y emite el ID", async () => {
+    const w = mount(NodeRef, { props: { id: "T-1", titulo: "Pagar" } });
+    expect(w.find(".rg-id").text()).toBe("T-1");
+    await w.find("button").trigger("click");
+    expect(w.emitted("ir")![0]).toEqual(["T-1"]);
+  });
+
+  test("Breadcrumbs separa con › y lleva a cada antecesor; sin antecesores dice «raíz»", async () => {
+    const w = mount(Breadcrumbs, {
+      props: {
+        migas: [
+          { id: "M-1", titulo: "Tienda" },
+          { id: "M-2", titulo: "Pagos" },
+        ],
+      },
+    });
+    expect(w.text()).toBe("Tienda › Pagos");
+    await w.findAll("button")[1]!.trigger("click");
+    expect(w.emitted("ir")![0]).toEqual(["M-2"]);
+    expect(mount(Breadcrumbs, { props: { migas: [] } }).text()).toBe("raíz");
+  });
+});
+
+describe("cabecera y secciones", () => {
+  test("NodeHeader: meta, título tachado si está eliminado y breadcrumbs", async () => {
+    const w = mount(NodeHeader, { props: { detalle: detalle({ eliminado: true }) } });
+    expect(w.findAll(".rg-node-header__meta > *").map((e) => e.text())).toEqual([
+      "M-A",
+      "· modulo",
+      "· v3",
+      "aprobado",
+    ]);
+    expect(w.find("h3").classes()).toContain("rg-node-header__title--deleted");
+    expect(w.find("h3").text()).toBe("Pagos");
+    await w.find(".rg-breadcrumbs button").trigger("click");
+    expect(w.emitted("ir")![0]).toEqual(["M-RAIZ"]);
+  });
+
+  test("las secciones vacías no se dibujan", () => {
+    expect(
+      mount(DescriptionSection, { props: { texto: "" } })
+        .find("section")
+        .exists(),
+    ).toBe(false);
+    expect(
+      mount(CriteriaList, { props: { criterios: [] } })
+        .find("section")
+        .exists(),
+    ).toBe(false);
+    expect(
+      mount(TagList, { props: { etiquetas: [] } })
+        .find("section")
+        .exists(),
+    ).toBe(false);
+    expect(
+      mount(DescriptionSection, { props: { texto: "Hola\nmundo" } })
+        .find(".rg-detail-section__text")
+        .text(),
+    ).toBe("Hola\nmundo");
+    expect(
+      mount(CriteriaList, { props: { criterios: ["a", "b"] } })
+        .findAll("li")
+        .map((l) => l.text()),
+    ).toEqual(["a", "b"]);
+    expect(
+      mount(TagList, { props: { etiquetas: ["x", "y"] } })
+        .findAll(".rg-chip")
+        .map((c) => c.text()),
+    ).toEqual(["#x", "#y"]);
+  });
+
+  test("ChildrenList: estado de cada hijo, los eliminados tachados y enlaces", async () => {
+    const w = mount(ChildrenList, { props: { contiene: detalle().contiene! } });
+    expect(w.find("h4").text()).toBe("Contiene (2 + 1 eliminados)");
+    const items = w.findAll("li");
+    expect(items[0]!.text()).toContain("hecho");
+    expect(items[1]!.classes()).toContain("rg-children__item--deleted");
+    expect(items[1]!.text()).toContain("eliminado");
+    await items[0]!.find("button").trigger("click");
+    expect(w.emitted("ir")![0]).toEqual(["T-1"]);
+    expect(mount(ChildrenList, { props: { contiene: { titulo: "Contiene (0)", items: [] } } }).text()).toContain(
+      "Sin hijos.",
+    );
+  });
+});
+
+describe("historial", () => {
+  test("ValorView: vacío, texto y referencia a nodo", async () => {
+    expect(mount(ValorView, { props: { valor: { tipo: "vacio" } } }).text()).toBe("∅");
+    expect(mount(ValorView, { props: { valor: { tipo: "texto", texto: "a; b" } } }).text()).toBe("a; b");
+    const w = mount(ValorView, { props: { valor: { tipo: "nodo", id: "M-A", titulo: "Pagos" } } });
+    await w.find("button").trigger("click");
+    expect(w.emitted("ir")![0]).toEqual(["M-A"]);
+  });
+
+  test("FieldChange: antes → después, valor simple y enlace de cascada", async () => {
+    const cambio = mount(FieldChange, { props: { linea: evento().lineas[0]! } });
+    expect(cambio.text().replace(/\s+/g, " ")).toBe("titulo: Pago → Pagos");
+    expect(cambio.find(".rg-field-change__before").text()).toBe("Pago");
+    expect(cambio.find(".rg-field-change__after").text()).toBe("Pagos");
+    const razon = mount(FieldChange, {
+      props: { linea: { etiqueta: "razón:", valor: { tipo: "texto", texto: "ya no aplica" } } },
+    });
+    expect(razon.text().replace(/ {2,}/g, " ")).toBe("razón: ya no aplica");
+    const cascada = mount(FieldChange, {
+      props: { linea: { etiqueta: "en cascada desde", nodo: "M-A", valor: { tipo: "texto", texto: "M-A" } } },
+    });
+    await cascada.find("button").trigger("click");
+    expect(cascada.emitted("ir")![0]).toEqual(["M-A"]);
+  });
+
+  test("HistoryEvent: encabezado, motivo, origen y sus líneas", () => {
+    const w = mount(HistoryEvent, { props: { evento: evento() } });
+    expect(w.classes()).toContain("rg-event--editar");
+    expect(w.find(".rg-event__head").text()).toBe("v2 · Editado · 2 nov 2026, 10:00 · #2 · ana");
+    expect(w.find(".rg-event__motive").text()).toBe("Cambia el título");
+    expect(w.find(".rg-event__origin").text()).toBe("imports/reunion.md");
+    expect(w.findAll(".rg-field-change")).toHaveLength(1);
+    const sin = mount(HistoryEvent, { props: { evento: evento({ autor: null, origen: null, lineas: [] }) } });
+    expect(sin.find(".rg-event__origin").exists()).toBe(false);
+    expect(sin.find(".rg-event__head").text()).toBe("v2 · Editado · 2 nov 2026, 10:00 · #2");
+  });
+
+  test("HistoryTimeline: lista, carga y error", () => {
+    const eventos = [
+      evento({ clave: "2", titulo: "v2 · Editado" }),
+      evento({ clave: "1", titulo: "v1 · Creado", op: "crear" }),
+    ];
+    const lista = mount(HistoryTimeline, { props: { eventos, cargando: false, error: null } });
+    expect(lista.findAll(".rg-event").map((e) => e.classes()[1])).toEqual(["rg-event--editar", "rg-event--crear"]);
+    expect(mount(HistoryTimeline, { props: { eventos: [], cargando: true, error: null } }).text()).toContain(
+      "Cargando…",
+    );
+    expect(mount(HistoryTimeline, { props: { eventos, cargando: true, error: null } }).text()).not.toContain(
+      "Cargando…",
+    ); // ya hay datos: no parpadea
+    const error = mount(HistoryTimeline, { props: { eventos: [], cargando: false, error: "sin red" } });
+    expect(error.find("[role=alert]").text()).toBe("sin red");
+  });
+});
+
+describe("NodeDetail y HelpPanel", () => {
+  test("arma el detalle completo con sus avisos y es accesible", async () => {
+    const w = mount(NodeDetail, {
+      props: {
+        detalle: detalle({ avisoEliminado: "Eliminado el 3 nov", avisoCambio: "Desde la comparación: nuevo" }),
+        eventos: [evento()],
+        cargando: false,
+        error: null,
+      },
+      attachTo: document.body,
+    });
+    expect(w.findAll(".rg-notice").map((n) => n.text())).toEqual(["Eliminado el 3 nov", "Desde la comparación: nuevo"]);
+    expect(w.find(".rg-notice--peligro").exists()).toBe(true);
+    expect(w.find(".rg-notice--aviso").exists()).toBe(true);
+    expect(w.findAll("h4").map((h) => h.text())).toEqual([
+      "Descripción",
+      "Criterios de aceptación",
+      "Etiquetas",
+      "Contiene (2 + 1 eliminados)",
+      "Historial",
+    ]);
+    await w.find(".rg-breadcrumbs button").trigger("click");
+    expect(w.emitted("ir")![0]).toEqual(["M-RAIZ"]);
+    expect((await axe(w.element as Element, sinContraste)).violations).toEqual([]);
+  });
+
+  test("una tarea sin hijos ni descripción solo muestra lo que tiene", () => {
+    const w = mount(NodeDetail, {
+      props: {
+        detalle: detalle({ tipo: "tarea", descripcion: "", criterios: [], etiquetas: [], contiene: null }),
+        eventos: [],
+        cargando: false,
+        error: null,
+      },
+    });
+    expect(w.findAll("h4").map((h) => h.text())).toEqual(["Historial"]);
+  });
+
+  test("la ayuda explica el uso, incluido el teclado del árbol", async () => {
+    const w = mount(HelpPanel, { attachTo: document.body });
+    expect(w.text()).toContain("Selecciona un nodo");
+    expect(w.findAll("kbd").length).toBeGreaterThan(6);
+    expect((await axe(w.element as Element, sinContraste)).violations).toEqual([]);
+  });
+});
