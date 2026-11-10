@@ -68,6 +68,7 @@ describe("disposición del grafo", () => {
       new Set(),
     );
     const p = Object.fromEntries(d.posiciones.map((x) => [x.id, x]));
+    expect(d.posiciones.map((x) => x.id)).toEqual(["M-A", "T-1", "T-2"]); // el padre antes que sus hijos
     expect(p["T-1"]!.y).toBe(0);
     expect(p["T-2"]!.y).toBe(58);
     expect(p["M-A"]!.y).toBe(29);

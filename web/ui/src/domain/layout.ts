@@ -29,10 +29,12 @@ export interface Disposicion {
 
 export function disponer(g: GrafoVista, mostrarEliminados: boolean, colapsados: ReadonlySet<string>): Disposicion {
   const pos = new Map<string, Posicion>();
+  const preorden: string[] = []; // el padre antes que sus hijos: es el orden del DOM y de tabulación
   let fila = 0;
   const visitar = (id: string, prof: number): void => {
     const n = g.nodos.get(id)!;
     const hijos = n.tipo === "modulo" && !colapsados.has(id) ? hijosVisibles(g, id, mostrarEliminados) : [];
+    preorden.push(id);
     if (!hijos.length) {
       pos.set(id, { id, x: prof * CX, y: fila++ * RY, padre: n.padre });
       return;
@@ -48,7 +50,7 @@ export function disponer(g: GrafoVista, mostrarEliminados: boolean, colapsados: 
     fila += 0.4;
   }
 
-  const posiciones = [...pos.values()];
+  const posiciones = preorden.map((id) => pos.get(id)!);
   const aristas: Arista[] = [];
   for (const p of posiciones) {
     const padre = p.padre ? pos.get(p.padre) : undefined;

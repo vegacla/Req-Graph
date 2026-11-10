@@ -1,0 +1,158 @@
+@layer components {
+  .rg-graph {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .rg-graph__canvas {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    cursor: grab;
+  }
+
+  .rg-graph__canvas--dragging {
+    cursor: grabbing;
+  }
+
+  .rg-graph__svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+
+  .rg-graph-node {
+    cursor: pointer;
+  }
+
+  .rg-graph-node:focus-visible {
+    outline: none;
+  }
+
+  .rg-graph-node rect {
+    fill: var(--color-bg-surface);
+    stroke: var(--color-border-default);
+    stroke-width: 1.2;
+  }
+
+  .rg-graph-node--modulo rect {
+    fill: var(--color-accent-subtle);
+    stroke: var(--color-accent-default);
+    stroke-opacity: 0.35;
+  }
+
+  .rg-graph-node text {
+    fill: var(--color-text-primary);
+    font-size: 12.5px;
+  }
+
+  .rg-graph-node__sub {
+    fill: var(--color-text-muted);
+    font-family: var(--font-family-mono);
+    font-size: 10.5px;
+  }
+
+  .rg-graph-node--modulo .rg-graph-node__title {
+    fill: var(--color-accent-default);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .rg-graph-node--selected rect {
+    stroke: var(--color-selection-border);
+    stroke-opacity: 1;
+    stroke-width: 2.4;
+  }
+
+  .rg-graph-node:focus-visible rect {
+    stroke: var(--color-focus-ring);
+    stroke-opacity: 1;
+    stroke-width: 3;
+  }
+
+  .rg-graph-node--diff-creado rect,
+  .rg-graph-node--diff-restaurado rect {
+    stroke: var(--color-status-added-fg);
+    stroke-opacity: 1;
+    stroke-width: 2;
+  }
+
+  .rg-graph-node--diff-modificado rect {
+    stroke: var(--color-status-modified-fg);
+    stroke-opacity: 1;
+    stroke-width: 2;
+  }
+
+  .rg-graph-node--diff-movido rect {
+    stroke: var(--color-status-moved-fg);
+    stroke-opacity: 1;
+    stroke-width: 2;
+  }
+
+  .rg-graph-node--diff-eliminado rect {
+    stroke: var(--color-status-removed-fg);
+    stroke-opacity: 1;
+  }
+
+  .rg-graph-node--deleted rect {
+    fill: transparent;
+    stroke-dasharray: 4 3;
+  }
+
+  .rg-graph-node--deleted text {
+    fill: var(--color-text-muted);
+    text-decoration: line-through;
+  }
+
+  .rg-graph-toggle {
+    cursor: pointer;
+  }
+
+  .rg-graph-toggle__circle {
+    fill: var(--color-bg-surface);
+    stroke: var(--color-accent-default);
+    stroke-opacity: 0.5;
+  }
+
+  .rg-graph-toggle__sign {
+    fill: var(--color-accent-default);
+    font-size: 11px;
+    font-weight: var(--font-weight-bold);
+    pointer-events: none;
+  }
+
+  .rg-graph-edge {
+    fill: none;
+    stroke: var(--color-border-default);
+    stroke-width: 1.4;
+  }
+
+  .rg-graph-edge--deleted {
+    stroke-dasharray: 4 3;
+  }
+
+  .rg-zoom {
+    position: absolute;
+    right: var(--space-5);
+    bottom: var(--space-5);
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .rg-zoom__button {
+    display: grid;
+    place-items: center;
+    width: var(--size-control);
+    height: var(--size-control);
+    padding: 0;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    cursor: pointer;
+  }
+
+  .rg-zoom__button:hover {
+    background: var(--color-bg-subtle);
+  }
+}
