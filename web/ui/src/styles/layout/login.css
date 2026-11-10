@@ -1,0 +1,35 @@
+@layer layout {
+  .rg-login {
+    display: grid;
+    place-items: center;
+    min-height: 100%;
+    padding: var(--space-6);
+  }
+
+  .rg-login__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: min(360px, 92vw);
+    padding: var(--space-7);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-surface);
+  }
+
+  .rg-login__card .rg-brand {
+    font-size: var(--font-size-xl);
+  }
+
+  .rg-login__lead {
+    margin: 0 0 var(--space-4);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-md);
+  }
+
+  .rg-login__error {
+    margin: 0;
+    color: var(--color-danger-fg);
+    font-size: var(--font-size-md);
+  }
+}
