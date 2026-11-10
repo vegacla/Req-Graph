@@ -12,7 +12,7 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { aplicar, type Resultado } from "./aplicar.ts";
+import { aplicar, type Mensaje, type Resultado } from "./aplicar.ts";
 import type { Store } from "./db.ts";
 import type { Anotacion, Rol } from "./model.ts";
 import { archivarChangeset, nombreSeguro } from "./workspace.ts";
@@ -46,6 +46,20 @@ export interface Incorporada {
   fecha: string;
 }
 
+/**
+ * Veredicto del agente sobre un aviso de parecido. El detector solo propone candidatos (compara títulos y no entiende
+ * el significado); quien decide si dos requisitos son lo mismo es el agente, y lo deja escrito aquí.
+ *  · distintos: no es un duplicado. Se oculta de la vista salvo que el admin pida los avisos crudos.
+ *  · solape: parece repetido de verdad. Se muestra, con su nota y la pregunta que lo aclara.
+ */
+export interface Triage {
+  nodo: string; // el nodo que se crea
+  otro: string; // el nodo existente al que se parece
+  veredicto: "distintos" | "solape";
+  nota: string;
+  pregunta?: string; // Q1… (solo con solape)
+}
+
 export interface Propuesta {
   id: string; // P-0001
   estado: EstadoPropuesta;
@@ -53,6 +67,7 @@ export interface Propuesta {
   baseChangeset: number; // último changeset del grafo cuando se propuso
   changeset: Record<string, any>;
   preguntas: Pregunta[];
+  triage?: Triage[];
   reemplaza?: string;
   incorporadas?: Incorporada[]; // decisiones de la propuesta anterior ya reflejadas en esta
   resolucion?: { fecha: string; por: string | null; changeset?: number; razon?: string; reemplazadaPor?: string };
@@ -139,6 +154,67 @@ export function normalizarPreguntas(raw: unknown): { preguntas: Pregunta[]; erro
     return q;
   });
   return { preguntas, errores };
+}
+
+// ---------------------------------------------------------------- triage de avisos de parecido
+
+const clave = (x: { nodo?: string; otro?: string }) => `${x.nodo}|${x.otro}`;
+
+/** Valida el triage que trae el agente. */
+export function normalizarTriage(raw: unknown, preguntas: Pregunta[]): { triage: Triage[]; errores: string[] } {
+  const errores: string[] = [];
+  if (raw === undefined) return { triage: [], errores };
+  if (!Array.isArray(raw)) return { triage: [], errores: ['"triage" debe ser una lista'] };
+  const ids = new Set(preguntas.map((q) => q.id));
+  const vistos = new Set<string>();
+  const triage: Triage[] = [];
+  raw.forEach((r: any, i) => {
+    const n = `triage ${i + 1}`;
+    const t: Triage = {
+      nodo: String(r?.nodo ?? "").trim().toUpperCase(),
+      otro: String(r?.otro ?? "").trim().toUpperCase(),
+      veredicto: r?.veredicto,
+      nota: String(r?.nota ?? "").trim(),
+    };
+    if (!t.nodo || !t.otro) errores.push(`${n}: indica "nodo" (el que se crea) y "otro" (al que se parece)`);
+    if (t.veredicto !== "distintos" && t.veredicto !== "solape") errores.push(`${n} (${t.nodo}/${t.otro}): "veredicto" debe ser "distintos" o "solape"`);
+    if (!t.nota) errores.push(`${n} (${t.nodo}/${t.otro}): "nota" es obligatoria: explica en una frase por qué`);
+    if (r?.pregunta !== undefined) {
+      const q = String(r.pregunta).trim().toUpperCase();
+      if (t.veredicto !== "solape") errores.push(`${n} (${t.nodo}/${t.otro}): "pregunta" solo va con veredicto "solape"`);
+      else if (!ids.has(q)) errores.push(`${n} (${t.nodo}/${t.otro}): la pregunta ${q} no existe en "preguntas"`);
+      else t.pregunta = q;
+    }
+    if (vistos.has(clave(t))) errores.push(`${n}: ${t.nodo}/${t.otro} está repetido`);
+    vistos.add(clave(t));
+    triage.push(t);
+  });
+  return { triage, errores };
+}
+
+export interface Aviso extends Mensaje {
+  veredicto: Triage["veredicto"] | null; // null: sin triage (no es de parecido, o es nuevo)
+  nota: string | null;
+  pregunta: string | null;
+}
+
+/** Los avisos del detector con el veredicto del agente. */
+export function avisos(res: Resultado, triage: Triage[] = []): Aviso[] {
+  const por = new Map(triage.map((t) => [clave(t), t]));
+  return res.advertencias.map((a) => {
+    const t = a.nodo && a.otro ? por.get(clave(a)) : undefined;
+    return { ...a, veredicto: t?.veredicto ?? null, nota: t?.nota ?? null, pregunta: t?.pregunta ?? null };
+  });
+}
+
+/** Lo que se muestra por defecto: se ocultan los avisos que el agente descartó como "distintos". */
+export function vistaResultado(res: Resultado, triage: Triage[] = [], crudo = false): { res: Resultado; ocultos: number } {
+  if (crudo) return { res, ocultos: 0 };
+  const a = avisos(res, triage);
+  const visibles = a.filter((x) => x.veredicto !== "distintos");
+  const notas = a.filter((x) => x.veredicto === "solape").map((x) => ({ op: x.op, mensaje: `${x.mensaje}  → SOLAPE: ${x.nota}${x.pregunta ? ` (pregunta ${x.pregunta})` : ""}` }));
+  const resto = visibles.filter((x) => x.veredicto !== "solape").map(({ op, mensaje }) => ({ op, mensaje }));
+  return { res: { ...res, advertencias: [...notas, ...resto] }, ocultos: a.length - visibles.length };
 }
 
 export type EstadoPregunta = "abierta" | "respondida-cliente" | "decidida";
@@ -250,10 +326,12 @@ export function crearPropuesta(
   opts: { reemplaza?: string } = {},
 ): { ok: true; propuesta: Propuesta; resultado: Resultado } | { ok: false; resultado: Resultado } {
   const esObjeto = entrada && typeof entrada === "object" && !Array.isArray(entrada);
-  const { preguntas: rawPreguntas, reemplaza: reemplazaJson, ...input } = esObjeto ? entrada : ({} as any);
+  const { preguntas: rawPreguntas, triage: rawTriage, reemplaza: reemplazaJson, ...input } = esObjeto ? entrada : ({} as any);
   const resultado = aplicar(store, esObjeto ? input : entrada, { dryRun: true, autor });
   const { preguntas, errores } = normalizarPreguntas(rawPreguntas);
   for (const e of errores) resultado.errores.push({ op: null, mensaje: e });
+  const { triage: triageNuevo, errores: erroresTriage } = normalizarTriage(rawTriage, preguntas);
+  for (const e of erroresTriage) resultado.errores.push({ op: null, mensaje: e });
 
   // Continuación de una propuesta anterior: las decisiones se incorporan y las preguntas abiertas no se pierden.
   let anterior: Propuesta | null = null;
@@ -276,6 +354,27 @@ export function crearPropuesta(
       incorporadas = [...(anterior.incorporadas ?? []), ...incorporadas];
     }
   }
+
+  // Triage: cada aviso de parecido necesita el veredicto del agente. Lo ya clasificado en la propuesta anterior se conserva.
+  const candidatos = new Set(resultado.advertencias.filter((a) => a.nodo && a.otro).map(clave));
+  for (const t of triageNuevo) {
+    if (!candidatos.has(clave(t))) resultado.errores.push({ op: null, mensaje: `triage ${t.nodo}/${t.otro}: el detector no avisó de ese parecido (revisa los IDs)` });
+  }
+  const dadas = new Set(triageNuevo.map(clave));
+  const preguntasFinales = new Set(preguntas.map((q) => q.id));
+  const heredado = (anterior?.triage ?? []).filter((t) => !dadas.has(clave(t)) && candidatos.has(clave(t)) && (!t.pregunta || preguntasFinales.has(t.pregunta)));
+  const triageFinal = [...triageNuevo, ...heredado];
+  const clasificados = new Set(triageFinal.map(clave));
+  const sinTriage = resultado.advertencias.filter((a) => a.nodo && a.otro && !clasificados.has(clave(a)));
+  if (sinTriage.length) {
+    resultado.errores.push({
+      op: null,
+      mensaje:
+        `${sinTriage.length} aviso(s) de parecido sin clasificar. Para cada uno decide si los requisitos son "distintos" o hay un "solape" (con pregunta si hace falta) y agrégalo a "triage": ` +
+        `{"nodo":"ID","otro":"ID","veredicto":"distintos|solape","nota":"por qué","pregunta":"Q1"}. Pendientes: ` +
+        sinTriage.map((a) => `${a.nodo}/${a.otro}`).join(", "),
+    });
+  }
   resultado.ok = resultado.errores.length === 0;
   if (!resultado.ok) return { ok: false, resultado };
 
@@ -286,6 +385,7 @@ export function crearPropuesta(
     baseChangeset: store.ultimoChangeset(),
     changeset: autor && !input.autor ? { ...input, autor } : input,
     preguntas,
+    ...(triageFinal.length ? { triage: triageFinal } : {}),
     archivo: "",
   };
   if (anterior) {

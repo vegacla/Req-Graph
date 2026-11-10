@@ -279,3 +279,65 @@ describe("visor: anotar propuestas", () => {
     expect(st.anotaciones()).toHaveLength(0);
   });
 });
+
+describe("triage de avisos de parecido", () => {
+  // dos tareas que el detector marca como parecidas a otra que ya existe en el mismo lote
+  const lote = (extra: Record<string, unknown> = {}) => ({
+    motivo: "Anexo",
+    ops: [
+      { op: "crear", tipo: "modulo", id: "M-A", titulo: "Informes", padre: null },
+      { op: "crear", tipo: "tarea", id: "R-1", titulo: "Informe de equipos bajo convenio de mantenimiento", padre: "M-A" },
+      { op: "crear", tipo: "tarea", id: "R-2", titulo: "Reporte de equipos bajo convenio de mantenimiento", padre: "M-A" },
+    ],
+    ...extra,
+  });
+
+  test("exige un veredicto para cada aviso de parecido y lo dice con los IDs pendientes", () => {
+    const r = P.crearPropuesta(s, dir, lote());
+    expect(r.ok).toBe(false);
+    expect(r.resultado.errores.map((e) => e.mensaje).join("\n")).toMatch(/sin clasificar[\s\S]*R-2\/R-1/);
+    expect(P.pendientes(dir)).toHaveLength(0);
+  });
+
+  test("valida el triage: veredicto, nota, pregunta existente e IDs que el detector sí avisó", () => {
+    const t = (o: object) => P.crearPropuesta(s, dir, lote({ triage: [{ nodo: "R-2", otro: "R-1", ...o }] }));
+    const msg = (r: ReturnType<typeof t>) => r.resultado.errores.map((e) => e.mensaje).join("\n");
+    expect(msg(t({ veredicto: "quizas", nota: "x" }))).toContain('"distintos" o "solape"');
+    expect(msg(t({ veredicto: "distintos" }))).toContain('"nota" es obligatoria');
+    expect(msg(t({ veredicto: "solape", nota: "x", pregunta: "Q9" }))).toContain("no existe");
+    expect(msg(t({ veredicto: "distintos", nota: "x", pregunta: "Q1" }))).toContain('solo va con veredicto "solape"');
+    const ajeno = P.crearPropuesta(s, dir, lote({ triage: [{ nodo: "R-2", otro: "R-1", veredicto: "distintos", nota: "x" }, { nodo: "R-9", otro: "R-1", veredicto: "distintos", nota: "x" }] }));
+    expect(ajeno.resultado.errores.map((e) => e.mensaje).join("\n")).toContain("el detector no avisó");
+  });
+
+  test("con triage se guarda; 'distintos' se oculta por defecto y --crudo lo muestra; 'solape' siempre se ve con su pregunta", () => {
+    const r = P.crearPropuesta(s, dir, lote({ triage: [{ nodo: "R-2", otro: "R-1", veredicto: "distintos", nota: "uno es el detalle y otro el reporte" }] }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    const p = P.buscarPropuesta(dir, r.propuesta.id)!;
+    const rev = P.revisar(s, p);
+    expect(rev.advertencias.length).toBeGreaterThan(0);
+    expect(P.vistaResultado(rev, p.triage).res.advertencias).toHaveLength(0);
+    expect(P.vistaResultado(rev, p.triage).ocultos).toBe(1);
+    expect(P.vistaResultado(rev, p.triage, true).res.advertencias).toHaveLength(rev.advertencias.length);
+    expect(P.avisos(rev, p.triage)[0]).toMatchObject({ veredicto: "distintos", nota: "uno es el detalle y otro el reporte" });
+
+    const q = [{ texto: "¿Son lo mismo?", opciones: [{ texto: "Sí" }, { texto: "No" }] }];
+    const r2 = P.crearPropuesta(s, dir, lote({ preguntas: q, triage: [{ nodo: "R-2", otro: "R-1", veredicto: "solape", nota: "mismo texto", pregunta: "Q1" }] }));
+    expect(r2.ok).toBe(true);
+    if (!r2.ok) return;
+    const v = P.vistaResultado(P.revisar(s, r2.propuesta), r2.propuesta.triage);
+    expect(v.ocultos).toBe(0);
+    expect(v.res.advertencias[0]!.mensaje).toContain("SOLAPE: mismo texto (pregunta Q1)");
+  });
+
+  test("al reemplazar se conserva el triage ya hecho, sin volver a pedirlo", () => {
+    const a = P.crearPropuesta(s, dir, lote({ triage: [{ nodo: "R-2", otro: "R-1", veredicto: "distintos", nota: "vista y reporte" }] }));
+    expect(a.ok).toBe(true);
+    if (!a.ok) return;
+    const b = P.crearPropuesta(s, dir, lote({ motivo: "Anexo, segunda pasada" }), undefined, { reemplaza: a.propuesta.id });
+    expect(b.ok).toBe(true);
+    if (!b.ok) return;
+    expect(b.propuesta.triage).toEqual(a.propuesta.triage);
+  });
+});

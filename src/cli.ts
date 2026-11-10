@@ -14,7 +14,7 @@ import * as W from "./workspace.ts";
 import { AYUDA, AYUDA_APPLY } from "./ayuda.ts";
 
 const NOMBRE_DB = W.NOMBRE_DB;
-const BOOLEANOS = new Set(["json", "dry-run", "deleted", "help", "cascada", "stdout", "todas", "forzar"]);
+const BOOLEANOS = new Set(["json", "dry-run", "deleted", "help", "cascada", "stdout", "todas", "forzar", "crudo"]);
 
 interface Args {
   pos: string[];
@@ -397,6 +397,11 @@ async function main() {
         if (!p) fallar(`no existe la propuesta ${ref}. Mira las pendientes con \`req propuesta\``);
         return p;
       };
+      // Los avisos de parecido se muestran ya clasificados por el agente; los que descartó como "distintos" se ocultan salvo con --crudo.
+      const textoResultado = (res: Parameters<typeof F.resultadoTexto>[0], p: PR.Propuesta) => {
+        const v = PR.vistaResultado(res, p.triage, !!flags.crudo);
+        return F.resultadoTexto(v.res) + (v.ocultos ? `\n(${v.ocultos} aviso(s) de parecido descartados por el agente como requisitos distintos; --crudo los muestra)` : "");
+      };
       const resumen = (p: PR.Propuesta) => {
         const cs = p.changeset;
         const an = s.anotaciones(p.id);
@@ -447,7 +452,7 @@ async function main() {
         }
         const r = PR.crearPropuesta(s, dir, input, autor ?? undefined, { reemplaza: typeof flags.reemplaza === "string" ? flags.reemplaza : undefined });
         if (!r.ok) {
-          salida(json, r.resultado, () => `No se guardó la propuesta: tiene errores.\n` + F.resultadoTexto(r.resultado));
+          salida(json, r.resultado, () => `No se guardó la propuesta: tiene errores.\n` + F.resultadoTexto(PR.vistaResultado(r.resultado, [], true).res));
           process.exit(2);
         }
         const rel = W.relativo(dir, r.propuesta.archivo);
@@ -455,7 +460,7 @@ async function main() {
         const f = PR.fase(r.propuesta, s.anotaciones(id));
         return salida(json, { id, fase: f, archivo: rel, reemplaza: r.propuesta.reemplaza ?? null, resultado: r.resultado }, () =>
           `Propuesta ${id} guardada en ${rel} [${f}]${r.propuesta.reemplaza ? ` (reemplaza a ${r.propuesta.reemplaza})` : ""}\n` +
-          F.resultadoTexto(r.resultado) +
+          textoResultado(r.resultado, r.propuesta) +
           preguntasTexto(r.propuesta) +
           `\n${f === "lista" ? `Revisa con \`req propuesta ver ${id}\`; aplica con \`req propuesta aplicar ${id}\` o descarta con \`req propuesta rechazar ${id} --razon "…"\`.` : `Quedan preguntas por resolver: \`req propuesta ver ${id}\`.`}`,
         );
@@ -473,8 +478,8 @@ async function main() {
       if (sub === "ver") {
         const p = buscarP(pos[2]);
         const rev = p.estado === "pendiente" ? PR.revisar(s, p) : null;
-        return salida(json, { ...p, fase: p.estado === "pendiente" ? PR.fase(p, s.anotaciones(p.id)) : null, preguntasEstado: PR.vistaPreguntas(p, s.anotaciones(p.id)), revision: rev }, () =>
-          resumen(p) + preguntasTexto(p) + generales(p) + (rev ? "\n" + F.resultadoTexto(rev) : p.resolucion?.razon ? `\n    razón: ${p.resolucion.razon}` : ""),
+        return salida(json, { ...p, fase: p.estado === "pendiente" ? PR.fase(p, s.anotaciones(p.id)) : null, preguntasEstado: PR.vistaPreguntas(p, s.anotaciones(p.id)), revision: rev, avisos: rev ? PR.avisos(rev, p.triage) : null }, () =>
+          resumen(p) + preguntasTexto(p) + generales(p) + (rev ? "\n" + textoResultado(rev, p) : p.resolucion?.razon ? `\n    razón: ${p.resolucion.razon}` : ""),
         );
       }
       if (sub === "responder") {

@@ -8,6 +8,9 @@ import { similitud } from "./texto.ts";
 export interface Mensaje {
   op: number | null; // índice de la op (0-based) o null si es del changeset
   mensaje: string;
+  /** Solo en los avisos de parecido: el nodo que se crea y el nodo existente al que se parece. */
+  nodo?: string;
+  otro?: string;
 }
 
 export interface Cambio {
@@ -61,7 +64,7 @@ export function aplicar(store: Store, input: unknown, opts: OpcionesAplicar = {}
     refs: {},
   };
   const err = (op: number | null, m: string) => res.errores.push({ op, mensaje: m });
-  const adv = (op: number | null, m: string) => res.advertencias.push({ op, mensaje: m });
+  const adv = (op: number | null, m: string, par?: { nodo: string; otro: string }) => res.advertencias.push({ op, mensaje: m, ...par });
 
   // ---- forma general ----
   const cs = input as Partial<ChangesetInput>;
@@ -187,6 +190,7 @@ export function aplicar(store: Store, input: unknown, opts: OpcionesAplicar = {}
             `"${o.titulo}" se parece a ${n.id} "${n.titulo}"` +
               `${n.eliminado ? ` (ELIMINADO el ${n.modificado.slice(0, 10)}; revisa \`req history ${n.id}\` antes de recrearlo)` : ` (en ${rutaTexto(g, n)})`}` +
               ` · similitud ${Math.round(s * 100)}%`,
+            { nodo: id, otro: n.id },
           );
         }
         const datos: Record<string, unknown> = { tipo: o.tipo, titulo: o.titulo.trim(), padre };

@@ -53,7 +53,8 @@ export function crearManejador(store: Store, ref: string | null = null) {
           comentarios: anots.filter((a) => a.tipo === "comentario" && !a.pregunta),
           aplicable: rev.ok,
           errores: rev.errores,
-          advertencias: rev.advertencias,
+          // todos los avisos del detector, cada uno con el veredicto del agente; el visor oculta los "distintos" salvo que se pida
+          avisos: PR.avisos(rev, pr.triage),
           cambios: rev.cambios,
         };
       });
@@ -74,7 +75,7 @@ export function crearManejador(store: Store, ref: string | null = null) {
         comentarios: [],
         aplicable: true,
         errores: [],
-        advertencias: [],
+        avisos: [],
         cambios: [],
       }))
       .filter((x) => x.preguntas.length);

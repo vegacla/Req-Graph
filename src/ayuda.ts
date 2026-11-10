@@ -45,6 +45,8 @@ Imports y exports (dentro de la carpeta del proyecto)
   req exportar csv [--at M] [--deleted]  Nodos en CSV (exports/csv/). Con --stdout imprime en vez de guardar.
   (req apply guarda cada changeset aplicado en imports/changesets/cs-NNNN.json)
 
+Propuestas: los avisos de parecido necesitan "triage" (distintos|solape) del agente; --crudo muestra los descartados.
+
 Usuarios del visor (admin ve todo; cliente solo los proyectos asignados y las preguntas que se le dirijan)
   req usuario [listar]                   Sin usuarios el visor es local y abierto; con usuarios exige inicio de sesión.
   req usuario crear NOMBRE --rol admin|cliente [--proyectos a/b,c/d] [--clave X]

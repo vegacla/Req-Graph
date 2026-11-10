@@ -67,6 +67,10 @@ req propuesta rechazar P-0001 --razon "El cliente se arrepintió"
 
 Las propuestas están en `imports/propuestas/`, y las aplicadas o rechazadas se conservan en `imports/propuestas/procesadas/`, con quién las resolvió y por qué. Si el grafo cambió desde que se propuso, se avisa, y al aplicar siempre se revalida. El visor las muestra en el botón **Propuestas**, con los cambios, las preguntas (se responden, deciden, comentan y redirigen desde ahí) y el comando para aprobarlas; aprobar o rechazar sigue siendo cosa de la CLI. Quién puede hacerlo lo define la sesión (ver "Usuarios y acceso").
 
+### Avisos de parecido y triage
+
+Al proponer, el detector compara los títulos nuevos con los existentes y marca los que se parecen. Solo compara texto, no entiende el significado ("preventivo" y "correctivo" casi no pesan), así que **propone candidatos y los decide el agente**: cada aviso necesita un veredicto en `triage` (`distintos` o `solape`, con una nota y, si hace falta, una pregunta). Sin eso la propuesta no se guarda. Por defecto se muestran solo los solapes; los que el agente descartó como distintos se ven con `--crudo` en la CLI o con el interruptor "Mostrar los avisos de parecido que el agente descartó" del panel de Propuestas.
+
 ### Preguntas, decisiones y estados
 
 Cuando algo es ambiguo, el agente no lo adivina: deja **preguntas** dentro de la propuesta, con alternativas o texto libre. Las personas las resuelven y el agente continúa en otra pasada.

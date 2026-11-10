@@ -1,0 +1,1848 @@
+{
+  "id": "P-0003",
+  "estado": "pendiente",
+  "creada": "2026-11-10T01:32:16.497Z",
+  "baseChangeset": 0,
+  "changeset": {
+    "motivo": "Extracción del Anexo Técnico N° 1 (Calidad técnica, licitación ID N° 2048-86-LP26, software de gestión de mantenimiento, Hospital Ancud). Segunda pasada: la clasificación de los ítems 13.32 a 13.38 se resolvió releyendo el PDF (13.32-13.37 Indispensables, 13.38 Deseable; cuadra con 14 deseables × 10 puntos = 140 puntos del total) y los avisos de parecido se clasificaron uno a uno: los que son requisitos distintos se descartan y los solapes reales quedan como preguntas.",
+    "origen": "imports/documentos/2026-11-07-anexo-tecnico.pdf",
+    "ops": [
+      {
+        "op": "crear",
+        "id": "M-INTEROP",
+        "tipo": "modulo",
+        "titulo": "Interoperabilidad",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-CATASTRO",
+        "tipo": "modulo",
+        "titulo": "Catastro de equipamiento",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-BAJA",
+        "tipo": "modulo",
+        "titulo": "Baja de equipamiento",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-MANT",
+        "tipo": "modulo",
+        "titulo": "Gestión de mantenimiento",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-MANT-SOL",
+        "tipo": "modulo",
+        "titulo": "Perfil servicio solicitante",
+        "padre": "M-MANT"
+      },
+      {
+        "op": "crear",
+        "id": "M-MANT-GEST",
+        "tipo": "modulo",
+        "titulo": "Perfil usuario de gestión y administrador",
+        "padre": "M-MANT"
+      },
+      {
+        "op": "crear",
+        "id": "M-MANT-TEC",
+        "tipo": "modulo",
+        "titulo": "Perfil usuario técnico",
+        "padre": "M-MANT"
+      },
+      {
+        "op": "crear",
+        "id": "M-PREV",
+        "tipo": "modulo",
+        "titulo": "Planificación del mantenimiento preventivo",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-STOCK",
+        "tipo": "modulo",
+        "titulo": "Stock de repuestos",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-COMPRAS",
+        "tipo": "modulo",
+        "titulo": "Gestión de solicitudes de compra",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-SALIDA",
+        "tipo": "modulo",
+        "titulo": "Salida de equipo",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-ALARMAS",
+        "tipo": "modulo",
+        "titulo": "Registro de alarmas",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-INFORMES",
+        "tipo": "modulo",
+        "titulo": "Informes",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-CONTRATOS",
+        "tipo": "modulo",
+        "titulo": "Contratos y convenios",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-INDICADORES",
+        "tipo": "modulo",
+        "titulo": "Indicadores",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-OTROS",
+        "tipo": "modulo",
+        "titulo": "Otros requisitos",
+        "padre": null
+      },
+      {
+        "op": "crear",
+        "id": "M-OTROS-ENTREGA",
+        "tipo": "modulo",
+        "titulo": "Entregables, soporte y servicio del proveedor",
+        "padre": "M-OTROS"
+      },
+      {
+        "op": "crear",
+        "id": "M-OTROS-OPER",
+        "tipo": "modulo",
+        "titulo": "Operación: préstamos, plazos, avisos y gastos",
+        "padre": "M-OTROS"
+      },
+      {
+        "op": "crear",
+        "id": "M-OTROS-REP",
+        "tipo": "modulo",
+        "titulo": "Reportes e indicadores configurables",
+        "padre": "M-OTROS"
+      },
+      {
+        "op": "crear",
+        "id": "M-OTROS-INFO",
+        "tipo": "modulo",
+        "titulo": "Información e inteligencia",
+        "padre": "M-OTROS"
+      },
+      {
+        "op": "crear",
+        "id": "R-1-1",
+        "tipo": "tarea",
+        "titulo": "Integración con sistemas existentes (ERP) por API",
+        "padre": "M-INTEROP",
+        "descripcion": "Anexo Técnico N° 1, ítem 1.1. Clasificación: Indispensable.\n«El software debe permitir la integración con sistemas existentes en el hospital de Ancud. A lo menos con sistemas tipo ERP de proveedor experto y el mecanismo para la integración por API.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-1-2",
+        "tipo": "tarea",
+        "titulo": "Integración con sistemas SCADA/BMS",
+        "padre": "M-INTEROP",
+        "descripcion": "Anexo Técnico N° 1, ítem 1.2. Clasificación: Indispensable.\n«El Software debe contar con la capacidad técnica de permitir la integración con sistemas SCADA/BMS.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-1-3",
+        "tipo": "tarea",
+        "titulo": "Integración con sensores IoT",
+        "padre": "M-INTEROP",
+        "descripcion": "Anexo Técnico N° 1, ítem 1.3. Clasificación: Deseable (10 puntos).\n«El Software debe permitir la integración con sensores IOT.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-1-4",
+        "tipo": "tarea",
+        "titulo": "Carga de planos BIM",
+        "padre": "M-INTEROP",
+        "descripcion": "Anexo Técnico N° 1, ítem 1.4. Clasificación: Indispensable.\n«El software debe permitir la carga de planos BIM o similares (Los planos se encuentran en formato Revit 2015).»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Soporta planos en formato Revit 2015"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-2-1",
+        "tipo": "tarea",
+        "titulo": "Registrar altas, traslados y bajas de equipos",
+        "padre": "M-CATASTRO",
+        "descripcion": "Anexo Técnico N° 1, ítem 2.1. Clasificación: Indispensable.\n«El software debe permitir registrar eventos de alta, traslado y baja del equipo, a través de perfil usuario de gestión.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-2-2",
+        "tipo": "tarea",
+        "titulo": "Mantener historial de altas, traslados y bajas",
+        "padre": "M-CATASTRO",
+        "descripcion": "Anexo Técnico N° 1, ítem 2.2. Clasificación: Indispensable.\n«El software debe permitir mantener el historial de altas, traslado y bajas de equipos.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-2-3",
+        "tipo": "tarea",
+        "titulo": "Registrar la identificación del equipo",
+        "padre": "M-CATASTRO",
+        "descripcion": "Anexo Técnico N° 1, ítem 2.3. Clasificación: Indispensable.\n«El software debe permitir registrar la identificación del equipo (marca, modelo, serie, número de inventario, NIC), a través de perfil usuario de gestión.»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Campos: marca, modelo, serie, número de inventario, NIC"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-2-4",
+        "tipo": "tarea",
+        "titulo": "Clasificar equipos según criticidad",
+        "padre": "M-CATASTRO",
+        "descripcion": "Anexo Técnico N° 1, ítem 2.4. Clasificación: Deseable (10 puntos).\n«El software debe clasificar los equipos según su criticidad, a través de perfil usuario de gestión.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-2-5",
+        "tipo": "tarea",
+        "titulo": "Identificar ubicación y responsable del equipo",
+        "padre": "M-CATASTRO",
+        "descripcion": "Anexo Técnico N° 1, ítem 2.5. Clasificación: Indispensable.\n«El software debe permitir identificar la ubicación y responsable del equipo.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-2-6",
+        "tipo": "tarea",
+        "titulo": "Búsqueda de equipos por distintos criterios",
+        "padre": "M-CATASTRO",
+        "descripcion": "Anexo Técnico N° 1, ítem 2.6. Clasificación: Indispensable.\n«El software debe permitir la búsqueda de equipos a través de distintos criterios.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-2-7",
+        "tipo": "tarea",
+        "titulo": "Cálculo automático de la vida útil",
+        "padre": "M-CATASTRO",
+        "descripcion": "Anexo Técnico N° 1, ítem 2.7. Clasificación: Deseable (10 puntos).\n«El software debe permitir el cálculo automático de la vida útil.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-2-8",
+        "tipo": "tarea",
+        "titulo": "Ingreso masivo de equipos iguales",
+        "padre": "M-CATASTRO",
+        "descripcion": "Anexo Técnico N° 1, ítem 2.8. Clasificación: Deseable (10 puntos).\n«El software debe permitir el ingreso masivo de equipos de iguales características (mismo equipo, marca, y modelo).»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-3-1",
+        "tipo": "tarea",
+        "titulo": "Solo el perfil de gestión genera la baja",
+        "padre": "M-BAJA",
+        "descripcion": "Anexo Técnico N° 1, ítem 3.1. Clasificación: Indispensable.\n«El perfil usuario de gestión debe ser el único que genere la baja del equipo.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-3-2",
+        "tipo": "tarea",
+        "titulo": "Generar el documento de baja del equipo",
+        "padre": "M-BAJA",
+        "descripcion": "Anexo Técnico N° 1, ítem 3.2. Clasificación: Indispensable.\n«El software debe generar el documento para la baja del equipo.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-3-3",
+        "tipo": "tarea",
+        "titulo": "Bloquear solicitudes de trabajo de equipos dados de baja",
+        "padre": "M-BAJA",
+        "descripcion": "Anexo Técnico N° 1, ítem 3.3. Clasificación: Indispensable.\n«El software no debe permitir que el perfil usuario clínico realice solicitudes de trabajo para un equipo dado de baja.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-3-4",
+        "tipo": "tarea",
+        "titulo": "Imprimir el documento de baja",
+        "padre": "M-BAJA",
+        "descripcion": "Anexo Técnico N° 1, ítem 3.4. Clasificación: Indispensable.\n«El software debe permitir la impresión del documento generado.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-1-1",
+        "tipo": "tarea",
+        "titulo": "Enviar solicitud de trabajo al perfil de gestión",
+        "padre": "M-MANT-SOL",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.1.1. Clasificación: Indispensable.\n«Se debe poder enviar solicitud de trabajo desde los servicios clínicos y de apoyo del Establecimiento Hospitalario al perfil de usuario de gestión.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-1-2",
+        "tipo": "tarea",
+        "titulo": "Identificar al responsable en la solicitud",
+        "padre": "M-MANT-SOL",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.1.2. Clasificación: Indispensable.\n«En la solicitud de trabajo se debe poder identificar al responsable del requerimiento.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-1-3",
+        "tipo": "tarea",
+        "titulo": "Numeración correlativa con fecha y hora",
+        "padre": "M-MANT-SOL",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.1.3. Clasificación: Indispensable.\n«El software debe generar requerimientos con numeración correlativa, asociados a la fecha de la solicitud y la hora.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-1-4",
+        "tipo": "tarea",
+        "titulo": "Cada servicio ve solo los equipos de su unidad",
+        "padre": "M-MANT-SOL",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.1.4. Clasificación: Indispensable.\n«El perfil de cada servicio solicitante debe permitir visualizar sólo los equipos médicos de su propia Unidad.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-1-5",
+        "tipo": "tarea",
+        "titulo": "Buscar equipo por nombre, serie, inventario y NIC",
+        "padre": "M-MANT-SOL",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.1.5. Clasificación: Indispensable.\n«El software debe permitir al usuario de servicio solicitante la búsqueda del equipo, mediante nombre, serie, número de inventario y NIC.»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Búsqueda por: nombre, serie, número de inventario, NIC"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-1-6",
+        "tipo": "tarea",
+        "titulo": "Clasificar el requerimiento por tipo de trabajo",
+        "padre": "M-MANT-SOL",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.1.6. Clasificación: Deseable (10 puntos).\n«El perfil de cada servicio solicitante debe permitir a lo menos clasificar su requerimiento según tipo de trabajo en: mantención preventiva, mantención correctiva, otros.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ],
+        "criterios": [
+          "Tipos: mantención preventiva, mantención correctiva, otros"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-1-7",
+        "tipo": "tarea",
+        "titulo": "Seleccionar equipos, indicar motivo y observaciones",
+        "padre": "M-MANT-SOL",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.1.7. Clasificación: Indispensable.\n«El requerimiento realizado por el servicio solicitante debe contar con la opción de seleccionar equipos según base de datos, escribir motivo de envío del equipo y un campo para observaciones.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-1-8",
+        "tipo": "tarea",
+        "titulo": "Imprimir el requerimiento",
+        "padre": "M-MANT-SOL",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.1.8. Clasificación: Deseable (10 puntos).\n«El requerimiento realizado por el servicio solicitante debe contar con la opción de impresión.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-1-9",
+        "tipo": "tarea",
+        "titulo": "Ver el estado del requerimiento durante el proceso",
+        "padre": "M-MANT-SOL",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.1.9. Clasificación: Indispensable.\n«El servicio clínico debe poder visualizar el estado de su requerimiento a lo largo del proceso de mantenimiento.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-2-1",
+        "tipo": "tarea",
+        "titulo": "Cambiar el estado del requerimiento",
+        "padre": "M-MANT-GEST",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.2.1. Clasificación: Indispensable.\n«El perfil usuario de gestión debe permitir cambiar el estado del requerimiento del servicio clínico, por ejemplo: Equipo recibido en UEM, Equipo en Servicio Técnico Externo, Equipo reparado, Trabajo realizado.»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Ejemplos de estado: Equipo recibido en UEM, Equipo en Servicio Técnico Externo, Equipo reparado, Trabajo realizado"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-2-2",
+        "tipo": "tarea",
+        "titulo": "Asignar el requerimiento a un usuario técnico",
+        "padre": "M-MANT-GEST",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.2.2. Clasificación: Indispensable.\n«El perfil usuario de gestión debe permitir la asignación del requerimiento a un perfil de usuario técnico.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-2-3",
+        "tipo": "tarea",
+        "titulo": "Crear requerimientos sin solicitud del servicio clínico",
+        "padre": "M-MANT-GEST",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.2.3. Clasificación: Indispensable.\n«El perfil usuario de gestión debe permitir crear nuevos requerimientos sin que el perfil de usuario de servicio clínico lo solicite.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-2-4",
+        "tipo": "tarea",
+        "titulo": "Generar requerimientos automáticos desde la programación preventiva",
+        "padre": "M-MANT-GEST",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.2.4. Clasificación: Indispensable.\n«El software debe generar automáticamente un requerimiento mediante una programación de mantenimiento preventivo establecida previamente.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-3-1",
+        "tipo": "tarea",
+        "titulo": "Cambiar el estado del requerimiento (técnico)",
+        "padre": "M-MANT-TEC",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.3.1. Clasificación: Indispensable.\n«El perfil de usuario técnico debe a lo menos permitir cambiar el estado del requerimiento del perfil usuario de gestión, por ejemplo: Equipo en evaluación, solicitud de repuesto, equipo reparado.»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Ejemplos de estado: Equipo en evaluación, solicitud de repuesto, equipo reparado"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-3-2",
+        "tipo": "tarea",
+        "titulo": "Ingresar detalle del trabajo, costos y horas hombre",
+        "padre": "M-MANT-TEC",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.3.2. Clasificación: Indispensable.\n«El perfil usuario técnico debe permitir que se ingrese el detalle del trabajo realizado, los costos asociados a la reparación, las horas hombre utilizadas, entre otros.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-3-3",
+        "tipo": "tarea",
+        "titulo": "Solicitar repuestos con reporte correlativo",
+        "padre": "M-MANT-TEC",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.3.3. Clasificación: Indispensable.\n«El perfil usuario técnico debe permitir solicitar repuestos mediante la generación de un reporte con numeración correlativa y asociado al requerimiento.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-3-4",
+        "tipo": "tarea",
+        "titulo": "Imprimir la solicitud de repuesto",
+        "padre": "M-MANT-TEC",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.3.4. Clasificación: Deseable (10 puntos).\n«El software debe permitir la impresión del documento de solicitud de repuesto.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-3-5",
+        "tipo": "tarea",
+        "titulo": "Imprimir el trabajo realizado",
+        "padre": "M-MANT-TEC",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.3.5. Clasificación: Indispensable.\n«El software debe permitir que el trabajo realizado por el usuario técnico sea impreso.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-3-6",
+        "tipo": "tarea",
+        "titulo": "Gestión desde teléfonos o tablet, online u offline",
+        "padre": "M-MANT-TEC",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.3.6. Clasificación: Indispensable.\n«El software debe permitir la gestión de requerimientos a través de teléfonos o Tablet, ya sea on-line u off-line.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-4-3-7",
+        "tipo": "tarea",
+        "titulo": "Adjuntar fotografías, Excel y PDF",
+        "padre": "M-MANT-TEC",
+        "descripcion": "Anexo Técnico N° 1, ítem 4.3.7. Clasificación: Indispensable.\n«El software debe permitir incorporar a lo menos archivos como: fotografías, archivos Excel, PDF.»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Formatos: fotografías, Excel, PDF"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-5-1",
+        "tipo": "tarea",
+        "titulo": "Calendarizar el mantenimiento preventivo",
+        "padre": "M-PREV",
+        "descripcion": "Anexo Técnico N° 1, ítem 5.1. Clasificación: Indispensable.\n«El software debe permitir calendarizar el mantenimiento preventivo de los equipos.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-5-2",
+        "tipo": "tarea",
+        "titulo": "Configurar el calendario laboral del personal técnico",
+        "padre": "M-PREV",
+        "descripcion": "Anexo Técnico N° 1, ítem 5.2. Clasificación: Deseable (10 puntos).\n«El software debe incluir la configuración de calendario laboral, para todo tipo de personal técnico.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-6-1",
+        "tipo": "tarea",
+        "titulo": "Base de datos de accesorios, repuestos e insumos",
+        "padre": "M-STOCK",
+        "descripcion": "Anexo Técnico N° 1, ítem 6.1. Clasificación: Indispensable.\n«El software debe contar con una base de datos de accesorios, repuestos e insumos, en la cual se puedan editar, agregar y eliminar datos.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-6-2",
+        "tipo": "tarea",
+        "titulo": "Campos mínimos de la base de repuestos",
+        "padre": "M-STOCK",
+        "descripcion": "Anexo Técnico N° 1, ítem 6.2. Clasificación: Indispensable.\n«La base de datos de accesorios, repuestos e insumos debe contar al menos con los siguientes campos de información: código, descripción del producto, cantidad en stock, costo del producto.»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Campos: código, descripción del producto, cantidad en stock, costo del producto"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-6-3",
+        "tipo": "tarea",
+        "titulo": "Buscar productos por nombre o código",
+        "padre": "M-STOCK",
+        "descripcion": "Anexo Técnico N° 1, ítem 6.3. Clasificación: Indispensable.\n«El software debe permitir la búsqueda de productos, a través del nombre o código.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-6-4",
+        "tipo": "tarea",
+        "titulo": "Descontar stock al asignar un repuesto al requerimiento",
+        "padre": "M-STOCK",
+        "descripcion": "Anexo Técnico N° 1, ítem 6.4. Clasificación: Indispensable.\n«El software debe descontar el producto del stock disponible, cada vez que el perfil de usuario de gestión asigne el accesorio, repuesto o insumo al requerimiento del perfil usuario técnico.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-6-5",
+        "tipo": "tarea",
+        "titulo": "Alerta de stock mínimo configurable",
+        "padre": "M-STOCK",
+        "descripcion": "Anexo Técnico N° 1, ítem 6.5. Clasificación: Indispensable.\n«El software debe arrojar alerta al usuario de gestión, cuando la cantidad de productos en stock sea la mínima (dato configurable).»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "El stock mínimo es un dato configurable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-6-6",
+        "tipo": "tarea",
+        "titulo": "Códigos de barra para gestionar repuestos",
+        "padre": "M-STOCK",
+        "descripcion": "Anexo Técnico N° 1, ítem 6.6. Clasificación: Deseable (10 puntos).\n«El software debe permitir el uso de códigos de barra u otro sistema de codificación para la gestión de repuestos.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-7-1",
+        "tipo": "tarea",
+        "titulo": "Gestionar solicitudes de compra",
+        "padre": "M-COMPRAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 7.1. Clasificación: Deseable (10 puntos).\n«El software debe permitir gestionar solicitudes de compra, a través del perfil usuario de gestión y administrativo.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-7-2",
+        "tipo": "tarea",
+        "titulo": "Integración con Abastecimiento, contabilidad y otros",
+        "padre": "M-COMPRAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 7.2. Clasificación: Indispensable.\n«El software debe estar integrado con el software de la Unidad de Abastecimiento, de contabilidad y otros del Establecimiento Hospitalario.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-7-3",
+        "tipo": "tarea",
+        "titulo": "Buscar solicitudes de compra por distintos criterios",
+        "padre": "M-COMPRAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 7.3. Clasificación: Indispensable.\n«El software debe permitir la búsqueda de solicitudes de compras a través de distintos criterios.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-7-4",
+        "tipo": "tarea",
+        "titulo": "Generar automáticamente el documento de solicitud de compra",
+        "padre": "M-COMPRAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 7.4. Clasificación: Deseable (10 puntos).\n«El software debe generar el documento para la solicitud de compra automáticamente.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-7-5",
+        "tipo": "tarea",
+        "titulo": "Imprimir el documento de solicitud de compra",
+        "padre": "M-COMPRAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 7.5. Clasificación: Indispensable.\n«El software debe permitir la impresión del documento generado.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-8-1",
+        "tipo": "tarea",
+        "titulo": "Generar documento de envío de equipo fuera del hospital",
+        "padre": "M-SALIDA",
+        "descripcion": "Anexo Técnico N° 1, ítem 8.1. Clasificación: Indispensable.\n«El software debe permitir al usuario de perfil de gestión y administrativo, generar documento para el envío del equipo fuera del Establecimiento Hospitalario.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-8-2",
+        "tipo": "tarea",
+        "titulo": "Imprimir el documento de envío",
+        "padre": "M-SALIDA",
+        "descripcion": "Anexo Técnico N° 1, ítem 8.2. Clasificación: Indispensable.\n«El software debe permitir la impresión del documento generado.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-9-1",
+        "tipo": "tarea",
+        "titulo": "Alerta al finalizar el trabajo técnico",
+        "padre": "M-ALARMAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 9.1. Clasificación: Indispensable.\n«El software debe arrojar alerta al usuario del servicio clínico y usuario de gestión, cuando el usuario técnico finalice su trabajo mediante el cambio de estado según corresponda.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-9-2",
+        "tipo": "tarea",
+        "titulo": "Alerta cuando el técnico solicita un repuesto",
+        "padre": "M-ALARMAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 9.2. Clasificación: Indispensable.\n«El software debe arrojar alerta al usuario de gestión, cuando el usuario técnico solicite un repuesto.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-9-3",
+        "tipo": "tarea",
+        "titulo": "Alerta cuando se solicita envío a servicio técnico de empresa",
+        "padre": "M-ALARMAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 9.3. Clasificación: Indispensable.\n«El software debe arrojar alerta al usuario de gestión, cuando el usuario técnico solicite envío de equipo a Servicio Técnico Empresa.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-9-4",
+        "tipo": "tarea",
+        "titulo": "Alertas de mantenimiento preventivo programado",
+        "padre": "M-ALARMAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 9.4. Clasificación: Indispensable.\n«El software debe arrojar alerta al usuario de gestión, cuando corresponda realizar mantenimiento preventivo programado (alertas mensuales, semanales y diarias según se requiera).»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Alertas mensuales, semanales y diarias según se requiera"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-9-5",
+        "tipo": "tarea",
+        "titulo": "Alertas de vida útil por vencer y vencida",
+        "padre": "M-ALARMAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 9.5. Clasificación: Indispensable.\n«El software debe arrojar alerta al usuario de gestión, cuando la vida útil del equipo esté por vencer (dato configurable) y cuando haya vencido.»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Anticipación configurable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-9-6",
+        "tipo": "tarea",
+        "titulo": "Alertas de convenio por vencer y vencido",
+        "padre": "M-ALARMAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 9.6. Clasificación: Indispensable.\n«El software debe arrojar alerta al usuario de gestión, cuando un convenio esté por vencer (dato configurable) y cuando haya vencido.»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Anticipación configurable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-9-7",
+        "tipo": "tarea",
+        "titulo": "Alerta según la frecuencia de pago de un convenio",
+        "padre": "M-ALARMAS",
+        "descripcion": "Anexo Técnico N° 1, ítem 9.7. Clasificación: Indispensable.\n«El software debe arrojar alerta al usuario de gestión, según la frecuencia establecida de pago de un convenio.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-1",
+        "tipo": "tarea",
+        "titulo": "Detalle de equipos bajo convenio de mantenimiento",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.1. Clasificación: Indispensable.\n«Detalle de equipos bajo convenio de mantenimiento.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-2",
+        "tipo": "tarea",
+        "titulo": "Informe de equipos en garantía, por proveedor",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.2. Clasificación: Indispensable.\n«Detalle de equipos en garantía, por proveedor.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-3",
+        "tipo": "tarea",
+        "titulo": "Informe de equipos con vida útil sobrepasada",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.3. Clasificación: Indispensable.\n«Detalle de equipos con vida útil sobrepasada.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-4",
+        "tipo": "tarea",
+        "titulo": "Informe de equipos con vida útil por cumplir",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.4. Clasificación: Indispensable.\n«Detalle de equipos con vida útil por cumplir.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-5",
+        "tipo": "tarea",
+        "titulo": "Informe de planificación preventiva mensual por servicio clínico",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.5. Clasificación: Indispensable.\n«Detalle de equipos con planificación de mantenimiento preventivo mensual por servicio clínico.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-6",
+        "tipo": "tarea",
+        "titulo": "Informe de equipos en servicio técnico empresa",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.6. Clasificación: Indispensable.\n«Detalle de equipos que se encuentran en servicio técnico empresa.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-7",
+        "tipo": "tarea",
+        "titulo": "Informe de equipos pendientes de mantenimiento preventivo",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.7. Clasificación: Indispensable.\n«Detalle de equipos que se encuentran pendientes de mantenimiento preventivo semestral, mensual y semanal.»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Periodicidades: semestral, mensual y semanal"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-8",
+        "tipo": "tarea",
+        "titulo": "Informe de equipos con mantenimiento correctivo",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.8. Clasificación: Indispensable.\n«Detalle de equipos que se encuentran con mantenimiento correctivo por Servicio/Unidad y/o por usuario técnico.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-9",
+        "tipo": "tarea",
+        "titulo": "Informe configurable de gastos en mantenimiento preventivo",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.9. Clasificación: Indispensable.\n«Informe configurable de gastos en mantenimiento preventivo.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-10",
+        "tipo": "tarea",
+        "titulo": "Informe configurable de gastos en mantenimiento correctivo",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.10. Clasificación: Indispensable.\n«Informe configurable de gastos en mantenimiento correctivo.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-11",
+        "tipo": "tarea",
+        "titulo": "Informe de horas hombre por perfil de usuario técnico",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.11. Clasificación: Indispensable.\n«Detalle de Horas Hombre utilizadas, clasificadas por cada perfil de usuario técnico.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-10-12",
+        "tipo": "tarea",
+        "titulo": "Adjuntar archivos a informes y requerimientos",
+        "padre": "M-INFORMES",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.12. Clasificación: Indispensable.\n«Los informes y/o requerimientos a lo menos deben poder agregar archivos adjuntos, como: fotografías; Excel; PDF; DWG.»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Formatos: fotografías, Excel, PDF, DWG"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-11-1",
+        "tipo": "tarea",
+        "titulo": "Ficha resumen por convenio de mantenimiento",
+        "padre": "M-CONTRATOS",
+        "descripcion": "Anexo Técnico N° 1, ítem 11.1. Clasificación: Deseable (10 puntos).\n«El software a lo menos debe permitir generar una ficha resumen por convenio de mantenimiento, que incluya a lo menos: Equipos, Vigencia del convenio, valor del convenio, frecuencia de la mantención, información del proveedor.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ],
+        "criterios": [
+          "Incluye: equipos, vigencia, valor, frecuencia de la mantención, información del proveedor"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-11-2",
+        "tipo": "tarea",
+        "titulo": "Almacenar información de las empresas de los contratos",
+        "padre": "M-CONTRATOS",
+        "descripcion": "Anexo Técnico N° 1, ítem 11.2. Clasificación: Deseable (10 puntos).\n«El software debe permitir almacenar información de las empresas asociadas a contratos.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-11-3",
+        "tipo": "tarea",
+        "titulo": "Registrar y relacionar el gasto de mantenimiento por convenio",
+        "padre": "M-CONTRATOS",
+        "descripcion": "Anexo Técnico N° 1, ítem 11.3. Clasificación: Indispensable.\n«El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos en convenio con empresa externa.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-11-4",
+        "tipo": "tarea",
+        "titulo": "Adjuntar documentos del convenio",
+        "padre": "M-CONTRATOS",
+        "descripcion": "Anexo Técnico N° 1, ítem 11.4. Clasificación: Indispensable.\n«El software debe permitir adjuntar documentos asociados al Convenio. (Boletas de garantía, Contrato, Resoluciones, Órdenes de compra.)»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Documentos: boletas de garantía, contrato, resoluciones, órdenes de compra"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-1",
+        "tipo": "tarea",
+        "titulo": "Sumatoria de mantenciones preventivas realizadas",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.1. Clasificación: Indispensable.\n«Sumatoria de las mantenciones preventivas realizadas.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-2",
+        "tipo": "tarea",
+        "titulo": "% de cumplimiento de mantención preventiva",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.2. Clasificación: Indispensable.\n«% de cumplimiento de mantención preventiva = (MP Realizado/MP Programado) *100»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "% = (MP realizado / MP programado) × 100"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-3",
+        "tipo": "tarea",
+        "titulo": "Sumatoria de mantenciones correctivas realizadas",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.3. Clasificación: Indispensable.\n«Sumatoria de mantenciones correctivas realizadas.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-4",
+        "tipo": "tarea",
+        "titulo": "Sumatoria de solicitudes de trabajo no finalizadas",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.4. Clasificación: Indispensable.\n«Sumatoria de solicitudes de trabajo no finalizadas.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-5",
+        "tipo": "tarea",
+        "titulo": "% de mantenciones correctivas finalizadas",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.5. Clasificación: Indispensable.\n«% de MC finalizado: (solicitudes de trabajo por MC finalizadas/total de solicitudes de trabajo por MC) *100»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "% = (solicitudes de trabajo por MC finalizadas / total de solicitudes de trabajo por MC) × 100"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-6",
+        "tipo": "tarea",
+        "titulo": "Sumatoria de solicitudes de compra emitidas",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.6. Clasificación: Indispensable.\n«Sumatoria de solicitudes de compra emitidas.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-7",
+        "tipo": "tarea",
+        "titulo": "% de solicitudes de compra finalizadas",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.7. Clasificación: Indispensable.\n«% de solicitudes de compra finalizadas: (solicitudes de compra finalizadas/solicitudes de compra emitidas) *100»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "% = (solicitudes de compra finalizadas / solicitudes de compra emitidas) × 100"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-8",
+        "tipo": "tarea",
+        "titulo": "Sumatoria de equipos dados de baja",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.8. Clasificación: Indispensable.\n«Sumatoria de equipos dados de baja.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-9",
+        "tipo": "tarea",
+        "titulo": "% de bajas",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.9. Clasificación: Indispensable.\n«% de bajas: (baja de equipos/total de equipos) *100»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "% = (bajas de equipos / total de equipos) × 100"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-10",
+        "tipo": "tarea",
+        "titulo": "% de equipos en convenio",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.10. Clasificación: Indispensable.\n«% de equipos en convenio: (número de equipos en convenio/total de equipos del Establecimiento Hospitalario) *100»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "% = (equipos en convenio / total de equipos del establecimiento) × 100"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-11",
+        "tipo": "tarea",
+        "titulo": "% de equipos en garantía",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.11. Clasificación: Indispensable.\n«% de equipos en garantía: (número de equipos en garantía/total de equipos del Establecimiento Hospitalario)*100»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "% = (equipos en garantía / total de equipos del establecimiento) × 100"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-12-12",
+        "tipo": "tarea",
+        "titulo": "% de equipos en programa de mantenimiento preventivo anual",
+        "padre": "M-INDICADORES",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.12. Clasificación: Indispensable.\n«% de equipos en programa de mantenimiento preventivo anual: (número de equipos en Programa de mantenimiento anual/total de equipos del Establecimiento Hospitalario) *100»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "% = (equipos en programa de mantenimiento anual / total de equipos del establecimiento) × 100"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-1",
+        "tipo": "tarea",
+        "titulo": "Accesorios necesarios para el funcionamiento",
+        "padre": "M-OTROS-ENTREGA",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.1. Clasificación: Indispensable.\n«Accesorios (conexión, cable u otro) necesarios para el correcto funcionamiento del sistema, que no hayan sido mencionadas en las presentes especificaciones.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-2",
+        "tipo": "tarea",
+        "titulo": "Manual de uso en español, digital e impreso",
+        "padre": "M-OTROS-ENTREGA",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.2. Clasificación: Indispensable.\n«Manual de Uso en español versión digital e impresa.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-3",
+        "tipo": "tarea",
+        "titulo": "Manual de servicio técnico del servidor",
+        "padre": "M-OTROS-ENTREGA",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.3. Clasificación: Indispensable.\n«Manual de Servicio Técnico del servidor, versión digital e impresa.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-4",
+        "tipo": "tarea",
+        "titulo": "Instalación, puesta en marcha, capacitación e instrucción de uso",
+        "padre": "M-OTROS-ENTREGA",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.4. Clasificación: Indispensable.\n«Instalación, puesta en marcha, capacitación e instrucción de uso.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-5",
+        "tipo": "tarea",
+        "titulo": "Garantía por la duración del convenio",
+        "padre": "M-OTROS-ENTREGA",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.5. Clasificación: Indispensable.\n«Garantía por la duración del convenio.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-6",
+        "tipo": "tarea",
+        "titulo": "Registrar préstamo o demostración de equipo",
+        "padre": "M-OTROS-OPER",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.6. Clasificación: Indispensable.\n«El sistema debe registrar el préstamo y/o demostración del equipo de/a un determinado servicio clínico; Además debe permitir la impresión de este registro para la firma de los involucrados en el proceso.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-7",
+        "tipo": "tarea",
+        "titulo": "Reporte de rotación de accesorios y piezas",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.7. Clasificación: Indispensable.\n«Entregue reporte, exportable y configurable, relativo a la frecuencia de rotación de los accesorios y/o piezas.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-8",
+        "tipo": "tarea",
+        "titulo": "Reporte configurable de solicitud de repuestos",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.8. Clasificación: Indispensable.\n«Entregue reporte configurable para la solicitud de repuestos.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-9",
+        "tipo": "tarea",
+        "titulo": "Modificar el plazo de reparación con justificación",
+        "padre": "M-OTROS-OPER",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.9. Clasificación: Indispensable.\n«El sistema debe permitir a la Unidad de Equipos Médicos modificar el plazo de reparación de un determinado equipo, siempre y cuando justifique y registre en una observación la razón del cambio.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-10",
+        "tipo": "tarea",
+        "titulo": "Reporte de historial de fallas por equipo",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.10. Clasificación: Indispensable.\n«El sistema debe generar el reporte del Historial de fallas de cada equipo.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-11",
+        "tipo": "tarea",
+        "titulo": "Reporte de equipos bajo convenio de mantenimiento",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.11. Clasificación: Indispensable.\n«El sistema debe generar el reporte de equipos que están bajo convenio de mantenimiento.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-12",
+        "tipo": "tarea",
+        "titulo": "Reporte de equipos sin convenio de mantenimiento",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.12. Clasificación: Indispensable.\n«El sistema debe generar el reporte de equipos que no están bajo convenio de mantenimiento.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-13",
+        "tipo": "tarea",
+        "titulo": "Reporte de equipos con mantenimiento al día",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.13. Clasificación: Indispensable.\n«El sistema debe generar el reporte de equipos que tiene el mantenimiento al día.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-14",
+        "tipo": "tarea",
+        "titulo": "Reporte de equipos con mantenimiento vencido",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.14. Clasificación: Indispensable.\n«El sistema debe generar el reporte de equipos que tiene el mantenimiento vencido.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-15",
+        "tipo": "tarea",
+        "titulo": "Reporte de equipos a los que les corresponde mantención",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.15. Clasificación: Indispensable.\n«El sistema debe generar el reporte de equipos que les corresponde mantención actualmente.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-16",
+        "tipo": "tarea",
+        "titulo": "Aviso de plazo de mantenimiento por vencer",
+        "padre": "M-OTROS-OPER",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.16. Clasificación: Indispensable.\n«El sistema debe dar aviso al usuario cuando esté por vencer el plazo de mantenimiento de un determinado equipo.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-17",
+        "tipo": "tarea",
+        "titulo": "Aviso de plazo de mantenimiento vencido",
+        "padre": "M-OTROS-OPER",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.17. Clasificación: Indispensable.\n«El sistema debe dar aviso al usuario cuando el plazo de mantenimiento de un determinado equipo esté vencido.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-18",
+        "tipo": "tarea",
+        "titulo": "Registrar el gasto de reparación según la orden de trabajo",
+        "padre": "M-OTROS-OPER",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.18. Clasificación: Indispensable.\n«El software debe permitir registrar y relacionar el gasto de la reparación del equipo según la orden de trabajo correspondiente. Los datos a ingresar, una vez cerrada la orden de trabajo por la reparación del equipo, deben ser los siguientes: fecha de recepción de la factura, fecha de facturación, descripción de la factura, monto de la factura, fecha de envío de la factura. El sistema deberá emitir un informe, imprimible, con todos estos datos para su posterior envío a contabilidad; Cuente con capacidad de digitalización de la factura.»",
+        "etiquetas": [
+          "indispensable"
+        ],
+        "criterios": [
+          "Datos al cerrar la OT: fecha de recepción de la factura, fecha de facturación, descripción, monto, fecha de envío",
+          "Emite un informe imprimible con esos datos para contabilidad",
+          "Permite digitalizar la factura"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-19",
+        "tipo": "tarea",
+        "titulo": "Registrar el gasto de mantenimiento de equipos en convenio",
+        "padre": "M-OTROS-OPER",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.19. Clasificación: Indispensable.\n«El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos incluidos en el convenio con la empresa externa. Los datos a ingresar, una vez cerrada la orden de trabajo por la mantención del equipo, deben ser los siguientes: fecha de recepción de factura, fecha de facturación, descripción de la factura (período de facturación del convenio), monto de la factura, fecha de envío de la factura; Cuente con capacidad de digitalización de la factura. Se solapa con 11.3.»",
+        "etiquetas": [
+          "indispensable",
+          "pendiente-confirmar"
+        ],
+        "criterios": [
+          "Datos al cerrar la OT: fecha de recepción de factura, fecha de facturación, descripción (período de facturación del convenio), monto, fecha de envío",
+          "Permite digitalizar la factura"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-20",
+        "tipo": "tarea",
+        "titulo": "Reporte configurable del gasto en mantenimiento preventivo",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.20. Clasificación: Indispensable.\n«Reporte del gasto en mantenimiento preventivo, configurable. Se parece al informe 10.9.»",
+        "etiquetas": [
+          "indispensable",
+          "pendiente-confirmar"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-21",
+        "tipo": "tarea",
+        "titulo": "Reporte configurable del gasto en mantenimiento correctivo",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.21. Clasificación: Indispensable.\n«Reporte del gasto en mantenimiento correctivo, configurable. Se parece al informe 10.10.»",
+        "etiquetas": [
+          "indispensable",
+          "pendiente-confirmar"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-22",
+        "tipo": "tarea",
+        "titulo": "Tiempo de demora en la reparación de equipos",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.22. Clasificación: Indispensable.\n«Tiempo de demora en la reparación de equipos, configurable.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-23",
+        "tipo": "tarea",
+        "titulo": "% de equipos en convenio (configurable)",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.23. Clasificación: Indispensable.\n«(N° de equipos en convenio / n° total de equipos)*100, configurable. Se parece al indicador 12.10.»",
+        "etiquetas": [
+          "indispensable",
+          "pendiente-confirmar"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-24",
+        "tipo": "tarea",
+        "titulo": "% de equipos sin convenio (configurable)",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.24. Clasificación: Indispensable.\n«(N° de equipos sin convenio / n° total de equipos)*100, configurable.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-25",
+        "tipo": "tarea",
+        "titulo": "% de equipos con mantención al día (configurable)",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.25. Clasificación: Indispensable.\n«(N° equipos con mantención al día / N° de equipos en convenio de mantención)*100, configurable.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-26",
+        "tipo": "tarea",
+        "titulo": "% de equipos con mantención vencida (configurable)",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.26. Clasificación: Indispensable.\n«(N° equipos con mantención vencida / N° de equipos en convenio de mantención)*100, configurable.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-27",
+        "tipo": "tarea",
+        "titulo": "% de OT cerradas (configurable)",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.27. Clasificación: Indispensable.\n«(N° OT Cerradas / N° de OT Total)*100, configurable.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-28",
+        "tipo": "tarea",
+        "titulo": "% de OT abiertas (configurable)",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.28. Clasificación: Indispensable.\n«(N° OT Abiertas / N° de OT Total)*100, configurable.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-29",
+        "tipo": "tarea",
+        "titulo": "% de OT no asignadas (configurable)",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.29. Clasificación: Indispensable.\n«(N° OT no asignadas / N° de OT Total)*100, configurable.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-30",
+        "tipo": "tarea",
+        "titulo": "N° de OT cerradas (configurable)",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.30. Clasificación: Indispensable.\n«N° OT Cerradas, configurable.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-31",
+        "tipo": "tarea",
+        "titulo": "N° de OT abiertas (configurable)",
+        "padre": "M-OTROS-REP",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.31. Clasificación: Indispensable.\n«N° OT Abiertas, configurable.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-32",
+        "tipo": "tarea",
+        "titulo": "Capacitación de usuarios y transferencia tecnológica al equipo TICS",
+        "padre": "M-OTROS-ENTREGA",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.32. Clasificación: Indispensable.\n«Capacitación de usuarios y transferencia tecnológica para el equipo TICS (instalación y puesta en marcha). Se solapa con 13.4.»",
+        "etiquetas": [
+          "indispensable",
+          "pendiente-confirmar"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-33",
+        "tipo": "tarea",
+        "titulo": "Mantención correctiva sin costo y tiempos aceptables definidos",
+        "padre": "M-OTROS-ENTREGA",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.33. Clasificación: Indispensable.\n«La mantención correctiva no tiene costos asociados y se deben definir los tiempos aceptables para estas correcciones.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-34",
+        "tipo": "tarea",
+        "titulo": "Mesa de ayuda para usuarios y personal TICS",
+        "padre": "M-OTROS-ENTREGA",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.34. Clasificación: Indispensable.\n«El proveedor cuente con una mesa de ayuda que de soporte a los usuarios y al personal de TICS en caso de dudas, caídas o errores en el aplicativo.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-35",
+        "tipo": "tarea",
+        "titulo": "Tributar información de inventarios, mantenciones y bajas próximas",
+        "padre": "M-OTROS-INFO",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.35. Clasificación: Indispensable.\n«El sistema debe tributar información a lo menos en los ámbitos de inventarios, mantenciones, bajas próximas.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-36",
+        "tipo": "tarea",
+        "titulo": "Actualizaciones del software a cargo del proveedor",
+        "padre": "M-OTROS-ENTREGA",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.36. Clasificación: Indispensable.\n«El software debe permitir la actualización del software. Estas actualizaciones serán cargo del proveedor adjudicado y se realizarán las veces que sea necesario.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-37",
+        "tipo": "tarea",
+        "titulo": "Notificar al administrador y al responsable al crear un requerimiento",
+        "padre": "M-OTROS-OPER",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.37. Clasificación: Indispensable.\n«El software debe enviar notificación al administrador, como al responsable una vez creado un requerimiento.»",
+        "etiquetas": [
+          "indispensable"
+        ]
+      },
+      {
+        "op": "crear",
+        "id": "R-13-38",
+        "tipo": "tarea",
+        "titulo": "Interacción de IA para análisis de datos y recomendaciones",
+        "padre": "M-OTROS-INFO",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.38. Clasificación: Deseable (10 puntos).\n«El software debe permitir la interacción de IA, a través de análisis de datos, detección de patrones de fallos, recomendación de planes de mantenimiento, métodos de verificación eficientes.»",
+        "etiquetas": [
+          "deseable",
+          "puntaje-10"
+        ],
+        "criterios": [
+          "Análisis de datos",
+          "Detección de patrones de fallos",
+          "Recomendación de planes de mantenimiento",
+          "Métodos de verificación eficientes"
+        ]
+      }
+    ],
+    "autor": "claude"
+  },
+  "preguntas": [
+    {
+      "id": "Q1",
+      "texto": "¿Registrar el gasto del convenio (11.3) y registrar el gasto del convenio con los datos de la factura (13.19) son el mismo registro?",
+      "contexto": "El ítem 13.19 repite el 11.3 y agrega los datos de la factura (fechas de recepción, facturación y envío, descripción, monto y digitalización).",
+      "refs": [
+        "R-11-3",
+        "R-13-19"
+      ],
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Mantener como ítems separados (cada ítem numerado del anexo cuenta por separado)"
+        },
+        {
+          "id": "b",
+          "texto": "Es lo mismo: dejar un solo requerimiento"
+        }
+      ],
+      "libre": true,
+      "clienteSugerido": true,
+      "motivoCliente": "Depende de cómo registra hoy el hospital los gastos de sus convenios."
+    },
+    {
+      "id": "Q2",
+      "texto": "¿Los reportes de gasto en mantenimiento preventivo y correctivo del 13.20 y 13.21 son los mismos informes configurables del 10.9 y 10.10?",
+      "contexto": "Los ítems 10.9 y 10.10 piden \"informe configurable de gastos\" y los 13.20 y 13.21, \"reporte configurable del gasto\", con las mismas palabras.",
+      "refs": [
+        "R-10-9",
+        "R-10-10",
+        "R-13-20",
+        "R-13-21"
+      ],
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Mantener como ítems separados (cada ítem numerado del anexo cuenta por separado)"
+        },
+        {
+          "id": "b",
+          "texto": "Es lo mismo: dejar un solo requerimiento"
+        }
+      ],
+      "libre": true,
+      "clienteSugerido": true,
+      "motivoCliente": "Es una duda sobre qué reportes espera ver el hospital."
+    },
+    {
+      "id": "Q3",
+      "texto": "¿El indicador 13.23 (% de equipos en convenio, configurable) es el mismo del 12.10, o se pide una versión configurable aparte?",
+      "contexto": "El 12.10 es \"% de equipos en convenio\" con su fórmula y el 13.23 repite la fórmula agregando \"configurable\".",
+      "refs": [
+        "R-12-10",
+        "R-13-23"
+      ],
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Mantener como ítems separados (cada ítem numerado del anexo cuenta por separado)"
+        },
+        {
+          "id": "b",
+          "texto": "Es el mismo indicador: dejar uno solo, configurable"
+        }
+      ],
+      "libre": true,
+      "clienteSugerido": true,
+      "motivoCliente": "Solo el hospital sabe si quiere un indicador fijo y otro configurable, o uno solo."
+    },
+    {
+      "id": "Q4",
+      "texto": "¿La capacitación y transferencia tecnológica al equipo TICS (13.32) se cotiza aparte de la instalación, puesta en marcha y capacitación (13.4)?",
+      "contexto": "El 13.4 pide \"instalación, puesta en marcha, capacitación e instrucción de uso\" y el 13.32 repite la capacitación y la puesta en marcha, esta vez para el equipo TICS.",
+      "refs": [
+        "R-13-4",
+        "R-13-32"
+      ],
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Dos entregables: capacitación a usuarios (13.4) y transferencia al equipo TICS (13.32)"
+        },
+        {
+          "id": "b",
+          "texto": "Un solo plan de capacitación que cubre ambos ítems"
+        }
+      ],
+      "libre": true
+    }
+  ],
+  "triage": [
+    {
+      "nodo": "R-4-3-1",
+      "otro": "R-4-2-1",
+      "veredicto": "distintos",
+      "nota": "Es el mismo cambio de estado pero hecho por el perfil técnico, no por el de gestión: el anexo lo pide por perfil."
+    },
+    {
+      "nodo": "R-7-1",
+      "otro": "M-COMPRAS",
+      "veredicto": "distintos",
+      "nota": "La tarea es una función del módulo; el parecido viene del nombre del módulo que se puso al agrupar."
+    },
+    {
+      "nodo": "R-8-2",
+      "otro": "R-3-4",
+      "veredicto": "distintos",
+      "nota": "Imprimir el documento de envío no es imprimir el documento de baja."
+    },
+    {
+      "nodo": "R-10-4",
+      "otro": "R-10-3",
+      "veredicto": "distintos",
+      "nota": "Vida útil por cumplir y vida útil sobrepasada son informes opuestos."
+    },
+    {
+      "nodo": "R-10-10",
+      "otro": "R-10-9",
+      "veredicto": "distintos",
+      "nota": "Gastos correctivos y gastos preventivos son informes distintos."
+    },
+    {
+      "nodo": "R-12-3",
+      "otro": "R-12-1",
+      "veredicto": "distintos",
+      "nota": "Mantenciones correctivas y preventivas son indicadores distintos."
+    },
+    {
+      "nodo": "R-13-11",
+      "otro": "R-10-1",
+      "veredicto": "distintos",
+      "nota": "El 10.1 pide el detalle de los equipos (una vista) y el 13.11 un reporte que se genera."
+    },
+    {
+      "nodo": "R-13-12",
+      "otro": "R-13-11",
+      "veredicto": "distintos",
+      "nota": "Equipos sin convenio frente a equipos bajo convenio."
+    },
+    {
+      "nodo": "R-13-13",
+      "otro": "R-13-12",
+      "veredicto": "distintos",
+      "nota": "Mantenimiento al día frente a equipos sin convenio."
+    },
+    {
+      "nodo": "R-13-14",
+      "otro": "R-13-13",
+      "veredicto": "distintos",
+      "nota": "Mantenimiento vencido frente a mantenimiento al día."
+    },
+    {
+      "nodo": "R-13-14",
+      "otro": "R-13-12",
+      "veredicto": "distintos",
+      "nota": "Mantenimiento vencido frente a equipos sin convenio."
+    },
+    {
+      "nodo": "R-13-17",
+      "otro": "R-13-16",
+      "veredicto": "distintos",
+      "nota": "Aviso de plazo vencido frente a aviso de plazo por vencer."
+    },
+    {
+      "nodo": "R-13-19",
+      "otro": "R-11-3",
+      "veredicto": "solape",
+      "nota": "El 13.19 repite casi palabra por palabra el registro del gasto de convenio del 11.3 y le agrega los datos de la factura.",
+      "pregunta": "Q1"
+    },
+    {
+      "nodo": "R-13-20",
+      "otro": "R-10-9",
+      "veredicto": "solape",
+      "nota": "Mismo reporte configurable de gasto preventivo con otro nombre (informe en 10.9, reporte en 13.20).",
+      "pregunta": "Q2"
+    },
+    {
+      "nodo": "R-13-21",
+      "otro": "R-13-20",
+      "veredicto": "distintos",
+      "nota": "Gasto correctivo frente a gasto preventivo."
+    },
+    {
+      "nodo": "R-13-21",
+      "otro": "R-10-10",
+      "veredicto": "solape",
+      "nota": "Mismo reporte configurable de gasto correctivo con otro nombre (informe en 10.10, reporte en 13.21).",
+      "pregunta": "Q2"
+    },
+    {
+      "nodo": "R-13-23",
+      "otro": "R-12-10",
+      "veredicto": "solape",
+      "nota": "Misma fórmula de % de equipos en convenio; el 13.23 solo agrega \"configurable\".",
+      "pregunta": "Q3"
+    },
+    {
+      "nodo": "R-13-24",
+      "otro": "R-13-23",
+      "veredicto": "distintos",
+      "nota": "Equipos sin convenio frente a equipos en convenio."
+    },
+    {
+      "nodo": "R-13-24",
+      "otro": "R-12-10",
+      "veredicto": "distintos",
+      "nota": "Equipos sin convenio frente a equipos en convenio."
+    },
+    {
+      "nodo": "R-13-26",
+      "otro": "R-13-25",
+      "veredicto": "distintos",
+      "nota": "Mantención vencida frente a mantención al día."
+    },
+    {
+      "nodo": "R-13-30",
+      "otro": "R-13-27",
+      "veredicto": "distintos",
+      "nota": "Un número de OT cerradas y un porcentaje de OT cerradas son indicadores distintos."
+    },
+    {
+      "nodo": "R-13-31",
+      "otro": "R-13-28",
+      "veredicto": "distintos",
+      "nota": "Un número de OT abiertas y un porcentaje de OT abiertas son indicadores distintos."
+    }
+  ]
+}

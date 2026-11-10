@@ -226,6 +226,7 @@ const ETQ = { creado: "nuevo", restaurado: "restaurado", modificado: "modificado
 
 const params = new URLSearchParams(location.search);
 const S = {
+  crudo: false,
   verProp: false, nProp: -1,
   at: params.get("at") || "", since: params.get("since") || "", sel: params.get("sel") || null,
   vista: params.get("vista") || "arbol", elim: params.get("elim") === "1",
@@ -559,12 +560,22 @@ document.addEventListener("click", async (e) => {
   } catch (err) { bloque.querySelector(".msg").textContent = err.message; }
 });
 
+// Avisos de parecido del detector, con el veredicto del agente. Por defecto se ocultan los que descartó como "distintos".
+function avisosHTML(x) {
+  const ver = (x.avisos || []).filter((a) => S.crudo || a.veredicto !== "distintos");
+  return ver.map((a) => {
+    const nota = a.veredicto === "solape" ? ` <b>→ solape${a.pregunta ? " (" + esc(a.pregunta) + ")" : ""}:</b> ${esc(a.nota)}`
+      : a.veredicto === "distintos" ? ` <span class="c">— el agente lo descartó (distintos): ${esc(a.nota)}</span>` : "";
+    return `<li class="adv">${esc(a.mensaje)}${nota}</li>`;
+  }).join("");
+}
+
 function propHTML(x) {
   const cs = (x.cambios || []).map((c) => `<li><b>${esc(c.accion)}</b> <span class="id">${esc(c.id)}</span> ${esc(c.titulo)}${c.detalle ? ` <span class="c">— ${esc(c.detalle)}</span>` : ""}</li>`).join("");
   const lista = (cls, arr) => (arr || []).map((m) => `<li class="${cls}">${esc(m.mensaje)}</li>`).join("");
   return `<div class="prop"><div class="cab"><span>${esc(x.id)}</span><span>· ${fecha(x.creada)}</span>${x.autor ? `<span>· ${esc(x.autor)}</span>` : ""}${x.desactualizada ? '<span class="chip">el grafo cambió desde entonces</span>' : ""}${x.aplicable ? "" : '<span class="chip">ya no se puede aplicar</span>'}</div>
     <div class="mot">${esc(x.motivo)}</div>${x.origen ? `<div class="id">${esc(x.origen)}</div>` : ""}
-    <ul>${lista("err", x.errores)}${lista("adv", x.advertencias)}${cs}</ul>
+    <ul>${lista("err", x.errores)}${avisosHTML(x)}${cs}</ul>
     ${preguntasHTML(x)}
     <div class="cmd">req propuesta aplicar ${esc(x.id)}${S.proyecto ? " -p " + esc(S.proyecto) : ""}</div></div>`;
 }
@@ -578,8 +589,10 @@ async function renderPanelPropuestas() {
     if (t !== tokenPanel) return;
     p.innerHTML = `<div class="det"><h2>Propuestas pendientes</h2>
       <div class="c">Cambios que el agente dejó listos para revisar. Aún no están en el grafo. Aquí puedes responder, decidir, comentar y redirigir preguntas; solo las decisiones del admin cuentan. Aprobar o rechazar se hace con la CLI (copia el comando).</div>
+      ${YO.rol === "admin" ? `<label class="quien"><input type="checkbox" id="crudo"${S.crudo ? " checked" : ""}> Mostrar los avisos de parecido que el agente descartó (${xs.reduce((n, x) => n + (x.avisos || []).filter((a) => a.veredicto === "distintos").length, 0)})</label>` : ""}
       ${YO.abierto ? '<div class="quien">Firmas como <input id="yoAutor" type="text" placeholder="tu nombre" size="14"></div>' : ""}
       ${xs.length ? xs.map(propHTML).join("") : '<p class="c">No hay propuestas pendientes.</p>'}</div>`;
+    if ($("#crudo")) $("#crudo").onchange = (ev) => { S.crudo = ev.target.checked; renderPanelPropuestas(); };
     if ($("#yoAutor")) { $("#yoAutor").value = YO.autor; $("#yoAutor").onchange = (ev) => { YO.autor = ev.target.value.trim(); LSset("autor", YO.autor); }; }
   } catch (e) { p.textContent = e.message; }
 }

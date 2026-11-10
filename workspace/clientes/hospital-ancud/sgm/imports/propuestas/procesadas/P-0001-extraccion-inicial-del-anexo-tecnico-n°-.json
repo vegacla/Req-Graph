@@ -1,6 +1,7 @@
 {
+  "preguntas": [],
   "id": "P-0001",
-  "estado": "pendiente",
+  "estado": "reemplazada",
   "creada": "2026-11-09T15:34:34.370Z",
   "baseChangeset": 0,
   "changeset": {
@@ -1617,5 +1618,10 @@
       }
     ],
     "autor": "claude"
+  },
+  "resolucion": {
+    "fecha": "2026-11-10T00:43:16.887Z",
+    "por": null,
+    "reemplazadaPor": "P-0002"
   }
 }
