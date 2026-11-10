@@ -121,6 +121,7 @@ El MVP ya cubre el ciclo completo de escribir, versionar, consultar y ver el gra
 | Núcleo | Decisiones, respuestas del cliente y comentarios (tabla `anotaciones`, append-only); solo las decisiones llegan al grafo, y quedan en el motivo del changeset | Hecho (CLI) |
 | Visor | Responder, decidir, comentar y redirigir preguntas desde el panel de Propuestas | Hecho |
 | Visor | Ancho de paneles con el mouse y tamaño de letra por panel (A− / A+) | Hecho |
+| Visor | Migración a Vue 3 con Vite+: componentes sin estilos, design tokens con tema claro y oscuro, árbol navegable con teclado, confirmaciones y toasts propios | Hecho |
 | Agente | Flujo transcripción → changeset propuesto, con revisión humana antes de aplicar | En curso: propuestas con revisión y aprobación listas (`req propuesta`); falta probarlas con transcripciones reales |
 | Núcleo | Varios clientes y varios proyectos por cliente, cada uno con su base, `imports/` y `exports/` (carpeta `workspace/` del repositorio, versionada junto con el código; el repositorio debe ser privado) | Hecho |
 | Agente | `req importar`: el material de entrada queda en la carpeta del proyecto y su ruta sirve de `origen` | Hecho |

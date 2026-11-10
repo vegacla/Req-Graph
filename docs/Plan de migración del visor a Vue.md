@@ -367,3 +367,55 @@ Orden: las fases 1 y 2 pueden ir en paralelo, pero la 3 depende de la 1, y de la
 - Hasta el merge, si no existe `web/ui/dist/`, el servidor sigue sirviendo el visor anterior. No es un interruptor: desaparece al borrar `web/index.html` en la fase 10.
 - Los diálogos se invocan con `confirmar()` y `pedirTexto()` (y no `confirm()` ni `prompt()`), para que la guarda que prohíbe los diálogos del navegador no tenga excepciones.
 - `bun test` en la raíz solo ejecuta `test/` (`bunfig.toml`); las pruebas del visor van por `bun run web:test`.
+
+## 12. Estado de la implementación
+
+Las fases 0 a 10 están implementadas en la rama `vue-viewer`, con un commit por fase. El visor anterior (`web/index.html` y `web/login.html`) se borró en la fase 10 y el servidor ya solo sirve `web/ui/dist/`.
+
+| Fase | Commit | Resultado |
+|---|---|---|
+| 0. Base | Fase 0 | Paquete `web/ui` con Vite+ 1.5, TypeScript 5.9 y `vue-tsc`; el servidor sirve `dist/`; guardas del repositorio |
+| 1. Tokens y temas | Fase 1 | `tokens.json`, generador, claro, oscuro y automático; contraste WCAG AA de 28 pares en ambos temas |
+| 2. Datos | Fase 2 | `api/`, `domain/`, `viewmodels/` y los stores; 143 tests |
+| 3. Primitivos | Fase 3 | 20 componentes de `components/ui` y la galería en claro y oscuro; revisión de accesibilidad con axe |
+| 4. Estructura y cabecera | Fase 4 | `AppShell`, paneles, manija, buscador, selectores, `HeaderContainer` y `FeedbackHost` |
+| 5. Árbol | Fase 5 | Árbol con roles ARIA y navegación por teclado (antes solo respondía al mouse) |
+| 6. Grafo | Fase 6 | Grafo SVG con zoom, arrastre y encuadre en `useGraphViewport` |
+| 7. Detalle | Fase 7 | Detalle del nodo e historial con enlaces entre nodos |
+| 8. Propuestas | Fase 8 | Preguntas, decisiones con «Editar», ítems con el texto original, confirmaciones y toasts |
+| 9. Login y preferencias | Fase 9 | `LoginForm` y compatibilidad verificada con las claves del visor anterior |
+| 10. Cierre | Fase 10 | Se retira el visor anterior, CSP siempre estricta, documentación; la rama no se fusionó |
+
+Hay 79 componentes `.vue` (20 primitivos, 6 de layout, 9 de cabecera, 7 de árbol y grafo, 13 de detalle, 13 de propuestas, 1 de autenticación y 8 contenedores, más `App` y la galería) y 30 archivos CSS, ninguno dentro de un componente. El visor tiene 385 tests más 2 de humo contra un servidor real, y el servidor 52.
+
+### Diferencias con el plan original
+
+- **`NoticeList`** no existe como componente aparte: los avisos con veredicto (`NoticeItem`) se dibujan dentro de `ChangeList`, junto a los errores y los cambios de la propuesta.
+- **El visor anterior no convivió con el nuevo.** Hasta la fase 9, si faltaba `dist/`, el servidor devolvía el visor anterior (sin interruptor `REQ_UI`); en la fase 10 se eliminó esa salida y ahora responde 503 con las instrucciones para compilar.
+- **Sin Playwright.** En su lugar hay una prueba de humo (`tests/contract.test.ts`, solo con `REQ_SMOKE_URL`) que monta la aplicación completa contra el servidor real.
+- **Prueba de humo → problema real.** Al revisar lo que servía el servidor se vio que la página raíz tenía un script incrustado que la CSP estricta bloquea; se resolvió con `/root.js` y un bloque JSON.
+
+### Errores del visor anterior que salieron al portar
+
+- El número del ítem en las preguntas salía con un punto final («13.19.»).
+- La cabecera mostraba «Árbol» aunque la vista fuera el grafo.
+- Usaba checkbox y diálogos nativos (`alert`, `prompt`), que ahora reemplazan el switch y los diálogos y toasts propios.
+
+### Lista de paridad (sección 8): cómo se verifica cada punto
+
+| Punto | Verificación |
+|---|---|
+| Árbol: caret, colapso, cuenta, chips, marcas, eliminados, selección, auto-desplegar | `tree.test.ts`, `tree-container.test.ts`, `selection` en `data-stores.test.ts` |
+| Grafo: layout, cajas y aristas, plegado, zoom, arrastre, ajustar, centrar | `domain.test.ts`, `graph.test.ts`, `graph-container.test.ts` |
+| Búsqueda: `/`, `Esc`, flechas, ruta, eliminados | `header.test.ts`, `search-app.test.ts`, `containers.test.ts` |
+| Selectores Ver y Comparar; momento obsoleto vuelve a «Actual» | `viewmodels.test.ts`, `data-stores.test.ts` |
+| Detalle, historial y enlaces entre nodos | `detail.test.ts`, `detail-container.test.ts` |
+| Propuestas: cambios, avisos con veredicto y crudos, preguntas, ítems con tooltip, responder, comentar, redirigir, «Editar», vista del cliente | `proposals.test.ts`, `proposals-container.test.ts`, `test/auth.test.ts` (servidor) |
+| Sesión: login, salir, CSRF, 401, «Firmas como» | `login.test.ts`, `api.test.ts`, `proposals-container.test.ts`, `test/auth.test.ts` |
+| Layout: ancho del panel (mouse, teclado, doble clic) y letra por panel | `layout.test.ts`, `search-app.test.ts`, `containers.test.ts` |
+| Persistencia: mismas claves, URL por encima de lo guardado, la raíz reabre el último proyecto | `compat.test.ts`, `root.test.ts`, `test/workspace.test.ts` |
+| En vivo: sondeo cada 3 s y pulso | `data-stores.test.ts`, `header.test.ts` |
+| Temas claro, oscuro y automático sin parpadeo | `tokens.test.ts`, `theme.test.ts` (incluye `theme-init.js`) |
+| Sin diálogos del navegador | `guards.test.ts` |
+
+**Lo que no se pudo verificar con pruebas automáticas** (hay que mirarlo en un navegador): el aspecto real en claro y oscuro (`/gallery.html` con `bun run web:dev`), el arrastre de la manija y del grafo con un mouse de verdad, el posicionamiento del tooltip cerca de los bordes, la animación del switch y de los toasts, y el diseño con menos de 900 px. Los tests cubren la lógica y las clases, pero happy-dom no calcula estilos ni geometría.

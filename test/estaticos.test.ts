@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AuthStore } from "../src/auth.ts";
 import { Store } from "../src/db.ts";
-import { crearManejador, crearManejadorWorkspace, protegido } from "../src/servidor.ts";
+import { crearManejador, crearManejadorWorkspace, MENSAJE_SIN_BUILD, protegido } from "../src/servidor.ts";
 import * as W from "../src/workspace.ts";
 
 let raiz: string;
@@ -76,15 +76,26 @@ describe("build del visor (web/ui/dist)", () => {
     }
   });
 
-  test("sin build se sigue sirviendo el visor anterior, con su CSP", async () => {
+  test("sin build avisa cómo compilar el visor (503), en la página, el login y la raíz, y la CSP sigue siendo estricta", async () => {
     process.env.REQ_WEB_DIST = join(raiz, "no-existe");
+    const hogar = process.env.REQ_HOME;
+    process.env.REQ_HOME = join(raiz, "ws");
     try {
+      W.crearProyecto("acme/tienda");
       const app = protegido(new AuthStore(":memory:"), crearManejador(new Store(":memory:")));
       const r = await pedir(app, "/");
-      expect(await r.text()).toContain("Req");
-      expect(r.headers.get("content-security-policy")).toContain("'unsafe-inline'");
+      expect(r.status).toBe(503);
+      expect(await r.text()).toBe(MENSAJE_SIN_BUILD);
+      expect(MENSAJE_SIN_BUILD).toContain("bun run web:build");
+      expect(r.headers.get("content-security-policy")).not.toContain("unsafe-inline");
+      expect((await pedir(protegido(new AuthStore(":memory:"), crearManejadorWorkspace()), "/")).status).toBe(503);
+      const auth = new AuthStore(":memory:");
+      await auth.crearUsuario("Claudio", "admin", "clave-larga-123");
+      expect((await pedir(protegido(auth, crearManejador(new Store(":memory:"))), "/login")).status).toBe(503);
+      expect((await pedir(app, "/api/estado")).status).toBe(200); // la API no depende del build
     } finally {
       process.env.REQ_WEB_DIST = join(raiz, "dist");
+      process.env.REQ_HOME = hogar;
     }
   });
 });

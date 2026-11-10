@@ -1,4 +1,4 @@
-// Visor web: API JSON + página estática. Solo lectura, salvo las anotaciones de las propuestas.
+// Visor web: API JSON + el build del visor (web/ui/dist). Solo lectura, salvo las anotaciones de las propuestas.
 
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -9,12 +9,15 @@ import * as PR from "./propuestas.ts";
 import * as W from "./workspace.ts";
 import { buscar, diferencias, grafoEn, historial } from "./consultas.ts";
 
-// El visor nuevo (Vue + Vite+) se compila a web/ui/dist. Mientras no exista ese build se sirve el visor anterior.
+// El visor (Vue + Vite+) se compila a web/ui/dist con `bun run web:build`. El servidor sirve ese build tal cual.
 const dist = () => process.env.REQ_WEB_DIST || join(import.meta.dir, "..", "web", "ui", "dist");
 const hayDist = () => existsSync(join(dist(), "index.html"));
-const WEB_LEGACY = join(import.meta.dir, "..", "web", "index.html");
-const LOGIN_LEGACY = join(import.meta.dir, "..", "web", "login.html");
-const pagina = (nombre: "index" | "login") => (hayDist() ? join(dist(), `${nombre}.html`) : nombre === "index" ? WEB_LEGACY : LOGIN_LEGACY);
+const pagina = (nombre: "index" | "login") => join(dist(), `${nombre}.html`);
+
+export const MENSAJE_SIN_BUILD =
+  "El visor no está compilado. Ejecuta `bun run web:install` y `bun run web:build` en la carpeta de Req-Graph, y vuelve a cargar.";
+const sinBuild = () =>
+  new Response(MENSAJE_SIN_BUILD, { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
 
 /**
  * Archivos del build (JS, CSS, tema inicial): públicos, porque la pantalla de login los necesita antes de tener sesión.
@@ -168,6 +171,7 @@ export function crearManejador(store: Store, ref: string | null = null) {
     if (req.method !== "GET") return json({ error: "solo lectura (salvo responder, comentar y redirigir propuestas)" }, 405);
     try {
       if (p === "/" || p === "/index.html") {
+        if (!hayDist()) return sinBuild();
         return new Response(Bun.file(pagina("index")), { headers: { "content-type": "text/html; charset=utf-8" } });
       }
       if (p === "/api/estado") {
@@ -219,11 +223,9 @@ const CABECERAS = {
   "referrer-policy": "no-referrer",
 };
 
-/** El visor nuevo no usa scripts ni estilos incrustados; el anterior sí, y solo se sirve mientras no exista el build. */
+/** El visor no usa scripts ni estilos incrustados: la política no admite ninguno. */
 const csp = () =>
-  hayDist()
-    ? "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
-    : "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+  "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 /** Intentos de acceso fallidos: tras MAX_FALLOS seguidos se bloquea esa clave unos minutos. */
 const MAX_FALLOS = 5;
@@ -288,6 +290,7 @@ export function protegido(auth: AuthStore, interno: Manejador) {
 
     // ---- con usuarios
     if (p === "/login" && req.method === "GET") {
+      if (!hayDist()) return resp(sinBuild());
       return resp(new Response(Bun.file(pagina("login")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }));
     }
     if (p === "/api/login" && req.method === "POST") {
@@ -344,6 +347,7 @@ export function servir(dbPath: string, port: number, auth = new AuthStore(rutaAu
 }
 
 function avisoAcceso(auth: AuthStore) {
+  if (!hayDist()) console.log(`  AVISO: ${MENSAJE_SIN_BUILD}`);
   console.log(
     auth.hayUsuarios()
       ? `  acceso con usuario y contraseña (${auth.usuarios().filter((u) => u.activo).length} usuario(s))`
@@ -385,17 +389,12 @@ export function crearManejadorWorkspace(): Manejador {
       if (!destino) return json({ error: "no tienes proyectos asignados" }, 404);
       // El visor recuerda el último proyecto abierto (localStorage), así que la raíz decide en el navegador.
       // Si no hay nada guardado, o ya no existe o no es accesible, va al activo.
-      const refs = JSON.stringify(visibles().map((p) => p.ref));
-      const noscript = `<noscript><a href="/p/${destino.ref}/">Abrir ${destino.ref}</a></noscript>`;
-      // Con el visor nuevo la CSP no admite scripts incrustados: los datos van en un bloque JSON (que no se ejecuta)
-      // y los lee /root.js. Sin build se mantiene el script incrustado del visor anterior.
-      const html = hayDist()
-        ? `<!doctype html><meta charset="utf-8"><title>Req-Graph</title>` +
-          `<script type="application/json" id="req-destinos">${JSON.stringify({ ok: visibles().map((p) => p.ref), d: destino.ref })}</script>` +
-          `<script src="/root.js"></script>${noscript}`
-        : `<!doctype html><meta charset="utf-8"><title>Req-Graph</title><script>` +
-          `var ok=${refs},d=${JSON.stringify(destino.ref)},r=null;try{r=localStorage.getItem("req.proyecto")}catch(e){}` +
-          `location.replace("/p/"+(ok.indexOf(r)>=0?r:d)+"/"+location.search)</script>${noscript}`;
+      if (!hayDist()) return sinBuild();
+      // La CSP no admite scripts incrustados: los destinos van en un bloque JSON (que no se ejecuta) y los lee /root.js.
+      const html =
+        `<!doctype html><meta charset="utf-8"><title>Req-Graph</title>` +
+        `<script type="application/json" id="req-destinos">${JSON.stringify({ ok: visibles().map((p) => p.ref), d: destino.ref })}</script>` +
+        `<script src="/root.js"></script><noscript><a href="/p/${destino.ref}/">Abrir ${destino.ref}</a></noscript>`;
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     }
     return json({ error: "no encontrado" }, 404);
