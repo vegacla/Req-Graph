@@ -370,7 +370,7 @@ Orden: las fases 1 y 2 pueden ir en paralelo, pero la 3 depende de la 1, y de la
 
 ## 12. Estado de la implementación
 
-Las fases 0 a 10 están implementadas en la rama `vue-viewer`, con un commit por fase. El visor anterior (`web/index.html` y `web/login.html`) se borró en la fase 10 y el servidor ya solo sirve `web/ui/dist/`.
+Las fases 0 a 10 se implementaron en la rama `vue-viewer`, ya fusionada en `main`, con un commit por fase. El visor anterior (`web/index.html` y `web/login.html`) se borró en la fase 10 y el servidor ya solo sirve `web/ui/dist/`.
 
 | Fase | Commit | Resultado |
 |---|---|---|
@@ -384,7 +384,7 @@ Las fases 0 a 10 están implementadas en la rama `vue-viewer`, con un commit por
 | 7. Detalle | Fase 7 | Detalle del nodo e historial con enlaces entre nodos |
 | 8. Propuestas | Fase 8 | Preguntas, decisiones con «Editar», ítems con el texto original, confirmaciones y toasts |
 | 9. Login y preferencias | Fase 9 | `LoginForm` y compatibilidad verificada con las claves del visor anterior |
-| 10. Cierre | Fase 10 | Se retira el visor anterior, CSP siempre estricta, documentación; la rama no se fusionó |
+| 10. Cierre | Fase 10 | Se retira el visor anterior, CSP siempre estricta, documentación; fusionada en `main` el 10-nov-2026 |
 
 Hay 79 componentes `.vue` (20 primitivos, 6 de layout, 9 de cabecera, 7 de árbol y grafo, 13 de detalle, 13 de propuestas, 1 de autenticación y 8 contenedores, más `App` y la galería) y 30 archivos CSS, ninguno dentro de un componente. El visor tiene 385 tests más 2 de humo contra un servidor real, y el servidor 52.
 
