@@ -4,7 +4,12 @@ import { ref } from "vue";
 // Manija para cambiar el ancho del panel de detalle: con el mouse (arrastrar; doble clic restablece) y con el
 // teclado (flechas y Inicio). No conoce los límites: emite lo que ocurrió y quien la usa decide el ancho.
 defineProps<{ valor: number; min: number; max: number }>();
-const emit = defineEmits<{ mover: [clientX: number]; terminar: []; paso: [direccion: -1 | 1]; restablecer: [] }>();
+const emit = defineEmits<{
+  mover: [clientX: number];
+  terminar: [];
+  paso: [direccion: -1 | 1];
+  restablecer: [];
+}>();
 
 const arrastrando = ref(false);
 const manija = ref<HTMLElement | null>(null);

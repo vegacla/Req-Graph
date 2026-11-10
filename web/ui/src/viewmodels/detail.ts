@@ -28,7 +28,12 @@ export function detalleVM(g: GrafoVista, id: string, mostrarEliminados: boolean)
       titulo: `Contiene (${vivos.length}${eliminados ? ` + ${eliminados} eliminados` : ""})`,
       items: hijos
         .filter((h) => !h.eliminado || mostrarEliminados)
-        .map((h) => ({ id: h.id, titulo: h.titulo, eliminado: h.eliminado, estadoChip: chipEstado(h) })),
+        .map((h) => ({
+          id: h.id,
+          titulo: h.titulo,
+          eliminado: h.eliminado,
+          estadoChip: chipEstado(h),
+        })),
     };
   }
 

@@ -7,7 +7,12 @@ import { useSelection } from "./selection";
 
 export const RETARDO_BUSQUEDA_MS = 140;
 
-const estado = reactive({ texto: "", resultados: [] as ResultadoBusquedaVM[], activo: -1, abierto: false });
+const estado = reactive({
+  texto: "",
+  resultados: [] as ResultadoBusquedaVM[],
+  activo: -1,
+  abierto: false,
+});
 let timer: ReturnType<typeof setTimeout> | undefined;
 let version = 0;
 

@@ -7,7 +7,11 @@ import { historialVM } from "@/viewmodels/history";
 import { useGraph } from "./graph";
 import { usePreferences } from "./preferences";
 
-const hist = reactive({ eventos: [] as EventoHistorial[], cargando: false, error: null as string | null });
+const hist = reactive({
+  eventos: [] as EventoHistorial[],
+  cargando: false,
+  error: null as string | null,
+});
 /** Sube cada vez que algo pide llevar la vista al nodo seleccionado (el grafo lo centra, el árbol lo desplaza). */
 export const pedidoCentrado = ref({ id: null as string | null, n: 0 });
 let version = 0;

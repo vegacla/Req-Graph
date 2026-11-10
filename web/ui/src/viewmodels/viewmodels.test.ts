@@ -23,16 +23,30 @@ describe("árbol", () => {
   test("filas anidadas con cuenta de tareas, chip de estado y selección", () => {
     const f = filasArbol(g(), { seleccionado: "T-1", eliminados: false, colapsados: sinCerrar });
     expect(f.map((x) => x.id)).toEqual(["M-A", "M-B"]);
-    expect(f[0]!).toMatchObject({ tipo: "modulo", cuenta: 1, plegable: true, cerrado: false, estadoChip: null });
+    expect(f[0]!).toMatchObject({
+      tipo: "modulo",
+      cuenta: 1,
+      plegable: true,
+      cerrado: false,
+      estadoChip: null,
+    });
     expect(f[0]!.hijos.map((x) => [x.id, x.seleccionado])).toEqual([["T-1", true]]);
     expect(f[1]!.estadoChip).toBe("aprobado");
     expect(f[0]!.hijos[0]!.cuenta).toBeNull();
   });
 
   test("con eliminados visibles aparecen tachados; un módulo cerrado no trae hijos", () => {
-    const f = filasArbol(g(), { seleccionado: null, eliminados: true, colapsados: new Set(["M-A"]) });
+    const f = filasArbol(g(), {
+      seleccionado: null,
+      eliminados: true,
+      colapsados: new Set(["M-A"]),
+    });
     expect(f[0]!).toMatchObject({ cerrado: true, plegable: true, hijos: [] });
-    const abierto = filasArbol(g(), { seleccionado: null, eliminados: true, colapsados: sinCerrar });
+    const abierto = filasArbol(g(), {
+      seleccionado: null,
+      eliminados: true,
+      colapsados: sinCerrar,
+    });
     expect(abierto[0]!.hijos.map((x) => [x.id, x.eliminado])).toEqual([
       ["T-1", false],
       ["T-2", true],
@@ -82,7 +96,10 @@ describe("detalle", () => {
 
   test("describe qué cambió desde la comparación", () => {
     const grafo = g([
-      diff("T-1", { movido: { desde: "M-B", hacia: "M-A" }, campos: [{ campo: "titulo", antes: "a", despues: "b" }] }),
+      diff("T-1", {
+        movido: { desde: "M-B", hacia: "M-A" },
+        campos: [{ campo: "titulo", antes: "a", despues: "b" }],
+      }),
     ]);
     expect(detalleVM(grafo, "T-1", false)!.avisoCambio).toBe(
       "Desde la comparación: movido desde Título M-B · titulo cambió",
@@ -132,15 +149,22 @@ describe("historial", () => {
     );
     expect(e.titulo).toBe("v1 · Editado");
     expect(e.lineas.map((l) => l.etiqueta)).toEqual(["titulo:", "razón:"]);
-    expect(e.lineas[0]).toMatchObject({ antes: { tipo: "texto", texto: "A" }, despues: { tipo: "texto", texto: "B" } });
+    expect(e.lineas[0]).toMatchObject({
+      antes: { tipo: "texto", texto: "A" },
+      despues: { tipo: "texto", texto: "B" },
+    });
   });
 
   test("crear muestra dónde se creó, y la cascada enlaza al nodo de origen", () => {
     expect(
       eventoVM(ev({ op: "crear", cambios: [{ campo: "padre", antes: undefined, despues: "M-A" }] }), g()).lineas[0],
     ).toMatchObject({ etiqueta: "en", valor: { tipo: "nodo", id: "M-A" } });
-    expect(eventoVM(ev({ op: "crear" }), g()).lineas[0]).toMatchObject({ valor: { tipo: "texto", texto: "raíz" } });
-    expect(eventoVM(ev({ op: "eliminar", cascadaDesde: "M-A" }), g()).lineas[0]).toMatchObject({ nodo: "M-A" });
+    expect(eventoVM(ev({ op: "crear" }), g()).lineas[0]).toMatchObject({
+      valor: { tipo: "texto", texto: "raíz" },
+    });
+    expect(eventoVM(ev({ op: "eliminar", cascadaDesde: "M-A" }), g()).lineas[0]).toMatchObject({
+      nodo: "M-A",
+    });
   });
 
   test("el historial va del más reciente al más antiguo", () => {
@@ -235,7 +259,12 @@ describe("propuestas", () => {
     const vm = preguntaVM(propuesta(), v, ctx());
     expect(vm.formulario).toBeNull();
     expect(vm.puedeEditar).toBe(true);
-    expect(vm.decision).toEqual({ autor: "claudio", texto: "b) No — porque sí", opcion: "b", textoCrudo: "porque sí" });
+    expect(vm.decision).toEqual({
+      autor: "claudio",
+      texto: "b) No — porque sí",
+      opcion: "b",
+      textoCrudo: "porque sí",
+    });
     expect(vm.estadoTono).toBe("exito");
   });
 
@@ -257,7 +286,10 @@ describe("propuestas", () => {
     const cliente = ctx({ rol: "cliente" });
     const vm = propuestaVM(propuesta({ preguntas: [sugerida, pregunta("Q2", { asignadaA: "admin" })] }), cliente);
     expect(vm.preguntas.map((p) => p.id)).toEqual(["Q1"]);
-    expect(vm.preguntas[0]!.formulario).toMatchObject({ etiquetaPrincipal: "Responder", puedeRedirigir: false });
+    expect(vm.preguntas[0]!.formulario).toMatchObject({
+      etiquetaPrincipal: "Responder",
+      puedeRedirigir: false,
+    });
     expect(vm.preguntas[0]!.sugerencia).toBeNull();
     expect(vm.puedeComentar).toBe(false);
     const decidida = propuestaVM(

@@ -37,7 +37,10 @@ beforeAll(simularDialogo);
 
 describe("Button", () => {
   test("variante, tamaño, tipo y estado deshabilitado", async () => {
-    const w = mount(Button, { props: { variante: "primary", pequeno: true }, slots: { default: "Decidir" } });
+    const w = mount(Button, {
+      props: { variante: "primary", pequeno: true },
+      slots: { default: "Decidir" },
+    });
     expect(w.classes()).toEqual(expect.arrayContaining(["rg-button", "rg-button--primary", "rg-button--small"]));
     expect(w.attributes("type")).toBe("button");
     expect(mount(Button, { props: { disabled: true } }).attributes("disabled")).toBeDefined();
@@ -47,7 +50,10 @@ describe("Button", () => {
 
 describe("Chip", () => {
   test("tono y marca", async () => {
-    const w = mount(Chip, { props: { tono: "peligro", marca: true }, slots: { default: "eliminado" } });
+    const w = mount(Chip, {
+      props: { tono: "peligro", marca: true },
+      slots: { default: "eliminado" },
+    });
     expect(w.classes()).toEqual(expect.arrayContaining(["rg-chip--peligro", "rg-chip--mark"]));
     expect(mount(Chip).classes()).toContain("rg-chip--neutro");
   });
@@ -169,7 +175,10 @@ describe("Kbd, Notice y estados", () => {
   test("renderizan su contenido con el rol adecuado", async () => {
     expect(mount(Kbd, { slots: { default: "/" } }).element.tagName).toBe("KBD");
     expect(
-      mount(Notice, { props: { tono: "peligro", alerta: true }, slots: { default: "Eliminado" } }).attributes("role"),
+      mount(Notice, {
+        props: { tono: "peligro", alerta: true },
+        slots: { default: "Eliminado" },
+      }).attributes("role"),
     ).toBe("alert");
     expect(mount(Notice, { slots: { default: "x" } }).classes()).toContain("rg-notice--info");
     expect(mount(LoadingState).text()).toBe("Cargando…");
@@ -294,7 +303,9 @@ describe("Toast", () => {
   });
 
   test("ToastRegion es una región aria-live y reenvía los eventos con el id", async () => {
-    const w = mount(ToastRegion, { props: { toasts: [{ id: 7, tono: "info", mensaje: "Hola", repeticiones: 1 }] } });
+    const w = mount(ToastRegion, {
+      props: { toasts: [{ id: 7, tono: "info", mensaje: "Hola", repeticiones: 1 }] },
+    });
     expect(w.attributes("aria-live")).toBe("polite");
     await w.find("button").trigger("click");
     expect(w.emitted("cerrar")![0]).toEqual([7]);

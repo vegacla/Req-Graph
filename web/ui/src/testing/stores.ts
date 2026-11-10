@@ -4,7 +4,11 @@ import type { Entorno } from "@/stores/preferences";
 
 export function almacenEnMemoria(inicial: Record<string, string> = {}) {
   const datos = new Map(Object.entries(inicial));
-  return { datos, get: (k: string) => datos.get(k) ?? null, set: (k: string, v: string) => void datos.set(k, v) };
+  return {
+    datos,
+    get: (k: string) => datos.get(k) ?? null,
+    set: (k: string, v: string) => void datos.set(k, v),
+  };
 }
 
 export function entornoFalso(opts: { ref?: string; search?: string; guardado?: Record<string, string> } = {}) {

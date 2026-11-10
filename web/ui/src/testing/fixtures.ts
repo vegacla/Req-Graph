@@ -46,7 +46,14 @@ export const estadoEjemplo = (extra: Partial<Estado> = {}): Estado => ({
   propuestas: 0,
   baselines: [{ nombre: "v1", changeset: 1, descripcion: null, fecha: "2026-11-01T10:00:00.000Z" }],
   changesets: [
-    { id: 1, motivo: "Primero", origen: null, autor: null, fecha: "2026-11-01T10:00:00.000Z", eventos: 3 },
+    {
+      id: 1,
+      motivo: "Primero",
+      origen: null,
+      autor: null,
+      fecha: "2026-11-01T10:00:00.000Z",
+      eventos: 3,
+    },
     {
       id: 2,
       motivo: "Segundo cambio con un motivo bastante largo que se recorta al mostrarlo",

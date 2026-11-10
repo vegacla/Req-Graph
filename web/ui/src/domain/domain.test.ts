@@ -29,7 +29,10 @@ describe("grafo", () => {
   test("un nodo que solo cambió de padre cuenta como «movido»", () => {
     const grafo = construirGrafo(nodosEjemplo(), [
       diff("T-1", { movido: { desde: "M-B", hacia: "M-A" } }),
-      diff("T-3", { movido: { desde: "M-A", hacia: "M-B" }, campos: [{ campo: "titulo", antes: "a", despues: "b" }] }),
+      diff("T-3", {
+        movido: { desde: "M-A", hacia: "M-B" },
+        campos: [{ campo: "titulo", antes: "a", despues: "b" }],
+      }),
       diff("M-A", { tipo: "creado" }),
     ]);
     expect(estadoDiff(grafo, "T-1")).toBe("movido");

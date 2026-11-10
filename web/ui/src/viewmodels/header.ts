@@ -37,4 +37,9 @@ export const proyectoOpciones = (ps: ResumenProyecto[]): ProyectoOpcion[] =>
   ps.map((p) => ({ ref: p.ref, etiqueta: `${p.clienteNombre} · ${p.nombre}` }));
 
 export const resultadosVM = (rs: ResultadoBusqueda[]): ResultadoBusquedaVM[] =>
-  rs.map((r) => ({ id: r.id, titulo: r.titulo, eliminado: r.eliminado, ruta: r.ruta.join(" › ") || "raíz" }));
+  rs.map((r) => ({
+    id: r.id,
+    titulo: r.titulo,
+    eliminado: r.eliminado,
+    ruta: r.ruta.join(" › ") || "raíz",
+  }));

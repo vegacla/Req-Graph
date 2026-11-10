@@ -51,7 +51,12 @@ export function useProposals() {
 
   const vm = computed(() =>
     datos.lista.map((p) =>
-      propuestaVM(p, { rol: session.estado.rol, editando, crudo: prefs.crudo, proyecto: workspace.estado.ref }),
+      propuestaVM(p, {
+        rol: session.estado.rol,
+        editando,
+        crudo: prefs.crudo,
+        proyecto: workspace.estado.ref,
+      }),
     ),
   );
 

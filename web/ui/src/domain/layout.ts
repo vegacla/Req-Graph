@@ -79,7 +79,14 @@ export interface Zoom {
   y: number;
 }
 
-export const ZOOM = { min: 0.15, max: 2.5, ajusteMin: 0.2, ajusteMax: 1.2, rueda: 0.0015, paso: 1.25 };
+export const ZOOM = {
+  min: 0.15,
+  max: 2.5,
+  ajusteMin: 0.2,
+  ajusteMax: 1.2,
+  rueda: 0.0015,
+  paso: 1.25,
+};
 
 export const zoomInicial = (): Zoom => ({ k: 1, x: 40, y: 40 });
 

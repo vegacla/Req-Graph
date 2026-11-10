@@ -159,7 +159,12 @@ export interface PreguntaVM {
   contexto: string | null;
   sugerencia: string | null;
   items: ItemVM[];
-  decision: { autor: string | null; texto: string; opcion: string | null; textoCrudo: string } | null;
+  decision: {
+    autor: string | null;
+    texto: string;
+    opcion: string | null;
+    textoCrudo: string;
+  } | null;
   respuestas: { autor: string | null; texto: string }[];
   comentarios: { autor: string; texto: string }[];
   formulario: FormularioVM | null;

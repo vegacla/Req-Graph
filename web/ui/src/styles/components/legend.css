@@ -1,0 +1,47 @@
+@layer components {
+  .rg-legend {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    gap: var(--space-5);
+    padding: var(--space-4) var(--space-6);
+    border-bottom: 1px solid var(--color-border-default);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+  }
+
+  .rg-legend__item {
+    white-space: nowrap;
+  }
+
+  .rg-legend__since {
+    color: var(--color-text-primary);
+  }
+
+  .rg-legend__swatch {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: var(--space-2);
+    border-radius: 2px;
+    vertical-align: -1px;
+  }
+
+  .rg-legend__swatch--exito {
+    background: var(--color-status-added-fg);
+  }
+
+  .rg-legend__swatch--aviso {
+    background: var(--color-status-modified-fg);
+  }
+
+  .rg-legend__swatch--info {
+    background: var(--color-status-moved-fg);
+  }
+
+  .rg-legend__swatch--peligro {
+    background: var(--color-status-removed-fg);
+  }
+}

@@ -78,7 +78,12 @@ export function descartar(id: number): void {
 export function useToasts() {
   return {
     visibles: computed<Toast[]>(() =>
-      visibles().map(({ id, tono, mensaje, repeticiones }) => ({ id, tono, mensaje, repeticiones })),
+      visibles().map(({ id, tono, mensaje, repeticiones }) => ({
+        id,
+        tono,
+        mensaje,
+        repeticiones,
+      })),
     ),
     pendientes: computed(() => Math.max(0, cola.length - TOAST.maxVisibles)),
     exito: (mensaje: string) => agregar("exito", mensaje),

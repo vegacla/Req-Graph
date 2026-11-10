@@ -15,7 +15,9 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const sinContraste = { rules: { "color-contrast": { enabled: false }, region: { enabled: false } } };
+const sinContraste = {
+  rules: { "color-contrast": { enabled: false }, region: { enabled: false } },
+};
 const resultados = [
   { id: "T-1", titulo: "Pagar con tarjeta", eliminado: false, ruta: "Pagos" },
   { id: "T-2", titulo: "Pagar con cheque", eliminado: true, ruta: "Pagos › Antiguos" },

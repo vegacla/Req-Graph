@@ -70,7 +70,9 @@ describe("grafo", () => {
   });
 
   test("un momento guardado que ya no existe vuelve a «Actual»; uno que existe se respeta", async () => {
-    const { api } = await entorno({ guardado: { "p.acme/tienda.at": "cs:9", "p.acme/tienda.since": "v1" } });
+    const { api } = await entorno({
+      guardado: { "p.acme/tienda.at": "cs:9", "p.acme/tienda.since": "v1" },
+    });
     api.estado.mockResolvedValue(estadoEjemplo());
     api.grafo.mockResolvedValue(grafoRespuesta());
     const { usePreferences } = await import("./preferences");
@@ -243,7 +245,10 @@ describe("propuestas", () => {
     p.borrador(q2.clave).opcion = "b";
     const enviado = p.responder(editable);
     await vi.advanceTimersByTimeAsync(0);
-    expect(confirm.estado.actual).toMatchObject({ tipo: "confirmar", opciones: { titulo: "Cambiar la decisión" } });
+    expect(confirm.estado.actual).toMatchObject({
+      tipo: "confirmar",
+      opciones: { titulo: "Cambiar la decisión" },
+    });
     contestar(false);
     await enviado;
     expect(api.anotar).not.toHaveBeenCalled();
@@ -364,7 +369,13 @@ describe("sesión y salida", () => {
     const { useSession } = await import("./session");
     const s = useSession();
     await s.cargar();
-    expect(s.estado).toMatchObject({ nombre: "Ana", rol: "cliente", csrf: "tok", abierto: false, cargado: true });
+    expect(s.estado).toMatchObject({
+      nombre: "Ana",
+      rol: "cliente",
+      csrf: "tok",
+      abierto: false,
+      cargado: true,
+    });
     expect(s.esAdmin).toBe(false);
   });
 
@@ -384,7 +395,10 @@ describe("sesión y salida", () => {
     ir.mockClear();
     useProposals().borrador("P-1/Q1").texto = "a medio escribir";
     const saliendo = salirConConfirmacion();
-    expect(c.estado.actual).toMatchObject({ tipo: "confirmar", opciones: { variante: "destructiva" } });
+    expect(c.estado.actual).toMatchObject({
+      tipo: "confirmar",
+      opciones: { variante: "destructiva" },
+    });
     (c.estado.actual as { resolver: (v: boolean) => void }).resolver(false);
     await saliendo;
     expect(ir).not.toHaveBeenCalled();

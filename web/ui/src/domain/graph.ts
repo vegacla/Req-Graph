@@ -19,7 +19,11 @@ export function construirGrafo(nodos: Nodo[], diff: EntradaDiff[] | null): Grafo
     else hijos.set(k, [n]);
   }
   for (const l of hijos.values()) l.sort((a, b) => a.orden - b.orden);
-  return { nodos: new Map(nodos.map((n) => [n.id, n])), hijos, diff: new Map((diff ?? []).map((d) => [d.id, d])) };
+  return {
+    nodos: new Map(nodos.map((n) => [n.id, n])),
+    hijos,
+    diff: new Map((diff ?? []).map((d) => [d.id, d])),
+  };
 }
 
 export const grafoVacio = (): GrafoVista => construirGrafo([], null);

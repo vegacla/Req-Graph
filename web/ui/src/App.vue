@@ -7,6 +7,7 @@ import PaneSplitter from "@/components/layout/PaneSplitter.vue";
 import EmptyState from "@/components/ui/EmptyState.vue";
 import FeedbackHost from "@/containers/FeedbackHost.vue";
 import HeaderContainer from "@/containers/HeaderContainer.vue";
+import LienzoContainer from "@/containers/LienzoContainer.vue";
 import { useLayoutPrefs } from "@/stores/layout";
 import { usePreferences } from "@/stores/preferences";
 
@@ -46,7 +47,7 @@ const tituloLienzo = computed(() => (prefs.vista === "grafo" ? "Grafo" : "Árbol
           @cambiar="layout.cambiarFuente('arbol', $event)"
         />
       </template>
-      <EmptyState>El árbol y el grafo llegan en las fases 5 y 6 de la migración.</EmptyState>
+      <LienzoContainer />
     </Pane>
 
     <PaneSplitter

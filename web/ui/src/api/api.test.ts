@@ -3,7 +3,12 @@ import { api } from "./endpoints";
 import { ApiError, configurarCliente, query } from "./client";
 
 const respuesta = (cuerpo: unknown, status = 200) =>
-  Promise.resolve(new Response(JSON.stringify(cuerpo), { status, headers: { "content-type": "application/json" } }));
+  Promise.resolve(
+    new Response(JSON.stringify(cuerpo), {
+      status,
+      headers: { "content-type": "application/json" },
+    }),
+  );
 let fetchMock: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
@@ -27,7 +32,10 @@ describe("cliente HTTP", () => {
     await api.anotar("P-0001", "responder", { pregunta: "Q1", opcion: "a" });
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe("/p/acme/tienda/api/propuestas/P-0001/responder");
-    expect(init).toMatchObject({ method: "POST", headers: { "content-type": "application/json", "x-csrf": "tok" } });
+    expect(init).toMatchObject({
+      method: "POST",
+      headers: { "content-type": "application/json", "x-csrf": "tok" },
+    });
     expect(JSON.parse(init.body)).toEqual({ pregunta: "Q1", opcion: "a" });
   });
 

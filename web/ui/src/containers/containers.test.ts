@@ -18,7 +18,11 @@ async function entorno(opts: Parameters<typeof entornoFalso>[0] = {}) {
   const falso = entornoFalso(opts);
   reiniciarPreferencias(falso.entorno);
   api.estado.mockResolvedValue(estadoEjemplo({ propuestas: 2 }));
-  api.grafo.mockResolvedValue({ momento: { changeset: 2, etiqueta: "actual" }, nodos: nodosEjemplo(), diff: null });
+  api.grafo.mockResolvedValue({
+    momento: { changeset: 2, etiqueta: "actual" },
+    nodos: nodosEjemplo(),
+    diff: null,
+  });
   api.historial.mockResolvedValue([]);
   api.proyectos.mockResolvedValue({
     activo: null,
@@ -83,7 +87,10 @@ describe("FeedbackHost", () => {
     const { default: FeedbackHost } = await import("./FeedbackHost.vue");
     const { useConfirm } = await import("@/stores/confirm");
     const w = mount(FeedbackHost, { attachTo: document.body });
-    const texto = useConfirm().pedirTexto({ titulo: "Comentar la propuesta", etiqueta: "Comentario" });
+    const texto = useConfirm().pedirTexto({
+      titulo: "Comentar la propuesta",
+      etiqueta: "Comentario",
+    });
     await flushPromises();
     await w.find("textarea").setValue("ojo con esto");
     await w

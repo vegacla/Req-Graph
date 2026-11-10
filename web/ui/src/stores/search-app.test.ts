@@ -72,7 +72,11 @@ describe("búsqueda", () => {
   test("las flechas se quedan dentro de la lista, Enter elige el activo y un clic elige ese", async () => {
     const { api } = await entorno();
     api.estado.mockResolvedValue(estadoEjemplo());
-    api.grafo.mockResolvedValue({ momento: { changeset: 2, etiqueta: "actual" }, nodos: nodosEjemplo(), diff: null });
+    api.grafo.mockResolvedValue({
+      momento: { changeset: 2, etiqueta: "actual" },
+      nodos: nodosEjemplo(),
+      diff: null,
+    });
     api.historial.mockResolvedValue([]);
     api.buscar.mockResolvedValue([resultado("T-1"), resultado("T-3")]);
     const { useGraph } = await import("./graph");
@@ -129,13 +133,23 @@ describe("diseño: arrastre y teclado", () => {
 describe("arranque", () => {
   test("toma el proyecto de la URL, carga la sesión y los datos, y deja el título del proyecto", async () => {
     const { api } = await entorno();
-    api.yo.mockResolvedValue({ abierto: true, nombre: null, rol: "admin", csrf: "", proyectos: [] });
+    api.yo.mockResolvedValue({
+      abierto: true,
+      nombre: null,
+      rol: "admin",
+      csrf: "",
+      proyectos: [],
+    });
     api.proyectos.mockResolvedValue({
       activo: null,
       proyectos: [{ ref: "acme/tienda", clienteNombre: "ACME", nombre: "Tienda" }],
     });
     api.estado.mockResolvedValue(estadoEjemplo());
-    api.grafo.mockResolvedValue({ momento: { changeset: 2, etiqueta: "actual" }, nodos: nodosEjemplo(), diff: null });
+    api.grafo.mockResolvedValue({
+      momento: { changeset: 2, etiqueta: "actual" },
+      nodos: nodosEjemplo(),
+      diff: null,
+    });
     api.historial.mockResolvedValue([]);
     const { iniciarApp } = await import("./app");
     const { baseActual } = await import("@/api/client");

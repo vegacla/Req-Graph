@@ -24,7 +24,13 @@ export function useSession() {
     async cargar(): Promise<boolean> {
       configurarCliente({ alNoAutorizado: () => navegar.ir("/login") });
       const yo = await api.yo();
-      Object.assign(estado, { rol: yo.rol, nombre: yo.nombre, csrf: yo.csrf, abierto: yo.abierto, cargado: true });
+      Object.assign(estado, {
+        rol: yo.rol,
+        nombre: yo.nombre,
+        csrf: yo.csrf,
+        abierto: yo.abierto,
+        cargado: true,
+      });
       configurarCliente({ csrf: yo.csrf });
       return true;
     },

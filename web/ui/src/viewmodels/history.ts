@@ -16,12 +16,19 @@ export function eventoVM(e: EventoHistorial, g: GrafoVista): EventoVM {
   const lineas: LineaEventoVM[] = [];
   if (e.op === "editar" || e.op === "mover") {
     for (const c of e.cambios.filter((x) => x.campo !== "eliminado")) {
-      lineas.push({ etiqueta: `${c.campo}:`, antes: valorVM(c.antes, g), despues: valorVM(c.despues, g) });
+      lineas.push({
+        etiqueta: `${c.campo}:`,
+        antes: valorVM(c.antes, g),
+        despues: valorVM(c.despues, g),
+      });
     }
   }
   if (e.op === "crear") {
     const p = e.cambios.find((x) => x.campo === "padre");
-    lineas.push({ etiqueta: "en", valor: p ? valorVM(p.despues, g) : { tipo: "texto", texto: "raíz" } });
+    lineas.push({
+      etiqueta: "en",
+      valor: p ? valorVM(p.despues, g) : { tipo: "texto", texto: "raíz" },
+    });
   }
   if (e.razon) lineas.push({ etiqueta: "razón:", valor: { tipo: "texto", texto: e.razon } });
   if (e.cascadaDesde)

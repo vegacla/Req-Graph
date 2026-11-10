@@ -23,7 +23,14 @@ describe("preferencias", () => {
       },
     });
     const { prefs } = crearPreferencias(entorno);
-    expect(prefs).toMatchObject({ at: "v1", since: "cs:1", sel: "T-9", vista: "grafo", elim: true, verProp: true });
+    expect(prefs).toMatchObject({
+      at: "v1",
+      since: "cs:1",
+      sel: "T-9",
+      vista: "grafo",
+      elim: true,
+      verProp: true,
+    });
     expect([...prefs.colapsados]).toEqual(["M-A"]);
   });
 

@@ -8,7 +8,11 @@ defineProps<{
   autocomplete?: string;
   tipo?: "text" | "password" | "search";
 }>();
-const emit = defineEmits<{ "update:modelValue": [valor: string]; enfocar: []; teclear: [e: KeyboardEvent] }>();
+const emit = defineEmits<{
+  "update:modelValue": [valor: string];
+  enfocar: [];
+  teclear: [e: KeyboardEvent];
+}>();
 defineOptions({ inheritAttrs: false });
 </script>
 
