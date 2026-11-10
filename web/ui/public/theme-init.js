@@ -5,7 +5,7 @@
     var t = localStorage.getItem("req.tema");
     if (t === "claro") document.documentElement.dataset.theme = "light";
     else if (t === "oscuro") document.documentElement.dataset.theme = "dark";
-  } catch (e) {
+  } catch {
     // sin localStorage: queda el modo automático
   }
 })();
