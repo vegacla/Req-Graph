@@ -9,8 +9,26 @@ import * as PR from "./propuestas.ts";
 import * as W from "./workspace.ts";
 import { buscar, diferencias, grafoEn, historial } from "./consultas.ts";
 
-const WEB = join(import.meta.dir, "..", "web", "index.html");
-const LOGIN = join(import.meta.dir, "..", "web", "login.html");
+// El visor nuevo (Vue + Vite+) se compila a web/ui/dist. Mientras no exista ese build se sirve el visor anterior.
+const dist = () => process.env.REQ_WEB_DIST || join(import.meta.dir, "..", "web", "ui", "dist");
+const hayDist = () => existsSync(join(dist(), "index.html"));
+const WEB_LEGACY = join(import.meta.dir, "..", "web", "index.html");
+const LOGIN_LEGACY = join(import.meta.dir, "..", "web", "login.html");
+const pagina = (nombre: "index" | "login") => (hayDist() ? join(dist(), `${nombre}.html`) : nombre === "index" ? WEB_LEGACY : LOGIN_LEGACY);
+
+/**
+ * Archivos del build (JS, CSS, tema inicial): públicos, porque la pantalla de login los necesita antes de tener sesión.
+ * Los de /assets/ llevan hash en el nombre y se cachean para siempre.
+ */
+function estatico(ruta: string): Response | null {
+  if (!hayDist() || !(ruta.startsWith("/assets/") || ruta === "/theme-init.js" || ruta === "/favicon.svg")) return null;
+  const base = resolve(dist());
+  const archivo = resolve(base, "." + decodeURIComponent(ruta));
+  if (!archivo.startsWith(base + sep) || !existsSync(archivo)) return new Response("no encontrado", { status: 404 });
+  return new Response(Bun.file(archivo), {
+    headers: { "cache-control": ruta.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache" },
+  });
+}
 
 /** Quién hace la petición. Sin usuarios configurados es el acceso local de confianza (admin, sin nombre). */
 export interface Identidad {
@@ -150,7 +168,7 @@ export function crearManejador(store: Store, ref: string | null = null) {
     if (req.method !== "GET") return json({ error: "solo lectura (salvo responder, comentar y redirigir propuestas)" }, 405);
     try {
       if (p === "/" || p === "/index.html") {
-        return new Response(Bun.file(WEB), { headers: { "content-type": "text/html; charset=utf-8" } });
+        return new Response(Bun.file(pagina("index")), { headers: { "content-type": "text/html; charset=utf-8" } });
       }
       if (p === "/api/estado") {
         const conteo = new Map<number, number>();
@@ -199,8 +217,13 @@ const CABECERAS = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "referrer-policy": "no-referrer",
-  "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 };
+
+/** El visor nuevo no usa scripts ni estilos incrustados; el anterior sí, y solo se sirve mientras no exista el build. */
+const csp = () =>
+  hayDist()
+    ? "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+    : "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 /** Intentos de acceso fallidos: tras MAX_FALLOS seguidos se bloquea esa clave unos minutos. */
 const MAX_FALLOS = 5;
@@ -230,6 +253,7 @@ export function protegido(auth: AuthStore, interno: Manejador) {
   const conCabeceras = (r: Response, seguro: boolean) => {
     const h = new Headers(r.headers);
     for (const [k, v] of Object.entries(CABECERAS)) h.set(k, v);
+    h.set("content-security-policy", csp());
     if (seguro) h.set("strict-transport-security", "max-age=31536000");
     return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
   };
@@ -246,6 +270,11 @@ export function protegido(auth: AuthStore, interno: Manejador) {
       return !o || new URL(o).host === (req.headers.get("x-forwarded-host") ?? url.host);
     };
 
+    if (req.method === "GET") {
+      const f = estatico(p);
+      if (f) return resp(f);
+    }
+
     // ---- modo local abierto
     if (!auth.hayUsuarios()) {
       const proxy = req.headers.has("x-forwarded-for") || req.headers.has("x-forwarded-host") || req.headers.has("forwarded");
@@ -259,7 +288,7 @@ export function protegido(auth: AuthStore, interno: Manejador) {
 
     // ---- con usuarios
     if (p === "/login" && req.method === "GET") {
-      return resp(new Response(Bun.file(LOGIN), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }));
+      return resp(new Response(Bun.file(pagina("login")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }));
     }
     if (p === "/api/login" && req.method === "POST") {
       if (!mismoOrigen() || !(req.headers.get("content-type") ?? "").startsWith("application/json")) return resp(json({ error: "petición no permitida" }, 403));

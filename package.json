@@ -9,7 +9,12 @@
   "scripts": {
     "test": "bun test",
     "serve": "bun src/cli.ts serve",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "web:dev": "bun run --cwd web/ui dev",
+    "web:build": "bun run --cwd web/ui build",
+    "web:test": "bun run --cwd web/ui test",
+    "web:check": "bun run --cwd web/ui check",
+    "web:typecheck": "bun run --cwd web/ui typecheck"
   },
   "devDependencies": {
     "@types/bun": "latest",

@@ -1,0 +1,3 @@
+[test]
+# Solo las pruebas del servidor; las del visor (web/ui) las ejecuta `vp test`
+root = "./test"
