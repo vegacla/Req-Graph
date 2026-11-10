@@ -82,7 +82,7 @@ Campos de un nodo: tipo, título, descripción, estado, criterios de aceptación
 
 ## Arquitectura
 
-Toda la lógica vive en una librería. La CLI, el servidor MCP y la API son capas delgadas encima, así que el agente y el visor ven siempre las mismas reglas.
+Toda la lógica vive en una librería. La CLI y el visor son capas delgadas encima (el servidor MCP quedó descartado).
 
 ```mermaid
 flowchart LR
