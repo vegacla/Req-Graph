@@ -21,7 +21,7 @@ const pagina = (nombre: "index" | "login") => (hayDist() ? join(dist(), `${nombr
  * Los de /assets/ llevan hash en el nombre y se cachean para siempre.
  */
 function estatico(ruta: string): Response | null {
-  if (!hayDist() || !(ruta.startsWith("/assets/") || ruta === "/theme-init.js" || ruta === "/favicon.svg")) return null;
+  if (!hayDist() || !(ruta.startsWith("/assets/") || ruta === "/theme-init.js" || ruta === "/root.js" || ruta === "/favicon.svg")) return null;
   const base = resolve(dist());
   const archivo = resolve(base, "." + decodeURIComponent(ruta));
   if (!archivo.startsWith(base + sep) || !existsSync(archivo)) return new Response("no encontrado", { status: 404 });
@@ -386,10 +386,16 @@ export function crearManejadorWorkspace(): Manejador {
       // El visor recuerda el último proyecto abierto (localStorage), así que la raíz decide en el navegador.
       // Si no hay nada guardado, o ya no existe o no es accesible, va al activo.
       const refs = JSON.stringify(visibles().map((p) => p.ref));
-      const html = `<!doctype html><meta charset="utf-8"><title>Req-Graph</title><script>` +
-        `var ok=${refs},d=${JSON.stringify(destino.ref)},r=null;try{r=localStorage.getItem("req.proyecto")}catch(e){}` +
-        `location.replace("/p/"+(ok.indexOf(r)>=0?r:d)+"/"+location.search)</script>` +
-        `<noscript><a href="/p/${destino.ref}/">Abrir ${destino.ref}</a></noscript>`;
+      const noscript = `<noscript><a href="/p/${destino.ref}/">Abrir ${destino.ref}</a></noscript>`;
+      // Con el visor nuevo la CSP no admite scripts incrustados: los datos van en un bloque JSON (que no se ejecuta)
+      // y los lee /root.js. Sin build se mantiene el script incrustado del visor anterior.
+      const html = hayDist()
+        ? `<!doctype html><meta charset="utf-8"><title>Req-Graph</title>` +
+          `<script type="application/json" id="req-destinos">${JSON.stringify({ ok: visibles().map((p) => p.ref), d: destino.ref })}</script>` +
+          `<script src="/root.js"></script>${noscript}`
+        : `<!doctype html><meta charset="utf-8"><title>Req-Graph</title><script>` +
+          `var ok=${refs},d=${JSON.stringify(destino.ref)},r=null;try{r=localStorage.getItem("req.proyecto")}catch(e){}` +
+          `location.replace("/p/"+(ok.indexOf(r)>=0?r:d)+"/"+location.search)</script>${noscript}`;
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     }
     return json({ error: "no encontrado" }, 404);

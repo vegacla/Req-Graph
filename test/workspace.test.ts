@@ -10,13 +10,17 @@ import * as W from "../src/workspace.ts";
 
 let raiz: string;
 const antes = process.env.REQ_HOME;
+const antesDist = process.env.REQ_WEB_DIST;
 
 beforeAll(() => {
   raiz = mkdtempSync(join(tmpdir(), "req-ws-"));
   process.env.REQ_HOME = join(raiz, "ws");
+  // la raíz cambia según haya o no build del visor nuevo: aquí se prueba el visor anterior, sin depender de web/ui/dist
+  process.env.REQ_WEB_DIST = join(raiz, "sin-build");
 });
 afterAll(() => {
   process.env.REQ_HOME = antes;
+  process.env.REQ_WEB_DIST = antesDist;
   try {
     rmSync(raiz, { recursive: true, force: true });
   } catch {
