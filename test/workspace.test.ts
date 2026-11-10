@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { aplicar } from "../src/aplicar.ts";
@@ -10,13 +10,19 @@ import * as W from "../src/workspace.ts";
 
 let raiz: string;
 const antes = process.env.REQ_HOME;
+const antesDist = process.env.REQ_WEB_DIST;
 
 beforeAll(() => {
   raiz = mkdtempSync(join(tmpdir(), "req-ws-"));
   process.env.REQ_HOME = join(raiz, "ws");
+  // un build mínimo, para no depender de que web/ui/dist esté compilado
+  mkdirSync(join(raiz, "dist"), { recursive: true });
+  writeFileSync(join(raiz, "dist", "index.html"), "<!doctype html><title>visor</title>");
+  process.env.REQ_WEB_DIST = join(raiz, "dist");
 });
 afterAll(() => {
   process.env.REQ_HOME = antes;
+  process.env.REQ_WEB_DIST = antesDist;
   try {
     rmSync(raiz, { recursive: true, force: true });
   } catch {
@@ -97,13 +103,13 @@ describe("workspace", () => {
     const h = crearManejadorWorkspace();
     const get = (p: string) => h(new Request("http://x" + p));
 
-    // la raíz decide en el navegador: el último proyecto guardado, o el activo si no hay o ya no existe
-    const raiz = await get("/");
-    expect(raiz.status).toBe(200);
-    const html = await raiz.text();
-    expect(html).toContain('req.proyecto');
-    expect(html).toContain('["acme/intranet","acme/tienda","beta/app"');
-    expect(html).toContain('d="acme/tienda"');
+    // la raíz decide en el navegador (root.js): el último proyecto guardado, o el activo si no hay o ya no existe
+    const paginaRaiz = await get("/");
+    expect(paginaRaiz.status).toBe(200);
+    const html = await paginaRaiz.text();
+    expect(html).toContain('"ok":["acme/intranet","acme/tienda","beta/app"');
+    expect(html).toContain('"d":"acme/tienda"');
+    expect(html).toContain('<script src="/root.js"></script>');
     const lista = (await (await get("/api/proyectos")).json()) as any;
     expect(lista.proyectos).toHaveLength(4);
     expect((await get("/p/acme/tienda/")).status).toBe(200);

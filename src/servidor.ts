@@ -1,4 +1,4 @@
-// Visor web: API JSON + página estática. Solo lectura, salvo las anotaciones de las propuestas.
+// Visor web: API JSON + el build del visor (web/ui/dist). Solo lectura, salvo las anotaciones de las propuestas.
 
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -9,8 +9,29 @@ import * as PR from "./propuestas.ts";
 import * as W from "./workspace.ts";
 import { buscar, diferencias, grafoEn, historial } from "./consultas.ts";
 
-const WEB = join(import.meta.dir, "..", "web", "index.html");
-const LOGIN = join(import.meta.dir, "..", "web", "login.html");
+// El visor (Vue + Vite+) se compila a web/ui/dist con `bun run web:build`. El servidor sirve ese build tal cual.
+const dist = () => process.env.REQ_WEB_DIST || join(import.meta.dir, "..", "web", "ui", "dist");
+const hayDist = () => existsSync(join(dist(), "index.html"));
+const pagina = (nombre: "index" | "login") => join(dist(), `${nombre}.html`);
+
+export const MENSAJE_SIN_BUILD =
+  "El visor no está compilado. Ejecuta `bun run web:install` y `bun run web:build` en la carpeta de Req-Graph, y vuelve a cargar.";
+const sinBuild = () =>
+  new Response(MENSAJE_SIN_BUILD, { status: 503, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+
+/**
+ * Archivos del build (JS, CSS, tema inicial): públicos, porque la pantalla de login los necesita antes de tener sesión.
+ * Los de /assets/ llevan hash en el nombre y se cachean para siempre.
+ */
+function estatico(ruta: string): Response | null {
+  if (!hayDist() || !(ruta.startsWith("/assets/") || ruta === "/theme-init.js" || ruta === "/root.js" || ruta === "/favicon.svg")) return null;
+  const base = resolve(dist());
+  const archivo = resolve(base, "." + decodeURIComponent(ruta));
+  if (!archivo.startsWith(base + sep) || !existsSync(archivo)) return new Response("no encontrado", { status: 404 });
+  return new Response(Bun.file(archivo), {
+    headers: { "cache-control": ruta.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache" },
+  });
+}
 
 /** Quién hace la petición. Sin usuarios configurados es el acceso local de confianza (admin, sin nombre). */
 export interface Identidad {
@@ -150,7 +171,8 @@ export function crearManejador(store: Store, ref: string | null = null) {
     if (req.method !== "GET") return json({ error: "solo lectura (salvo responder, comentar y redirigir propuestas)" }, 405);
     try {
       if (p === "/" || p === "/index.html") {
-        return new Response(Bun.file(WEB), { headers: { "content-type": "text/html; charset=utf-8" } });
+        if (!hayDist()) return sinBuild();
+        return new Response(Bun.file(pagina("index")), { headers: { "content-type": "text/html; charset=utf-8" } });
       }
       if (p === "/api/estado") {
         const conteo = new Map<number, number>();
@@ -199,8 +221,11 @@ const CABECERAS = {
   "x-content-type-options": "nosniff",
   "x-frame-options": "DENY",
   "referrer-policy": "no-referrer",
-  "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
 };
+
+/** El visor no usa scripts ni estilos incrustados: la política no admite ninguno. */
+const csp = () =>
+  "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 
 /** Intentos de acceso fallidos: tras MAX_FALLOS seguidos se bloquea esa clave unos minutos. */
 const MAX_FALLOS = 5;
@@ -230,6 +255,7 @@ export function protegido(auth: AuthStore, interno: Manejador) {
   const conCabeceras = (r: Response, seguro: boolean) => {
     const h = new Headers(r.headers);
     for (const [k, v] of Object.entries(CABECERAS)) h.set(k, v);
+    h.set("content-security-policy", csp());
     if (seguro) h.set("strict-transport-security", "max-age=31536000");
     return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
   };
@@ -246,6 +272,11 @@ export function protegido(auth: AuthStore, interno: Manejador) {
       return !o || new URL(o).host === (req.headers.get("x-forwarded-host") ?? url.host);
     };
 
+    if (req.method === "GET") {
+      const f = estatico(p);
+      if (f) return resp(f);
+    }
+
     // ---- modo local abierto
     if (!auth.hayUsuarios()) {
       const proxy = req.headers.has("x-forwarded-for") || req.headers.has("x-forwarded-host") || req.headers.has("forwarded");
@@ -259,7 +290,8 @@ export function protegido(auth: AuthStore, interno: Manejador) {
 
     // ---- con usuarios
     if (p === "/login" && req.method === "GET") {
-      return resp(new Response(Bun.file(LOGIN), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }));
+      if (!hayDist()) return resp(sinBuild());
+      return resp(new Response(Bun.file(pagina("login")), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }));
     }
     if (p === "/api/login" && req.method === "POST") {
       if (!mismoOrigen() || !(req.headers.get("content-type") ?? "").startsWith("application/json")) return resp(json({ error: "petición no permitida" }, 403));
@@ -315,6 +347,7 @@ export function servir(dbPath: string, port: number, auth = new AuthStore(rutaAu
 }
 
 function avisoAcceso(auth: AuthStore) {
+  if (!hayDist()) console.log(`  AVISO: ${MENSAJE_SIN_BUILD}`);
   console.log(
     auth.hayUsuarios()
       ? `  acceso con usuario y contraseña (${auth.usuarios().filter((u) => u.activo).length} usuario(s))`
@@ -356,11 +389,12 @@ export function crearManejadorWorkspace(): Manejador {
       if (!destino) return json({ error: "no tienes proyectos asignados" }, 404);
       // El visor recuerda el último proyecto abierto (localStorage), así que la raíz decide en el navegador.
       // Si no hay nada guardado, o ya no existe o no es accesible, va al activo.
-      const refs = JSON.stringify(visibles().map((p) => p.ref));
-      const html = `<!doctype html><meta charset="utf-8"><title>Req-Graph</title><script>` +
-        `var ok=${refs},d=${JSON.stringify(destino.ref)},r=null;try{r=localStorage.getItem("req.proyecto")}catch(e){}` +
-        `location.replace("/p/"+(ok.indexOf(r)>=0?r:d)+"/"+location.search)</script>` +
-        `<noscript><a href="/p/${destino.ref}/">Abrir ${destino.ref}</a></noscript>`;
+      if (!hayDist()) return sinBuild();
+      // La CSP no admite scripts incrustados: los destinos van en un bloque JSON (que no se ejecuta) y los lee /root.js.
+      const html =
+        `<!doctype html><meta charset="utf-8"><title>Req-Graph</title>` +
+        `<script type="application/json" id="req-destinos">${JSON.stringify({ ok: visibles().map((p) => p.ref), d: destino.ref })}</script>` +
+        `<script src="/root.js"></script><noscript><a href="/p/${destino.ref}/">Abrir ${destino.ref}</a></noscript>`;
       return new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
     }
     return json({ error: "no encontrado" }, 404);

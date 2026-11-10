@@ -1,0 +1,26 @@
+{
+  "name": "req-graph-ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Visor web de Req-Graph (Vue 3 + Vite+)",
+  "type": "module",
+  "scripts": {
+    "dev": "vp dev",
+    "build": "bun scripts/build-tokens.ts && vp build",
+    "test": "vp test",
+    "check": "vp check",
+    "typecheck": "vue-tsc --noEmit",
+    "tokens": "bun scripts/build-tokens.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "@vitejs/plugin-vue": "^6.0.10",
+    "@vue/test-utils": "^2.5.1",
+    "happy-dom": "^21.0.4",
+    "typescript": "~5.9.0",
+    "vite-plus": "^1.5.1",
+    "vitest-axe": "^0.1.0",
+    "vue": "^3.5.45",
+    "vue-tsc": "^3.3.14"
+  }
+}

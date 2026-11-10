@@ -96,9 +96,9 @@ Toda la lógica vive en una librería. La CLI, el servidor MCP y la API son capa
 - **Red:** el servidor escucha solo en `127.0.0.1`. Para exponerlo se exige autenticación y HTTPS mediante un proxy (Caddy o cloudflared), con cookies seguras y protección CSRF.
 - **CLI:** sigue siendo acceso local de confianza, como admin.
 
-Nota: el diagrama de arquitectura de arriba aún muestra un MCP y una API autenticada. El MCP sigue descartado y no habrá API de escritura del grafo.
+Nota: el diagrama de arquitectura de arriba aún muestra un MCP y una API autenticada. El MCP sigue descartado y no habrá API de escritura del grafo (el diagrama es un elemento incrustado y no se edita desde este archivo).
 
-**Stack y despliegue.** TypeScript sobre Bun, SQLite embebido (`bun:sqlite`) y un visor en HTML y JavaScript sin dependencias. Se instala con `bun install` y `bun link`, que deja el comando `req` disponible. Cada proyecto guarda su grafo en un `req-graph.db`, que se respalda copiando el archivo.
+**Stack y despliegue.** TypeScript sobre Bun y SQLite embebido (`bun:sqlite`). El visor es una aplicación Vue 3 compilada con Vite+ (`web/ui/`): sus herramientas son solo de desarrollo y el servidor únicamente sirve el resultado (`web/ui/dist/`), así que en ejecución no hay dependencias. Se instala con `bun install` y `bun link`, que deja el comando `req` disponible; el visor se compila con `bun run web:install` y `bun run web:build`, y hay que repetir el build si cambia `web/ui/`. Cada proyecto guarda su grafo en un `req-graph.db`, que se respalda copiando el archivo.
 
 ## Alcance funcional
 
@@ -121,6 +121,7 @@ El MVP ya cubre el ciclo completo de escribir, versionar, consultar y ver el gra
 | Núcleo | Decisiones, respuestas del cliente y comentarios (tabla `anotaciones`, append-only); solo las decisiones llegan al grafo, y quedan en el motivo del changeset | Hecho (CLI) |
 | Visor | Responder, decidir, comentar y redirigir preguntas desde el panel de Propuestas | Hecho |
 | Visor | Ancho de paneles con el mouse y tamaño de letra por panel (A− / A+) | Hecho |
+| Visor | Migración a Vue 3 con Vite+: componentes sin estilos, design tokens con tema claro y oscuro, árbol navegable con teclado, confirmaciones y toasts propios | Hecho |
 | Agente | Flujo transcripción → changeset propuesto, con revisión humana antes de aplicar | En curso: propuestas con revisión y aprobación listas (`req propuesta`); falta probarlas con transcripciones reales |
 | Núcleo | Varios clientes y varios proyectos por cliente, cada uno con su base, `imports/` y `exports/` (carpeta `workspace/` del repositorio, versionada junto con el código; el repositorio debe ser privado) | Hecho |
 | Agente | `req importar`: el material de entrada queda en la carpeta del proyecto y su ruta sirve de `origen` | Hecho |
@@ -186,10 +187,12 @@ El producto funciona si el alcance se mantiene al día sin esfuerzo y nadie pier
 
 ## Estado actual y siguientes pasos
 
-El proyecto está en [github.com/vegacla/Req-Graph](https://github.com/vegacla/Req-Graph) (privado) con 33 tests pasando. Está instalado en local (Bun 1.4.4 y comando `req` global), con la skill copiada a `~/.claude/skills/req-graph`. El workspace está en la carpeta `workspace/` del repositorio, con proyectos de ejemplo (`demo/autopartes`, `demo/intranet`) y el proyecto real `hospital-ancud/sgm`, cuyo anexo técnico ya se extrajo como propuesta. El visor corre en http://localhost:3000.
+El proyecto está en [github.com/vegacla/Req-Graph](https://github.com/vegacla/Req-Graph) (privado) con 52 tests del servidor y 385 del visor pasando. Está instalado en local (Bun 1.4.4 y comando `req` global), con la skill copiada a `~/.claude/skills/req-graph`. El workspace está en la carpeta `workspace/` del repositorio, con proyectos de ejemplo (`demo/autopartes`, `demo/intranet`) y el proyecto real `hospital-ancud/sgm`, cuyo anexo técnico ya se extrajo como propuesta. El visor (Vue 3, fusionado en `main`) corre en http://localhost:3000 tras `bun run web:build`.
 
 - [x] Instalar Bun y dejar el MVP funcionando en local, con ejemplos
 - [x] Decidir dónde corre el agente que escribe: en local, por la CLI
+- [x] Migrar el visor a Vue 3 y fusionarlo en `main` (10-nov-2026)
+- [ ] Revisar a mano en un navegador lo que los tests no cubren: aspecto claro y oscuro, arrastre de la manija y del grafo, tooltips en los bordes, animaciones y diseño con menos de 900 px
 - [ ] Probar el flujo completo con las transcripciones de un proyecto real y ajustar las convenciones de la skill
 - [x] Decidir si el cliente verá el visor: sí, solo las preguntas dirigidas por el admin
 - [x] Fase C: interfaz para responder, decidir, comentar y redirigir preguntas desde el visor

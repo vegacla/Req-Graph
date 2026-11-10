@@ -1,0 +1,6 @@
+@layer components {
+  .rg-icon {
+    display: block;
+    flex: none;
+  }
+}

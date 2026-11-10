@@ -20,7 +20,11 @@ Requiere [Bun](https://bun.sh) 1.1 o superior. No tiene dependencias en tiempo d
 git clone https://github.com/vegacla/req-graph && cd req-graph
 bun install
 bun link              # deja el comando `req` disponible globalmente
+bun run web:install   # solo para el visor: sus herramientas de desarrollo (Vue, Vite+)
+bun run web:build     # compila el visor en web/ui/dist (hay que repetirlo si cambia web/ui)
 ```
+
+La CLI no necesita el visor. `req serve` sí necesita el build: si falta, el servidor avisa y las páginas responden con cómo compilarlo.
 
 ## Proyectos, imports y exports
 
@@ -97,6 +101,28 @@ req propuesta crear nuevo.json --reemplaza P-0001  # incorpora decisiones, conse
 Fases de una propuesta pendiente: **`esperando-respuesta`** (quedan preguntas sin decidir), **`revisar`** (hay decisiones que el agente aún no incorporó) y **`lista`** (se puede aprobar). `req propuesta aplicar` no aplica en las dos primeras, salvo con `--forzar`. Las decisiones incorporadas quedan escritas en el motivo del changeset y, por tanto, en el historial de los nodos. Las respuestas se guardan en la tabla `anotaciones` de la base del proyecto (append-only).
 
 La CLI actúa como admin (`--como cliente` simula al cliente): es acceso local de confianza y no usa los usuarios del visor.
+
+## El visor
+
+Es una aplicación Vue 3 en `web/ui/`, compilada con [Vite+](https://viteplus.dev) (`vp`). El servidor solo sirve el resultado (`web/ui/dist/`), así que en ejecución no hay dependencias.
+
+```bash
+bun run web:dev         # servidor de desarrollo (Vite+), con proxy a `req serve` en el puerto 3000
+bun run web:test        # pruebas del visor (Vitest, dentro de Vite+)
+bun run web:check       # lint y formato (Oxlint y Oxfmt)
+bun run web:typecheck   # tipos de los .vue (vue-tsc)
+bun run web:tokens      # regenera el CSS de los design tokens
+bun run web:build       # compila a web/ui/dist
+```
+
+Cómo está armado (el plan completo, con lo que se decidió y por qué, está en `docs/Plan de migración del visor a Vue.md`):
+
+- **Capas.** `api/` (HTTP), `domain/` (reglas puras), `viewmodels/` (de dominio a datos listos para pintar), `stores/` (estado, polling, preferencias), `containers/` (conectan stores con componentes) y `components/` (presentación pura: reciben props y emiten eventos). Un test revisa que los componentes no importen `api/`, `stores/` ni `domain/`.
+- **Sin estilos en los componentes.** Ningún `.vue` tiene `<style>`, `style=` ni `:style`; todo el CSS está en `src/styles/` con clases `rg-*` (BEM). Los valores dinámicos (ancho del panel, escala de letra, posición de un tooltip) se escriben como variables CSS desde un único composable.
+- **Design tokens y temas.** `web/ui/tokens/tokens.json` es la fuente única y genera el CSS del tema claro, el oscuro y el automático (según el sistema). Los tests exigen los mismos tokens en ambos temas y contraste WCAG AA en 28 pares de colores.
+- **Diálogos y avisos propios.** Confirmaciones (`<dialog>` nativo), peticiones de texto y toasts reemplazan a `alert()`, `prompt()` y `confirm()`, que un test prohíbe.
+- **Galería.** Con `bun run web:dev`, `/gallery.html` muestra cada componente en claro y oscuro a la vez.
+- **Prueba de humo.** `REQ_SMOKE_URL=http://127.0.0.1:3000 bun run web:test` (con `req serve` en marcha) monta la aplicación contra el servidor real.
 
 ## Preferencias del visor
 
@@ -209,7 +235,7 @@ src/
   cli.ts        comando `req`
   servidor.ts   API (lectura, más las anotaciones de propuestas), sesiones y visor
   auth.ts       Usuarios, permisos por proyecto y sesiones (base propia, fuera de git)
-web/index.html  visor (HTML + JS sin dependencias)
+web/ui/         visor: Vue 3 + Vite+ (api, domain, viewmodels, stores, containers, components, styles, tokens)
 skills/         instrucciones para el agente
 ```
 

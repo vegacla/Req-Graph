@@ -1,0 +1,44 @@
+@layer components {
+  .rg-chip {
+    display: inline-block;
+    flex: none;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-pill);
+    background: var(--color-bg-subtle);
+    color: var(--color-text-muted);
+    font-size: calc(var(--font-size-xs) * var(--k, 1));
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  .rg-chip--mark {
+    border-radius: var(--radius-sm);
+    font-size: calc(var(--font-size-xs) * var(--k, 1) * 0.95);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .rg-chip--neutro {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-muted);
+  }
+
+  .rg-chip--exito {
+    background: var(--color-success-bg);
+    color: var(--color-success-fg);
+  }
+
+  .rg-chip--info {
+    background: var(--color-info-bg);
+    color: var(--color-info-fg);
+  }
+
+  .rg-chip--aviso {
+    background: var(--color-warning-bg);
+    color: var(--color-warning-fg);
+  }
+
+  .rg-chip--peligro {
+    background: var(--color-danger-bg);
+    color: var(--color-danger-fg);
+  }
+}

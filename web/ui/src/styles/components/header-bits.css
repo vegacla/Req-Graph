@@ -1,0 +1,50 @@
+@layer components {
+  .rg-proposals-button {
+    padding: var(--space-2) var(--space-5);
+    border: 1px solid var(--color-status-modified-fg);
+    border-radius: var(--radius-pill);
+    background: var(--color-status-modified-bg);
+    color: var(--color-status-modified-fg);
+    font-size: var(--font-size-md);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .rg-proposals-button--on {
+    background: var(--color-status-modified-fg);
+    color: var(--color-bg-surface);
+  }
+
+  .rg-session {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+  }
+
+  .rg-session__who {
+    color: var(--color-text-muted);
+  }
+
+  .rg-live {
+    display: inline-block;
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--color-status-added-fg);
+    transition: box-shadow var(--motion-duration-base) var(--motion-easing-standard);
+  }
+
+  .rg-live--pulse {
+    box-shadow: 0 0 0 5px var(--color-status-added-bg);
+  }
+
+  .rg-summary {
+    color: var(--color-text-muted);
+    font-size: var(--font-size-md);
+    white-space: nowrap;
+  }
+}

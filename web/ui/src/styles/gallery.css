@@ -1,0 +1,44 @@
+/* Solo para la galería de componentes (desarrollo). */
+@layer layout {
+  .rg-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+    min-height: 100%;
+  }
+
+  .rg-gallery__theme {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding: var(--space-7);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+  }
+
+  .rg-gallery__heading {
+    margin: 0;
+    font-size: var(--font-size-xl);
+  }
+
+  .rg-gallery__title {
+    margin: var(--space-5) 0 0;
+    color: var(--color-text-muted);
+    font-size: var(--font-size-sm);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .rg-gallery__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-5);
+  }
+
+  .rg-gallery__stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    max-width: 360px;
+  }
+}

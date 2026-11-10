@@ -1,0 +1,71 @@
+@layer components {
+  .rg-toast-region {
+    position: fixed;
+    right: var(--space-6);
+    bottom: var(--space-6);
+    z-index: var(--z-toast);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    width: min(360px, calc(100vw - 32px));
+    pointer-events: none;
+  }
+
+  .rg-toast {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-5);
+    padding: var(--space-5);
+    border-radius: var(--radius-lg);
+    background: var(--color-info-bg);
+    box-shadow: var(--shadow-2);
+    color: var(--color-info-fg);
+    pointer-events: auto;
+  }
+
+  .rg-toast--exito {
+    background: var(--color-success-bg);
+    color: var(--color-success-fg);
+  }
+
+  .rg-toast--info {
+    background: var(--color-info-bg);
+    color: var(--color-info-fg);
+  }
+
+  .rg-toast--peligro {
+    background: var(--color-danger-bg);
+    color: var(--color-danger-fg);
+  }
+
+  .rg-toast__message {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .rg-toast__count {
+    margin-left: var(--space-3);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .rg-toast__close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .rg-toast__close:hover {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
+  }
+}

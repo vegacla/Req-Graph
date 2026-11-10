@@ -10,3 +10,7 @@ node_modules/
 
 # Usuarios y sesiones del visor: nunca al repositorio
 workspace/.req/
+
+# Visor nuevo (Vue + Vite+): el build y las dependencias no se versionan
+web/ui/dist/
+web/ui/node_modules/

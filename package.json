@@ -1,7 +1,7 @@
 {
   "name": "req-graph",
   "version": "0.1.0",
-  "description": "Grafo de requerimientos versionado (módulos → tareas), editable por LLMs vía CLI, con visor web de solo lectura.",
+  "description": "Grafo de requerimientos versionado (módulos → tareas), editable por LLMs vía CLI, con visor web (Vue) para revisar propuestas y responder preguntas.",
   "type": "module",
   "bin": {
     "req": "./src/cli.ts"
@@ -9,7 +9,14 @@
   "scripts": {
     "test": "bun test",
     "serve": "bun src/cli.ts serve",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "web:dev": "bun run --cwd web/ui dev",
+    "web:build": "bun run --cwd web/ui build",
+    "web:test": "bun run --cwd web/ui test",
+    "web:check": "bun run --cwd web/ui check",
+    "web:typecheck": "bun run --cwd web/ui typecheck",
+    "web:tokens": "bun run --cwd web/ui tokens",
+    "web:install": "bun install --cwd web/ui"
   },
   "devDependencies": {
     "@types/bun": "latest",

@@ -1,0 +1,44 @@
+@layer components {
+  .rg-dialog {
+    width: min(440px, calc(100vw - 32px));
+    padding: 0;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-3);
+    color: var(--color-text-primary);
+  }
+
+  .rg-dialog::backdrop {
+    background: var(--color-overlay-scrim);
+  }
+
+  .rg-dialog__panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    padding: var(--space-6);
+  }
+
+  .rg-dialog__title {
+    margin: 0;
+    font-size: var(--font-size-lg);
+  }
+
+  .rg-dialog__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  .rg-dialog__message {
+    margin: 0;
+    color: var(--color-text-secondary);
+  }
+
+  .rg-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-4);
+  }
+}
