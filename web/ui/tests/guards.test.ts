@@ -69,3 +69,30 @@ describe("controles y diálogos propios", () => {
     }
   });
 });
+
+describe("estilos", () => {
+  const css = archivos(join(SRC, "styles"), /\.css$/);
+
+  test("no hay colores literales fuera de tokens.json", () => {
+    for (const p of css) {
+      expect(leer(p), rel(p)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/);
+    }
+  });
+
+  test("las clases rg-* de los componentes y las del CSS coinciden", () => {
+    const usadas = new Set<string>();
+    for (const p of archivos(SRC, /\.(vue|ts)$/)) {
+      if (p.endsWith(".test.ts")) continue;
+      for (const m of leer(p).matchAll(/\brg-[a-z0-9_-]*/g)) usadas.add(m[0]);
+    }
+    const definidas = new Set<string>();
+    for (const p of css) for (const m of leer(p).matchAll(/\.(rg-[a-z0-9_-]+)/g)) definidas.add(m[1]!);
+    // una clase que termina en "-" viene de una plantilla dinámica (`rg-chip--${variante}`) y vale como prefijo
+    const cubierta = (clase: string) => [...usadas].some((u) => (u.endsWith("-") ? clase.startsWith(u) : u === clase));
+    for (const u of usadas) {
+      const existe = u.endsWith("-") ? [...definidas].some((d) => d.startsWith(u)) : definidas.has(u);
+      expect(existe, `clase usada sin CSS: ${u}`).toBe(true);
+    }
+    for (const d of definidas) expect(cubierta(d), `CSS sin uso: ${d}`).toBe(true);
+  });
+});

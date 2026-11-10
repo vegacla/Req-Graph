@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref } from "vue";
-const n = ref(1);
+import ThemeSwitch from "@/components/header/ThemeSwitch.vue";
+import { useTheme } from "@/stores/theme";
+
+const tema = useTheme();
 </script>
+
 <template>
-  <button @click="n++">{{ n }}</button>
+  <ThemeSwitch :model-value="tema.estado.tema" @update:model-value="tema.fijar" />
 </template>

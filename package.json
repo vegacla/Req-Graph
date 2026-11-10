@@ -14,7 +14,8 @@
     "web:build": "bun run --cwd web/ui build",
     "web:test": "bun run --cwd web/ui test",
     "web:check": "bun run --cwd web/ui check",
-    "web:typecheck": "bun run --cwd web/ui typecheck"
+    "web:typecheck": "bun run --cwd web/ui typecheck",
+    "web:tokens": "bun run --cwd web/ui tokens"
   },
   "devDependencies": {
     "@types/bun": "latest",

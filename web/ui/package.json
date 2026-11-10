@@ -6,10 +6,11 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "vp build",
+    "build": "bun scripts/build-tokens.ts && vp build",
     "test": "vp test",
     "check": "vp check",
-    "typecheck": "vue-tsc --noEmit"
+    "typecheck": "vue-tsc --noEmit",
+    "tokens": "bun scripts/build-tokens.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

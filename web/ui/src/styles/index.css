@@ -1,0 +1,6 @@
+/* Orden de capas: lo último gana. Los componentes nunca traen estilos propios: todo está aquí. */
+@layer tokens, base, layout, components, states;
+
+@import "./generated/tokens.css";
+@import "./base.css";
+@import "./components/theme-switch.css";
