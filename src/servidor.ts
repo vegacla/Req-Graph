@@ -1,33 +1,93 @@
 // Visor web: API JSON + página estática. Solo lectura, salvo las anotaciones de las propuestas.
 
 import { existsSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
+import { AuthStore, puedeVer, rutaAuth, type Usuario } from "./auth.ts";
 import { Store } from "./db.ts";
+import type { Rol } from "./model.ts";
 import * as PR from "./propuestas.ts";
 import * as W from "./workspace.ts";
 import { buscar, diferencias, grafoEn, historial } from "./consultas.ts";
 
 const WEB = join(import.meta.dir, "..", "web", "index.html");
+const LOGIN = join(import.meta.dir, "..", "web", "login.html");
 
-export function crearManejador(store: Store) {
+/** Quién hace la petición. Sin usuarios configurados es el acceso local de confianza (admin, sin nombre). */
+export interface Identidad {
+  nombre: string | null;
+  rol: Rol;
+  usuario: Usuario | null;
+}
+export const LOCAL: Identidad = { nombre: null, rol: "admin", usuario: null };
+
+const json = (datos: unknown, status = 200, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(datos), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...extra },
+  });
+
+/**
+ * @param ref "cliente/proyecto" de esta base, para decidir si un cliente puede abrirla. Una base suelta (sin ref)
+ *            solo la ven los admin.
+ */
+export function crearManejador(store: Store, ref: string | null = null) {
   /** Carpeta del proyecto (la de la base); vacía si la base es en memoria. */
   const dirProy = store.db.filename && store.db.filename !== ":memory:" ? dirname(store.db.filename) : null;
   const pendientes = () => (dirProy ? PR.pendientes(dirProy) : []);
 
-  const json = (datos: unknown, status = 200) =>
-    new Response(JSON.stringify(datos), {
-      status,
-      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-    });
+  /** Lo que ve cada rol de las propuestas. El cliente solo recibe las preguntas que se le dirigieron. */
+  const vistaPropuestas = (yo: Identidad) => {
+    const todas = pendientes().map((pr) => ({ pr, anots: store.anotaciones(pr.id) }));
+    if (yo.rol === "admin") {
+      return todas.map(({ pr, anots }) => {
+        const rev = PR.revisar(store, pr);
+        return {
+          id: pr.id,
+          creada: pr.creada,
+          motivo: pr.changeset.motivo,
+          origen: pr.changeset.origen ?? null,
+          autor: pr.changeset.autor ?? null,
+          desactualizada: PR.desactualizada(store, pr),
+          fase: PR.fase(pr, anots),
+          preguntas: PR.vistaPreguntas(pr, anots),
+          comentarios: anots.filter((a) => a.tipo === "comentario" && !a.pregunta),
+          aplicable: rev.ok,
+          errores: rev.errores,
+          advertencias: rev.advertencias,
+          cambios: rev.cambios,
+        };
+      });
+    }
+    return todas
+      .map(({ pr, anots }) => ({
+        id: pr.id,
+        creada: pr.creada,
+        motivo: `Preguntas de la propuesta ${pr.id}`,
+        origen: null,
+        autor: null,
+        desactualizada: false,
+        fase: null,
+        // sin la decisión del admin ni sus comentarios internos: solo lo que el cliente dijo y comentó
+        preguntas: PR.vistaPreguntas(pr, anots)
+          .filter((v) => v.asignadaA === "cliente")
+          .map((v) => ({ ...v, decision: null, comentarios: v.comentarios.filter((c) => c.rol === "cliente") })),
+        comentarios: [],
+        aplicable: true,
+        errores: [],
+        advertencias: [],
+        cambios: [],
+      }))
+      .filter((x) => x.preguntas.length);
+  };
 
   type Accion = "responder" | "comentar" | "redirigir";
 
   /**
    * Escritura desde el visor: solo respuestas, decisiones, comentarios y redirecciones (anotaciones append-only).
-   * Aprobar o rechazar propuestas sigue siendo cosa de la CLI. El rol viene en la petición y aún no se autentica (fase D):
-   * por eso solo se exige JSON del mismo origen, para que otra página abierta en el navegador no pueda escribir.
+   * Aprobar o rechazar propuestas sigue siendo cosa de la CLI. El rol y el autor salen de la sesión, nunca de la petición.
+   * Además se exige JSON del mismo origen, para que otra página abierta en el navegador no pueda escribir.
    */
-  const anotar = async (req: Request, id: string, accion: Accion): Promise<Response> => {
+  const anotar = async (req: Request, id: string, accion: Accion, yo: Identidad): Promise<Response> => {
     const origen = req.headers.get("origin");
     if (origen && new URL(origen).host !== new URL(req.url).host) return json({ error: "origen no permitido" }, 403);
     if (!(req.headers.get("content-type") ?? "").startsWith("application/json")) return json({ error: "se espera JSON" }, 415);
@@ -41,8 +101,8 @@ export function crearManejador(store: Store) {
     const prop = PR.buscarPropuesta(dirProy, id);
     if (!prop) return json({ error: `no existe la propuesta ${id}` }, 404);
     const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
-    const rol = b?.rol === "cliente" ? "cliente" : "admin";
-    const autor = str(b?.autor) ?? null;
+    const rol = yo.rol;
+    const autor = yo.nombre ?? str(b?.autor) ?? null; // con sesión manda el usuario; el acceso local sin usuarios puede firmar a mano
     const q = str(b?.pregunta);
     let r;
     if (accion === "responder") {
@@ -61,11 +121,12 @@ export function crearManejador(store: Store) {
     return json({ ok: true, id: r.id, fase: PR.fase(prop, store.anotaciones(prop.id)) });
   };
 
-  return async (req: Request): Promise<Response> => {
+  return async (req: Request, yo: Identidad = LOCAL): Promise<Response> => {
     const url = new URL(req.url);
     const p = url.pathname;
+    if (yo.usuario && !puedeVer(yo.usuario, ref)) return json({ error: "no tienes acceso a este proyecto" }, 403);
     const mp = /^\/api\/propuestas\/([^/]+)\/(responder|comentar|redirigir)$/.exec(p);
-    if (req.method === "POST" && mp) return anotar(req, decodeURIComponent(mp[1]!), mp[2]! as Accion);
+    if (req.method === "POST" && mp) return anotar(req, decodeURIComponent(mp[1]!), mp[2]! as Accion, yo);
     if (req.method !== "GET") return json({ error: "solo lectura (salvo responder, comentar y redirigir propuestas)" }, 405);
     try {
       if (p === "/" || p === "/index.html") {
@@ -79,33 +140,12 @@ export function crearManejador(store: Store) {
           ultimoSeq: store.ultimoSeq(),
           ultimoChangeset: store.ultimoChangeset(),
           anotaciones: store.anotaciones().length,
-          propuestas: pendientes().length,
+          propuestas: vistaPropuestas(yo).length,
           baselines: store.baselines(),
           changesets: store.changesets().map((c) => ({ ...c, eventos: conteo.get(c.id) ?? 0 })),
         });
       }
-      if (p === "/api/propuestas") {
-        return json(
-          pendientes().map((pr) => {
-            const rev = PR.revisar(store, pr);
-            return {
-              id: pr.id,
-              creada: pr.creada,
-              motivo: pr.changeset.motivo,
-              origen: pr.changeset.origen ?? null,
-              autor: pr.changeset.autor ?? null,
-              desactualizada: PR.desactualizada(store, pr),
-              fase: PR.fase(pr, store.anotaciones(pr.id)),
-              preguntas: PR.vistaPreguntas(pr, store.anotaciones(pr.id)),
-              comentarios: store.anotaciones(pr.id).filter((a) => a.tipo === "comentario" && !a.pregunta),
-              aplicable: rev.ok,
-              errores: rev.errores,
-              advertencias: rev.advertencias,
-              cambios: rev.cambios,
-            };
-          }),
-        );
-      }
+      if (p === "/api/propuestas") return json(vistaPropuestas(yo));
       if (p === "/api/grafo") {
         const at = url.searchParams.get("at");
         const since = url.searchParams.get("since");
@@ -128,54 +168,182 @@ export function crearManejador(store: Store) {
   };
 }
 
-export function servir(dbPath: string, port: number) {
+type Manejador = (req: Request, yo?: Identidad) => Promise<Response>;
+
+// ---------------------------------------------------------------- autenticación
+
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const hostSolo = (h: string | null) => (h ?? "").replace(/:\d+$/, "").toLowerCase();
+
+const CABECERAS = {
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "referrer-policy": "no-referrer",
+  "content-security-policy": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+};
+
+/** Intentos de acceso fallidos: tras MAX_FALLOS seguidos se bloquea esa clave unos minutos. */
+const MAX_FALLOS = 5;
+const BLOQUEO_MS = 10 * 60 * 1000;
+
+/**
+ * Envuelve un manejador con sesiones:
+ *  · Sin usuarios configurados, modo local abierto: acceso de confianza (admin) pero SOLO desde la propia máquina;
+ *    una petición con Host ajeno o con cabeceras de proxy se rechaza, para no quedar abierto por accidente.
+ *  · Con usuarios, todo exige sesión (cookie HttpOnly + SameSite=Strict), y los POST además el token CSRF y un origen
+ *    igual al host. Las contraseñas no viajan en la URL ni se guardan en claro (ver auth.ts).
+ * Detrás de un proxy con HTTPS (Caddy, cloudflared) la cookie se marca Secure y se envía HSTS.
+ */
+export function protegido(auth: AuthStore, interno: Manejador) {
+  const fallos = new Map<string, { n: number; hasta: number }>();
+  const bloqueado = (k: string) => (fallos.get(k)?.hasta ?? 0) > Date.now();
+  const fallar = (k: string) => {
+    const f = fallos.get(k) ?? { n: 0, hasta: 0 };
+    f.n++;
+    if (f.n >= MAX_FALLOS) {
+      f.hasta = Date.now() + BLOQUEO_MS;
+      f.n = 0;
+    }
+    fallos.set(k, f);
+  };
+
+  const conCabeceras = (r: Response, seguro: boolean) => {
+    const h = new Headers(r.headers);
+    for (const [k, v] of Object.entries(CABECERAS)) h.set(k, v);
+    if (seguro) h.set("strict-transport-security", "max-age=31536000");
+    return new Response(r.body, { status: r.status, statusText: r.statusText, headers: h });
+  };
+
+  return async (req: Request, ip: string | null = null): Promise<Response> => {
+    const url = new URL(req.url);
+    const p = url.pathname;
+    const seguro = url.protocol === "https:" || req.headers.get("x-forwarded-proto") === "https";
+    const resp = (r: Response) => conCabeceras(r, seguro);
+    const nombreCookie = seguro ? "__Host-rg" : "rg";
+    const token = /(?:^|;\s*)(?:__Host-)?rg=([^;]+)/.exec(req.headers.get("cookie") ?? "")?.[1] ?? null;
+    const mismoOrigen = () => {
+      const o = req.headers.get("origin");
+      return !o || new URL(o).host === (req.headers.get("x-forwarded-host") ?? url.host);
+    };
+
+    // ---- modo local abierto
+    if (!auth.hayUsuarios()) {
+      const proxy = req.headers.has("x-forwarded-for") || req.headers.has("x-forwarded-host") || req.headers.has("forwarded");
+      if (proxy || !LOOPBACK.has(hostSolo(req.headers.get("host") ?? url.host))) {
+        return resp(json({ error: "el visor no tiene usuarios: solo se puede abrir desde esta máquina. Para exponerlo crea un admin con `req usuario crear NOMBRE --rol admin`" }, 403));
+      }
+      if (p === "/api/yo") return resp(json({ abierto: true, nombre: null, rol: "admin", csrf: "", proyectos: [] }));
+      if (req.method === "POST" && !mismoOrigen()) return resp(json({ error: "origen no permitido" }, 403));
+      return resp(await interno(req, LOCAL));
+    }
+
+    // ---- con usuarios
+    if (p === "/login" && req.method === "GET") {
+      return resp(new Response(Bun.file(LOGIN), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } }));
+    }
+    if (p === "/api/login" && req.method === "POST") {
+      if (!mismoOrigen() || !(req.headers.get("content-type") ?? "").startsWith("application/json")) return resp(json({ error: "petición no permitida" }, 403));
+      const b = (await req.json().catch(() => null)) as any;
+      const nombre = typeof b?.nombre === "string" ? b.nombre : "";
+      const clave = typeof b?.clave === "string" ? b.clave : "";
+      const quien = (req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || ip || "?").toLowerCase();
+      const ks = [`u:${nombre.trim().toLowerCase()}`, `i:${quien}`];
+      if (ks.some(bloqueado)) return resp(json({ error: "demasiados intentos; espera unos minutos" }, 429));
+      const u = nombre && clave ? await auth.verificar(nombre, clave) : null;
+      if (!u) {
+        ks.forEach(fallar);
+        return resp(json({ error: "usuario o contraseña incorrectos" }, 401));
+      }
+      ks.forEach((k) => fallos.delete(k));
+      const ses = auth.crearSesion(u);
+      const cookie = `${nombreCookie}=${ses.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.floor((ses.expira - Date.now()) / 1000)}${seguro ? "; Secure" : ""}`;
+      return resp(json({ ok: true, rol: u.rol }, 200, { "set-cookie": cookie }));
+    }
+
+    const ses = auth.sesion(token);
+    if (!ses) {
+      if (p.startsWith("/api/") || req.method !== "GET") return resp(json({ error: "sesión requerida" }, 401));
+      return resp(Response.redirect(`${url.origin}/login`, 302));
+    }
+    const u = ses.usuario;
+    if (p === "/api/yo") return resp(json({ abierto: false, nombre: u.nombre, rol: u.rol, csrf: ses.csrf, proyectos: u.proyectos }));
+    if (req.method === "POST") {
+      if (!mismoOrigen() || req.headers.get("x-csrf") !== ses.csrf) return resp(json({ error: "petición no permitida (CSRF)" }, 403));
+      if (p === "/api/logout") {
+        auth.cerrarSesion(token);
+        return resp(json({ ok: true }, 200, { "set-cookie": `${nombreCookie}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${seguro ? "; Secure" : ""}` }));
+      }
+    }
+    return resp(await interno(req, { nombre: u.nombre, rol: u.rol, usuario: u }));
+  };
+}
+
+// ---------------------------------------------------------------- arranque
+
+/** Escucha solo en 127.0.0.1: para abrirlo a otras personas va detrás de un proxy HTTPS (ver README). */
+const HOST = "127.0.0.1";
+
+export function servir(dbPath: string, port: number, auth = new AuthStore(rutaAuth())) {
   const store = new Store(dbPath);
-  const server = Bun.serve({ port, hostname: "localhost", fetch: crearManejador(store) });
+  // si la base está dentro del workspace sabemos su cliente/proyecto, y con él qué clientes pueden abrirla
+  const rel = relative(resolve(W.home(), "clientes"), dirname(resolve(dbPath))).split(sep);
+  const ref = rel.length === 2 && !rel[0]!.startsWith("..") ? rel.join("/") : null;
+  const app = protegido(auth, crearManejador(store, ref));
+  const server = Bun.serve({ port, hostname: HOST, fetch: (req, srv) => app(req, srv.requestIP(req)?.address ?? null) });
   console.log(`req-graph: visor en http://localhost:${server.port}  (base: ${dbPath})`);
+  avisoAcceso(auth);
+}
+
+function avisoAcceso(auth: AuthStore) {
+  console.log(
+    auth.hayUsuarios()
+      ? `  acceso con usuario y contraseña (${auth.usuarios().filter((u) => u.activo).length} usuario(s))`
+      : "  sin usuarios: acceso local abierto, solo desde esta máquina. Crea uno con `req usuario crear NOMBRE --rol admin` para exigir inicio de sesión",
+  );
 }
 
 /**
- * Visor de todo el workspace: `/` lista los proyectos y cada uno se sirve en /p/<cliente>/<proyecto>/
+ * Visor de todo el workspace: `/` lleva a un proyecto y cada uno se sirve en /p/<cliente>/<proyecto>/
  * con la misma página y la misma API (las rutas son relativas a ese prefijo).
  */
-export function crearManejadorWorkspace() {
-  const manejadores = new Map<string, (r: Request) => Promise<Response>>();
-  const json = (datos: unknown, status = 200) =>
-    new Response(JSON.stringify(datos), {
-      status,
-      headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-    });
+export function crearManejadorWorkspace(): Manejador {
+  const manejadores = new Map<string, Manejador>();
 
-  return async (req: Request): Promise<Response> => {
+  return async (req: Request, yo: Identidad = LOCAL): Promise<Response> => {
     const url = new URL(req.url);
     if (req.method !== "GET" && req.method !== "POST") return json({ error: "método no permitido" }, 405);
     if (req.method === "POST" && !url.pathname.startsWith("/p/")) return json({ error: "no encontrado" }, 404);
+    const visibles = () => W.listarProyectos().filter((p) => !yo.usuario || puedeVer(yo.usuario, p.ref));
     if (url.pathname === "/api/proyectos") {
-      return json({ activo: W.proyectoActivo(), proyectos: W.listarProyectos().map(W.resumenProyecto) });
+      const activo = W.proyectoActivo();
+      return json({ activo: visibles().some((p) => p.ref === activo) ? activo : null, proyectos: visibles().map(W.resumenProyecto) });
     }
     const m = /^\/p\/([^/]+)\/([^/]+)(\/.*)?$/.exec(url.pathname);
     if (m) {
       const ref = `${m[1]}/${m[2]}`;
       if (!m[3]) return Response.redirect(`${url.origin}/p/${ref}/`, 302);
       const info = /^[a-z0-9-]+$/.test(m[1]!) && /^[a-z0-9-]+$/.test(m[2]!) ? W.infoProyecto(ref) : null;
-      if (!info || !existsSync(info.db)) return json({ error: `no existe el proyecto ${ref}` }, 404);
-      if (!manejadores.has(ref)) manejadores.set(ref, crearManejador(new Store(info.db)));
+      // para quien no tiene acceso, un proyecto ajeno es indistinguible de uno que no existe
+      if (!info || !existsSync(info.db) || (yo.usuario && !puedeVer(yo.usuario, ref))) return json({ error: `no existe el proyecto ${ref}` }, 404);
+      if (!manejadores.has(ref)) manejadores.set(ref, crearManejador(new Store(info.db), ref));
       const interno = new URL(m[3], url.origin);
       interno.search = url.search;
-      return manejadores.get(ref)!(new Request(interno, req));
+      return manejadores.get(ref)!(new Request(interno, req), yo);
     }
     if (url.pathname === "/" || url.pathname === "/index.html") {
       const activo = W.proyectoActivo();
-      if (activo) return Response.redirect(`${url.origin}/p/${activo}/`, 302);
-      const primero = W.listarProyectos()[0];
-      if (primero) return Response.redirect(`${url.origin}/p/${primero.ref}/`, 302);
+      const destino = visibles().find((p) => p.ref === activo) ?? visibles()[0];
+      if (destino) return Response.redirect(`${url.origin}/p/${destino.ref}/`, 302);
+      return json({ error: "no tienes proyectos asignados" }, 404);
     }
     return json({ error: "no encontrado" }, 404);
   };
 }
 
-export function servirWorkspace(port: number) {
-  const server = Bun.serve({ port, hostname: "localhost", fetch: crearManejadorWorkspace() });
+export function servirWorkspace(port: number, auth = new AuthStore(rutaAuth())) {
+  const app = protegido(auth, crearManejadorWorkspace());
+  const server = Bun.serve({ port, hostname: HOST, fetch: (req, srv) => app(req, srv.requestIP(req)?.address ?? null) });
   console.log(`req-graph: visor en http://localhost:${server.port}  (workspace: ${W.home()})`);
   for (const p of W.listarProyectos()) console.log(`  http://localhost:${server.port}/p/${p.ref}/`);
+  avisoAcceso(auth);
 }

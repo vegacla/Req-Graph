@@ -116,7 +116,7 @@ El MVP ya cubre el ciclo completo de escribir, versionar, consultar y ver el gra
 | Despliegue | Instalación local con Bun, comando `req` global y visor en el puerto 3000 | Hecho |
 | Agente | Servidor MCP con las mismas operaciones | Descartado por ahora: basta la CLI |
 | Despliegue | API de escritura del grafo y servicio de arranque | Descartado: uso local |
-| Seguridad | Usuarios admin y cliente, sesiones, permisos por proyecto, escucha solo en localhost, y HTTPS con proxy para abrirlo | Siguiente (fase D) |
+| Seguridad | Usuarios admin y cliente, sesiones, permisos por proyecto, escucha solo en localhost, y HTTPS con proxy para abrirlo | Hecho |
 | Agente | Preguntas del agente con alternativas, clasificación de las que puede responder el cliente, estados (`esperando-respuesta`, `revisar`, `lista`) y nueva pasada con `req propuesta revisar` y `--reemplaza` | Hecho (CLI) |
 | Núcleo | Decisiones, respuestas del cliente y comentarios (tabla `anotaciones`, append-only); solo las decisiones llegan al grafo, y quedan en el motivo del changeset | Hecho (CLI) |
 | Visor | Responder, decidir, comentar y redirigir preguntas desde el panel de Propuestas | Hecho |
@@ -193,6 +193,6 @@ El proyecto está en [github.com/vegacla/Req-Graph](https://github.com/vegacla/R
 - [ ] Probar el flujo completo con las transcripciones de un proyecto real y ajustar las convenciones de la skill
 - [x] Decidir si el cliente verá el visor: sí, solo las preguntas dirigidas por el admin
 - [x] Fase C: interfaz para responder, decidir, comentar y redirigir preguntas desde el visor
-- [ ] Fase D: usuarios admin y cliente, sesiones, permisos por proyecto, escucha en localhost y HTTPS
+- [x] Fase D: usuarios admin y cliente, sesiones, permisos por proyecto, escucha en localhost y HTTPS
 - [ ] Volver a extraer el anexo de SGM con preguntas para las ambigüedades (clasificación por confirmar y solapes)
 - [x] Definir el flujo de revisión: propuestas pendientes que una persona aplica o rechaza (`req propuesta`)

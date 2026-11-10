@@ -45,6 +45,14 @@ Imports y exports (dentro de la carpeta del proyecto)
   req exportar csv [--at M] [--deleted]  Nodos en CSV (exports/csv/). Con --stdout imprime en vez de guardar.
   (req apply guarda cada changeset aplicado en imports/changesets/cs-NNNN.json)
 
+Usuarios del visor (admin ve todo; cliente solo los proyectos asignados y las preguntas que se le dirijan)
+  req usuario [listar]                   Sin usuarios el visor es local y abierto; con usuarios exige inicio de sesión.
+  req usuario crear NOMBRE --rol admin|cliente [--proyectos a/b,c/d] [--clave X]
+                                         Sin --clave genera una y la muestra una sola vez (también vale $REQ_CLAVE).
+  req usuario permitir|revocar NOMBRE cliente/proyecto
+  req usuario clave NOMBRE [--clave X]   Cambia la contraseña y cierra sus sesiones.
+  req usuario desactivar|activar NOMBRE
+
 Otros
   req init [--db RUTA]                   Crea req-graph.db suelta (sin workspace) en el directorio actual.
   req serve [--port 3000]                Visor web (todos los proyectos del workspace).

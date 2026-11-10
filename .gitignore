@@ -7,3 +7,6 @@ node_modules/
 
 # El workspace se versiona junto con el código, bases incluidas
 !workspace/**/*.db
+
+# Usuarios y sesiones del visor: nunca al repositorio
+workspace/.req/

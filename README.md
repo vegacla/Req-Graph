@@ -65,7 +65,7 @@ req propuesta aplicar P-0001                       # aplica, archiva cs-NNNN.jso
 req propuesta rechazar P-0001 --razon "El cliente se arrepintió"
 ```
 
-Las propuestas están en `imports/propuestas/`, y las aplicadas o rechazadas se conservan en `imports/propuestas/procesadas/`, con quién las resolvió y por qué. Si el grafo cambió desde que se propuso, se avisa, y al aplicar siempre se revalida. El visor las muestra en el botón **Propuestas**, con los cambios, las preguntas (se responden, deciden, comentan y redirigen desde ahí) y el comando para aprobarlas; aprobar o rechazar sigue siendo cosa de la CLI. Mientras no haya sesiones (fase D), el rol admin/cliente que se elige en el panel es una declaración, no una credencial; por eso el servidor solo escucha en localhost y exige JSON del mismo origen.
+Las propuestas están en `imports/propuestas/`, y las aplicadas o rechazadas se conservan en `imports/propuestas/procesadas/`, con quién las resolvió y por qué. Si el grafo cambió desde que se propuso, se avisa, y al aplicar siempre se revalida. El visor las muestra en el botón **Propuestas**, con los cambios, las preguntas (se responden, deciden, comentan y redirigen desde ahí) y el comando para aprobarlas; aprobar o rechazar sigue siendo cosa de la CLI. Quién puede hacerlo lo define la sesión (ver "Usuarios y acceso").
 
 ### Preguntas, decisiones y estados
 
@@ -92,7 +92,24 @@ req propuesta crear nuevo.json --reemplaza P-0001  # incorpora decisiones, conse
 
 Fases de una propuesta pendiente: **`esperando-respuesta`** (quedan preguntas sin decidir), **`revisar`** (hay decisiones que el agente aún no incorporó) y **`lista`** (se puede aprobar). `req propuesta aplicar` no aplica en las dos primeras, salvo con `--forzar`. Las decisiones incorporadas quedan escritas en el motivo del changeset y, por tanto, en el historial de los nodos. Las respuestas se guardan en la tabla `anotaciones` de la base del proyecto (append-only).
 
-Por ahora la CLI actúa como admin (`--como cliente` simula al cliente). Los roles con usuarios y contraseñas, y la interfaz para responder desde el visor, vienen en las siguientes fases.
+La CLI actúa como admin (`--como cliente` simula al cliente): es acceso local de confianza y no usa los usuarios del visor.
+
+## Usuarios y acceso al visor
+
+Sin usuarios el visor funciona como siempre: abierto, pero solo desde la propia máquina (rechaza otro `Host` y las peticiones de un proxy). Al crear el primer usuario pasa a exigir inicio de sesión.
+
+```bash
+req usuario crear claudio --rol admin                                  # sin --clave genera una y la muestra una vez
+req usuario crear ana --rol cliente --proyectos acme/tienda            # el cliente solo ve esos proyectos
+req usuario permitir ana acme/intranet      # | revocar | clave | desactivar | activar
+req usuario                                                            # lista
+```
+
+- **Admin:** ve todos los proyectos, decide, comenta y dirige preguntas al cliente.
+- **Cliente:** ve el grafo de sus proyectos y, de las propuestas, solo las preguntas que el admin le dirigió. Su respuesta no es una decisión, y no ve las decisiones ni los comentarios internos.
+- **Credenciales:** contraseñas con argon2id (mínimo 10 caracteres) y sesiones en `workspace/.req/auth.db`, que git ignora. De cada sesión solo se guarda el hash del token, que va en una cookie `HttpOnly` y `SameSite=Strict` y dura 12 horas.
+- **Escritura:** los POST exigen token CSRF y origen propio, y el autor sale de la sesión. Tras 5 intentos fallidos seguidos se bloquea el acceso 10 minutos.
+- **Red:** el servidor escucha solo en `127.0.0.1`. Para abrirlo a otras personas ponlo detrás de un proxy con HTTPS; con `X-Forwarded-Proto: https` la cookie sale `Secure` y se envía HSTS. Con Caddy basta `visor.midominio.cl { reverse_proxy 127.0.0.1:3000 }`; con cloudflared, `cloudflared tunnel --url http://127.0.0.1:3000`. Crea los usuarios antes de exponerlo.
 
 ### Versionar el workspace en git
 
@@ -182,7 +199,8 @@ src/
   workspace.ts  clientes, proyectos, imports y exports por proyecto
   exportar.ts   informe de cambios, especificación y CSV
   cli.ts        comando `req`
-  servidor.ts   API (lectura, más las anotaciones de propuestas) + visor
+  servidor.ts   API (lectura, más las anotaciones de propuestas), sesiones y visor
+  auth.ts       Usuarios, permisos por proyecto y sesiones (base propia, fuera de git)
 web/index.html  visor (HTML + JS sin dependencias)
 skills/         instrucciones para el agente
 ```

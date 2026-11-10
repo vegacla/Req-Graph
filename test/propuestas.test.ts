@@ -226,8 +226,12 @@ describe("preguntas, roles y estados", () => {
 });
 
 describe("visor: anotar propuestas", () => {
-  const post = (h: (r: Request) => Promise<Response>, ruta: string, cuerpo: unknown, headers: Record<string, string> = {}) =>
-    h(new Request(`http://localhost:3000/api/propuestas/${ruta}`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(cuerpo) }));
+  const CLIENTE = { nombre: "Ana", rol: "cliente" as const, usuario: null };
+  const ADMIN = { nombre: "Claudio", rol: "admin" as const, usuario: null };
+  const post = (h: (r: Request, yo?: any) => Promise<Response>, ruta: string, cuerpo: any, headers: Record<string, string> = {}) => {
+    const { rol, ...resto } = cuerpo;
+    return h(new Request(`http://localhost:3000/api/propuestas/${ruta}`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(resto) }), rol === "cliente" ? CLIENTE : ADMIN);
+  };
 
   test("el admin decide, el cliente solo responde lo que se le dirigió, y las anotaciones quedan en la propuesta", async () => {
     const st = new Store(join(dir, "req-graph.db"));

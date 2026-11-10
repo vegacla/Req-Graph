@@ -175,6 +175,8 @@
   .prop .mot { font-weight: 600; margin: 4px 0; }
   .prop ul { margin: 6px 0 0; padding-left: 18px; font-size: calc(13px * var(--k, 1)); }
   .prop .cmd { font-family: var(--mono); font-size: calc(12px * var(--k, 1)); background: var(--mod-soft); border-radius: 6px; padding: 5px 8px; margin-top: 8px; user-select: all; }
+  .sesion { font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+  .sesion button { font: inherit; cursor: pointer; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; padding: 2px 8px; }
   .quien { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 8px 0; font-size: calc(12px * var(--k, 1)); color: var(--muted); }
   .quien input, .quien select, .pq textarea { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
   .pq { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 8px; font-size: calc(13px * var(--k, 1)); }
@@ -206,6 +208,7 @@
   <label class="ctrl"><input type="checkbox" id="elim" /> eliminados</label>
   <button class="btn-prop" id="btnProp" hidden title="Cambios propuestos por el agente, pendientes de aprobación"></button>
   <div class="seg" id="vista"><button data-v="arbol" class="on">Árbol</button><button data-v="grafo">Grafo</button></div>
+  <div class="sesion" id="sesion" hidden></div>
   <div class="resumen"><span class="vivo" id="vivo" title="Se actualiza solo cuando cambia la base"></span><span id="resumen"></span></div>
 </header>
 <main>
@@ -246,6 +249,7 @@ const BASE = (/^\/p\/[^/]+\/[^/]+/.exec(location.pathname) || [""])[0];
 async function api(path) {
   const r = await fetch(BASE + path);
   const j = await r.json();
+  if (r.status === 401) { location.href = "/login"; throw new Error(j.error); }
   if (!r.ok) throw new Error(j.error || r.statusText);
   return j;
 }
@@ -471,7 +475,23 @@ let tokenPanel = 0;
 // Quién actúa. Aún sin sesiones (fase D): es una declaración, no una credencial.
 function LSget(k) { try { return localStorage.getItem("req." + k); } catch { return null; } }
 function LSset(k, v) { try { localStorage.setItem("req." + k, v); } catch {} }
-const YO = { rol: LSget("rol") === "cliente" ? "cliente" : "admin", autor: LSget("autor") || "" };
+// Con usuarios, rol y nombre salen de la sesión del servidor (/api/yo); sin usuarios es el acceso local (admin).
+const YO = { rol: "admin", nombre: null, csrf: "", abierto: true, autor: LSget("autor") || "" };
+
+async function cargarYo() {
+  const r = await fetch("/api/yo");
+  if (r.status === 401) { location.href = "/login"; return false; }
+  const j = await r.json();
+  Object.assign(YO, { rol: j.rol, nombre: j.nombre, csrf: j.csrf, abierto: j.abierto });
+  $("#sesion").hidden = YO.abierto;
+  if (!YO.abierto) $("#sesion").innerHTML = `${esc(YO.nombre)} · ${esc(YO.rol)} <button id="salir">Salir</button>`;
+  return true;
+}
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest("#salir")) return;
+  await fetch("/api/logout", { method: "POST", headers: { "x-csrf": YO.csrf } }).catch(() => {});
+  location.href = "/login";
+});
 
 const FASES = { "lista": "lista para aprobar", "esperando-respuesta": "esperando respuesta", "revisar": "decisiones por incorporar (nueva pasada del agente)" };
 
@@ -479,7 +499,7 @@ function preguntasHTML(x) {
   const todas = x.preguntas || [];
   const vis = YO.rol === "cliente" ? todas.filter((v) => v.asignadaA === "cliente") : todas;
   const gen = (x.comentarios || []).map((c) => `<div class="com">💬 ${esc(c.autor || c.rol)}: ${esc(c.texto)}</div>`).join("");
-  let h = `<div class="pq"><span class="chip">${esc(FASES[x.fase] || x.fase)}</span>`;
+  let h = `<div class="pq">${x.fase ? `<span class="chip">${esc(FASES[x.fase] || x.fase)}</span>` : ""}`;
   if (YO.rol === "admin") h += gen + `<div class="acc"><button data-comentar="${esc(x.id)}">Comentar la propuesta</button></div>`;
   if (!vis.length) h += `<div class="c">${YO.rol === "cliente" ? "No hay preguntas dirigidas a ti." : "Sin preguntas."}</div>`;
   for (const v of vis) {
@@ -507,8 +527,9 @@ function preguntasHTML(x) {
 
 async function enviar(prop, accion, cuerpo) {
   const r = await fetch(`${BASE}/api/propuestas/${encodeURIComponent(prop)}/${accion}`, {
-    method: "POST", headers: { "content-type": "application/json" },
-    body: JSON.stringify({ ...cuerpo, rol: YO.rol, autor: YO.autor || null }),
+    method: "POST", headers: { "content-type": "application/json", "x-csrf": YO.csrf },
+    // con sesión, el servidor firma con el usuario; el nombre escrito a mano solo vale en el acceso local sin usuarios
+    body: JSON.stringify({ ...cuerpo, autor: YO.abierto ? YO.autor || null : undefined }),
   });
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || r.statusText);
@@ -557,13 +578,9 @@ async function renderPanelPropuestas() {
     if (t !== tokenPanel) return;
     p.innerHTML = `<div class="det"><h2>Propuestas pendientes</h2>
       <div class="c">Cambios que el agente dejó listos para revisar. Aún no están en el grafo. Aquí puedes responder, decidir, comentar y redirigir preguntas; solo las decisiones del admin cuentan. Aprobar o rechazar se hace con la CLI (copia el comando).</div>
-      <div class="quien">Actúas como
-        <select id="yoRol"><option value="admin">admin</option><option value="cliente">cliente</option></select>
-        <input id="yoAutor" type="text" placeholder="tu nombre" size="14"></div>
+      ${YO.abierto ? '<div class="quien">Firmas como <input id="yoAutor" type="text" placeholder="tu nombre" size="14"></div>' : ""}
       ${xs.length ? xs.map(propHTML).join("") : '<p class="c">No hay propuestas pendientes.</p>'}</div>`;
-    $("#yoRol").value = YO.rol; $("#yoAutor").value = YO.autor;
-    $("#yoRol").onchange = (ev) => { YO.rol = ev.target.value; LSset("rol", YO.rol); renderPanelPropuestas(); };
-    $("#yoAutor").onchange = (ev) => { YO.autor = ev.target.value.trim(); LSset("autor", YO.autor); };
+    if ($("#yoAutor")) { $("#yoAutor").value = YO.autor; $("#yoAutor").onchange = (ev) => { YO.autor = ev.target.value.trim(); LSset("autor", YO.autor); }; }
   } catch (e) { p.textContent = e.message; }
 }
 
@@ -818,6 +835,7 @@ async function cargarProyectos() {
 (async () => {
   iniciarManija();
   iniciarFuentes();
+  if (!(await cargarYo())) return;
   cargarProyectos();
   for (const x of $("#vista").children) x.classList.toggle("on", x.dataset.v === S.vista);
   $("#elim").checked = S.elim;
