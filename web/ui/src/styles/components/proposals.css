@@ -1,0 +1,199 @@
+@layer components {
+  .rg-proposals {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: 18px 18px 40px;
+  }
+
+  .rg-proposals__title {
+    margin: 0;
+    font-size: calc(var(--font-size-xl) * var(--k, 1));
+  }
+
+  .rg-proposals__help {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: calc(var(--font-size-md) * var(--k, 1));
+  }
+
+  .rg-proposals__empty {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .rg-sign-as {
+    max-width: 280px;
+  }
+
+  .rg-proposal {
+    padding: 11px 12px;
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+  }
+
+  .rg-proposal__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    color: var(--color-text-muted);
+    font-family: var(--font-family-mono);
+    font-size: calc(var(--font-size-sm) * var(--k, 1));
+  }
+
+  .rg-proposal__motive {
+    margin: var(--space-3) 0;
+    font-weight: var(--font-weight-bold);
+  }
+
+  .rg-proposal__origin {
+    color: var(--color-text-muted);
+    font-family: var(--font-family-mono);
+    font-size: calc(var(--font-size-sm) * var(--k, 1));
+  }
+
+  .rg-proposal__questions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+
+  .rg-proposal__empty {
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .rg-change-list {
+    margin: var(--space-4) 0 0;
+    padding-left: 18px;
+    font-size: calc(var(--font-size-md) * var(--k, 1));
+  }
+
+  .rg-change-list__error {
+    color: var(--color-danger-fg);
+  }
+
+  .rg-notice-item {
+    color: var(--color-warning-fg);
+  }
+
+  .rg-notice-item--pending {
+    color: var(--color-warning-fg);
+  }
+
+  .rg-notice-item--solape {
+    color: var(--color-warning-fg);
+  }
+
+  .rg-notice-item--distintos {
+    color: var(--color-text-muted);
+  }
+
+  .rg-notice-item__verdict {
+    font-weight: var(--font-weight-bold);
+  }
+
+  .rg-notice-item__note {
+    color: var(--color-text-muted);
+  }
+
+  .rg-question {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border-default);
+    font-size: calc(var(--font-size-md) * var(--k, 1));
+  }
+
+  .rg-question__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .rg-question__context {
+    color: var(--color-text-muted);
+  }
+
+  .rg-question__actions {
+    display: flex;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+
+  .rg-affected {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-4);
+    margin: var(--space-2) 0;
+  }
+
+  .rg-affected__label {
+    color: var(--color-text-muted);
+  }
+
+  .rg-item-link {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    cursor: help;
+  }
+
+  .rg-item-link--graph {
+    cursor: pointer;
+  }
+
+  .rg-item-link__text {
+    margin-top: var(--space-3);
+    white-space: pre-wrap;
+  }
+
+  .rg-item-link__criteria {
+    margin: var(--space-4) 0 0;
+    padding-left: 18px;
+  }
+
+  .rg-decision {
+    margin: var(--space-3) 0;
+    padding-left: var(--space-4);
+    border-left: 3px solid var(--color-status-modified-fg);
+  }
+
+  .rg-client-answer,
+  .rg-comment {
+    margin: var(--space-3) 0;
+    padding-left: var(--space-4);
+    border-left: 3px solid var(--color-border-default);
+    color: var(--color-text-muted);
+  }
+
+  .rg-answer-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+  }
+
+  .rg-answer-form__error {
+    margin: 0;
+    color: var(--color-danger-fg);
+  }
+
+  .rg-answer-form__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+
+  .rg-cli {
+    margin-top: var(--space-4);
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-subtle);
+    font-family: var(--font-family-mono);
+    font-size: calc(var(--font-size-sm) * var(--k, 1));
+    user-select: all;
+  }
+}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import HelpPanel from "@/components/detail/HelpPanel.vue";
 import NodeDetail from "@/components/detail/NodeDetail.vue";
-import EmptyState from "@/components/ui/EmptyState.vue";
+import ProposalsContainer from "./ProposalsContainer.vue";
 import { usePreferences } from "@/stores/preferences";
 import { useSelection } from "@/stores/selection";
 
@@ -11,7 +11,7 @@ const seleccion = useSelection();
 </script>
 
 <template>
-  <EmptyState v-if="prefs.verProp">Las propuestas llegan en la fase 8 de la migración.</EmptyState>
+  <ProposalsContainer v-if="prefs.verProp" />
   <NodeDetail
     v-else-if="seleccion.detalle.value"
     :detalle="seleccion.detalle.value"

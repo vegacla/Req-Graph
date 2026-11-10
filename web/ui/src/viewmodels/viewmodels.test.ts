@@ -235,6 +235,7 @@ describe("propuestas", () => {
         titulo: "Registrar gastos",
         descripcion: "Anexo, ítem 11.3. «Registrar el gasto»",
         criterios: ["Datos de la factura"],
+        enGrafo: false,
       },
     ]);
     expect(vm.formulario).toMatchObject({

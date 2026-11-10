@@ -39,6 +39,7 @@ async function montar(opts: Parameters<typeof entornoFalso>[0] = {}, grafo: Reco
     ...grafo,
   });
   api.historial.mockResolvedValue([evento()]);
+  api.propuestas.mockResolvedValue([]);
   const { useGraph } = await import("@/stores/graph");
   await useGraph().sondear();
   const { useSelection } = await import("@/stores/selection");

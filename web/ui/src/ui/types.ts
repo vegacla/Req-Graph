@@ -130,6 +130,13 @@ export interface ItemVM {
   titulo: string;
   descripcion: string;
   criterios: string[];
+  enGrafo: boolean; // ya existe en el grafo: el enlace puede llevar a él
+}
+
+/** Lo que se está escribiendo en el formulario de una pregunta (sobrevive a recargas del panel). */
+export interface Borrador {
+  opcion: string | null;
+  texto: string;
 }
 
 export interface OpcionRespuestaVM {

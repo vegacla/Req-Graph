@@ -54,6 +54,7 @@ export function preguntaVM(p: Propuesta, v: PreguntaVista, ctx: ContextoPropuest
       titulo: it.titulo,
       descripcion: it.descripcion,
       criterios: it.criterios,
+      enGrafo: it.enGrafo,
     }));
 
   return {

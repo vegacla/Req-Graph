@@ -3,7 +3,7 @@ import { api } from "@/api/endpoints";
 import type { CuerpoAnotacion, Estado, Propuesta } from "@/api/types";
 import { contarDescartados } from "@/domain/proposals";
 import { MENSAJES } from "@/ui/labels";
-import type { PreguntaVM, Rol } from "@/ui/types";
+import type { Borrador, PreguntaVM, Rol } from "@/ui/types";
 import { propuestaVM } from "@/viewmodels/proposals";
 import { useConfirm } from "./confirm";
 import { useGraph } from "./graph";
@@ -11,11 +11,6 @@ import { usePreferences } from "./preferences";
 import { useSession } from "./session";
 import { useToasts } from "./toasts";
 import { useWorkspace } from "./workspace";
-
-export interface Borrador {
-  opcion: string | null;
-  texto: string;
-}
 
 const datos = reactive({ lista: [] as Propuesta[], cargando: false, error: null as string | null });
 const editando = reactive(new Set<string>());
@@ -87,6 +82,7 @@ export function useProposals() {
     vm,
     editando,
     errores,
+    borradores,
     cargar,
     descartados: computed(() => contarDescartados(datos.lista)),
     borrador: borradorDe,
