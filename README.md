@@ -202,6 +202,7 @@ Un **momento** (`M`) puede ser el nombre de una baseline, `cs:N` (un changeset) 
 ```json
 {
   "motivo": "Reunión 6-nov: cliente pidió exportar a Excel",
+  "nota": {"resumen": "Qué se hizo, en 1-2 frases.", "criterios": ["Cómo se resolvió lo ambiguo."], "pendientes": ["Lo que queda sin resolver."]},
   "fuente": "imports/transcripciones/2026-11-06-reunion.md",
   "ops": [
     {"op": "crear", "ref": "$rep", "tipo": "modulo", "titulo": "Reportes", "padre": null},
@@ -216,6 +217,10 @@ Un **momento** (`M`) puede ser el nombre de una baseline, `cs:N` (un changeset) 
   ]
 }
 ```
+
+### Motivo y nota
+
+El `motivo` es el titular, una línea de hasta 140 caracteres. El detalle va en `nota`: `resumen` (hasta 400), `criterios` y `pendientes` (una frase de hasta 300 por elemento). Si un texto se pasa, el changeset se rechaza y el mensaje dice dónde ponerlo. Lo mismo vale, con tope de 200, para el `contexto` de una pregunta, la `razon` de un `eliminar` y la nota de un triage. Las partes de un archivo que se nombran (`13.20`) se muestran en el visor como enlaces con el texto original al pasar el mouse.
 
 ### Atributos y fuentes
 

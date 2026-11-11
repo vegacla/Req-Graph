@@ -115,6 +115,14 @@ Regla 1 de `AGENTS.md`: nada de migraciones, compatibilidad con formatos viejos,
 Al cambiar el esquema se rehízo SGM repitiendo sus dos pasadas con las mismas decisiones del admin, y las demos repitiendo sus changesets. Se hizo con un script de un solo uso que no se versiona.
 **Por qué:** regla 1 de `AGENTS.md`. El script fue la forma de regenerar; el código de la aplicación no sabe nada de los formatos anteriores.
 
+### Los textos largos son una ficha de campos fijos (10-nov-2026)
+Un changeset (y una propuesta) lleva un `motivo` de una línea (hasta 140 caracteres) y una `nota` con `resumen` (hasta 400), `criterios` y `pendientes` (una frase de hasta 300 por elemento). El `contexto` de una pregunta, la `razon` al eliminar y la nota de un triage son una frase de hasta 200. Si se pasan, el changeset se rechaza con un mensaje que dice dónde mover el resto. Los límites están en `src/dominio/limites.ts`.
+**Por qué:** un motivo de varios cientos de caracteres mezclaba el titular, decisiones de criterio, un dato calculable («140 puntos») y un resumen del trabajo. Cada cosa tiene ahora su lugar, y las cifras que el sistema calcula no se escriben a mano.
+
+### Las partes de un archivo que se nombran son enlaces (10-nov-2026)
+Cuando un texto nombra una parte de un documento por su referencia («13.20», «10.9»), el visor la muestra como un enlace que, al pasar el mouse o enfocarlo, enseña el texto original (la cita de `fuentes`) y el archivo, y al hacer clic lleva al requerimiento que la cita. Los informes en Markdown y HTML la llevan como `[13.20](#ref-13.20 "texto original")`. Solo se enlazan las referencias que algún nodo vivo cita; un número con puntos que no lo es queda como texto.
+**Por qué:** quien lee una pregunta o una decisión no debe tener que abrir el PDF para saber qué dice «13.20».
+
 ### Una sola versión del esquema (10-nov-2026)
 La base se crea con un único esquema (`src/datos/esquema.ts`, `PRAGMA user_version`). Una base con otro esquema se rechaza con el mensaje de regenerarla desde sus fuentes; no hay migraciones.
 **Por qué:** regla 1 de `AGENTS.md`. Al cambiar el modelo se regeneraron SGM y las demos pasando por el flujo nuevo.

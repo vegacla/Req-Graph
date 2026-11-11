@@ -39,6 +39,40 @@ Cuando el usuario pida un entregable, genéralo con `req exportar` (se guarda en
 - Agrega `--pdf` para obtener además el HTML y el PDF.
 - La forma de los informes la define una plantilla (`--plantilla`); no armes el informe a mano.
 
+## Cómo escribir un changeset: cada texto en su lugar
+
+Un texto largo mezcla cosas que el sistema ya guarda aparte. Cada campo lleva **una frase** y tiene un tope; si te pasas, `req` rechaza el changeset y dice dónde mover el resto.
+
+| Campo | Qué va | Tope |
+|---|---|---|
+| `motivo` | el titular, en una sola línea | 140 caracteres |
+| `nota.resumen` | qué hiciste, en una o dos frases | 400 |
+| `nota.criterios` | cómo resolviste lo ambiguo; una frase por elemento | 300 cada uno |
+| `nota.pendientes` | lo que queda sin resolver; una frase por elemento | 300 cada uno |
+| `contexto` de una pregunta | una frase; los ítems a los que se refiere van en `refs` | 200 |
+| `razon` al eliminar | una frase | 200 |
+| `nota` de un triage | una frase | 200 |
+
+- **No escribas cifras que el sistema calcula** (cuántos nodos se crearon, puntajes totales): salen de los datos y de los informes.
+- **Nombra las partes de un documento por su referencia** («13.20», «10.9»): el visor y los informes las muestran como enlaces con el texto original al pasar el mouse.
+- Lo que el documento dice va en `fuentes` (referencia y cita) y en `descripcion`, no en el motivo.
+
+Mal (todo en el motivo):
+```json
+{"motivo": "Extracción del anexo. La clasificación de los ítems 13.32 a 13.38 se resolvió releyendo el PDF y cuadra con 14 deseables × 10 puntos = 140; los avisos de parecido se clasificaron uno a uno…"}
+```
+Bien:
+```json
+{
+  "motivo": "Extracción del Anexo Técnico N° 1 (licitación 2048-86-LP26)",
+  "nota": {
+    "resumen": "Se extrajeron los requerimientos del anexo técnico de calidad.",
+    "criterios": ["Clasificación de 13.32 a 13.38 resuelta releyendo el PDF."],
+    "pendientes": ["Confirmar con el cliente el alcance del ítem 13.38."]
+  }
+}
+```
+
 ## Flujo obligatorio para cambiar requerimientos
 
 1. **Lee antes de escribir.**
@@ -46,7 +80,7 @@ Cuando el usuario pida un entregable, genéralo con `req exportar` (se guarda en
    - `req search "término" --deleted` busca cada requerimiento del material antes de crearlo. Incluye eliminados porque el cliente a veces vuelve a pedir algo que ya se descartó.
    - `req show ID` muestra el detalle de un nodo que vayas a modificar.
 2. **Arma un solo changeset** por fuente: una reunión, un correo o un documento.
-   - `motivo`: qué pasó y qué decidió el cliente, en una frase. Por ejemplo: "Reunión 6-nov: cliente agrega retiro en tienda".
+   - `motivo`: el titular, en una línea de hasta 140 caracteres (el detalle va en `nota`). Por ejemplo: "Reunión 6-nov: cliente agrega retiro en tienda".
    - `fuente`: el archivo del que sale (ruta relativa al proyecto, p. ej. `imports/documentos/anexo.pdf`).
    - `origen`: opcional, una etiqueta libre (el asunto de un correo, un ticket).
 3. **Deja el changeset como propuesta** para que una persona lo revise: `req propuesta crear cambios.json` (o por stdin con `-`). Valida con dry-run y, si no hay errores, lo guarda como pendiente (`P-0001`…) sin tocar el grafo. Si hay errores no se guarda: corrígelos (los mensajes indican la op, con índice desde 0).

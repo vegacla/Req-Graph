@@ -54,6 +54,24 @@ Campos propios del proyecto, de clave y valor, guardados en el nodo y versionado
 }
 ```
 
+### Motivo y nota
+
+Los textos largos tienen campos fijos, cada uno con una frase y un tope (`src/dominio/limites.ts`). Un texto que se pasa se rechaza con un mensaje que dice dónde ponerlo.
+
+| Campo | Qué va | Tope |
+|---|---|---|
+| `motivo` | el titular, una línea | 140 |
+| `nota.resumen` | qué se hizo, en una o dos frases | 400 |
+| `nota.criterios[]` | cómo se resolvió lo ambiguo | 300 cada uno |
+| `nota.pendientes[]` | lo que queda sin resolver | 300 cada uno |
+| `contexto` de una pregunta, `razon` al eliminar, `nota` de un triage | una frase | 200 |
+
+Las cifras que el sistema calcula (conteos, totales) no se escriben en estos campos.
+
+### Referencias como enlaces
+
+Cuando un texto nombra una parte de un archivo («13.20»), se muestra como un enlace con el texto original al pasar el mouse. El índice sale de las `fuentes` de los nodos vivos (`ref` y `cita`).
+
 ### Decisión incorporada
 
 Una decisión del admin (una anotación) que un changeset incorpora. Se enlaza en `decisiones_incorporadas`, no se copia al motivo, que queda con la frase humana. Es lo único de la deliberación que llega al grafo.
@@ -68,10 +86,10 @@ Uno solo, sin migraciones: una base con otro esquema se rechaza y se regenera. `
 
 | Tabla | Capa | Contenido |
 |---|---|---|
-| `changesets` | 1 | motivo, origen, `fuente`, `propuesta`, autor, fecha |
+| `changesets` | 1 | motivo (el titular), `nota`, origen, `fuente`, `propuesta`, autor, fecha |
 | `eventos` | 1 | un evento por cambio de un nodo (`crear`, `editar`, `mover`, `eliminar`, `restaurar`) |
 | `baselines` | 1 | nombre, changeset, descripción |
-| `propuestas` | 2 | id, `hilo`, `reemplaza`, base, motivo, origen, `fuente`, `entrada` (el JSON entregado), autor |
+| `propuestas` | 2 | id, `hilo`, `reemplaza`, base, motivo, `nota`, origen, `fuente`, `entrada` (el JSON entregado), autor |
 | `propuesta_ops` | 2 | una fila por operación propuesta, para comparar versiones |
 | `propuesta_estados` | 2 | el estado actual es la última fila (`pendiente`, `aplicada`, `rechazada`, `reemplazada`) |
 | `preguntas`, `pregunta_opciones`, `pregunta_refs` | 2 | las preguntas del agente |
@@ -103,6 +121,7 @@ Lo que se pasa a `req apply` (o a `req propuesta crear`, con `preguntas` y `tria
 ```json
 {
   "motivo": "Extracción del Anexo Técnico N° 1",
+  "nota": { "resumen": "Se extrajeron los requerimientos del anexo.", "criterios": ["Clasificación de 13.32 a 13.38 releyendo el PDF."], "pendientes": [] },
   "fuente": "imports/documentos/2026-11-07-anexo-tecnico.pdf",
   "autor": "agente",
   "ops": [
