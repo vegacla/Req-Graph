@@ -1,6 +1,7 @@
 import type { EventoHistorial } from "@/api/types";
 import { fecha } from "@/domain/format";
 import type { GrafoVista } from "@/domain/graph";
+import { partirMotivo } from "@/domain/motivo";
 import { ETIQUETA_OP } from "@/ui/labels";
 import type { EventoVM, LineaEventoVM, ValorVM } from "@/ui/types";
 
@@ -45,6 +46,7 @@ export function eventoVM(e: EventoHistorial, g: GrafoVista): EventoVM {
     changeset: e.changeset,
     autor: e.autor,
     motivo: e.motivo,
+    motivoPartes: partirMotivo(e.motivo),
     origen: e.origen,
     lineas,
   };

@@ -4,6 +4,7 @@ import { cortar, fecha } from "./format";
 import { construirGrafo, contarTareas, esVisible, estadoDiff, hijosVisibles, resumenGrafo, ruta } from "./graph";
 import { ajustar, centrarEn, disponer, escalarEn, factorRueda, NH, NW, ZOOM } from "./layout";
 import { limitarAncho, limitarFuente, PANEL_W } from "./layoutPrefs";
+import { partirMotivo } from "./motivo";
 import { avisosVisibles, clavePregunta, contarDescartados, numeroItem } from "./proposals";
 
 const g = () => construirGrafo(nodosEjemplo(), null);
@@ -143,5 +144,56 @@ describe("propuestas y formato", () => {
     expect(cortar("abc", 5)).toBe("abc");
     expect(fecha(null)).toBe("");
     expect(fecha("2026-11-05T10:00:00.000Z")).toContain("2026");
+  });
+});
+
+describe("partirMotivo", () => {
+  test("un motivo simple es un solo párrafo, sin decisiones", () => {
+    expect(partirMotivo("Reunión 6-nov: agrega retiro en tienda")).toEqual({
+      parrafos: ["Reunión 6-nov: agrega retiro en tienda"],
+      decisiones: [],
+    });
+    expect(partirMotivo("")).toEqual({ parrafos: [], decisiones: [] });
+  });
+
+  test("separa el bloque «Decisiones incorporadas» con opción, comentario y autor", () => {
+    const m = partirMotivo(
+      [
+        "Extracción del anexo.",
+        "Decisiones incorporadas:",
+        "- Q1 (P-0003): b) Es lo mismo: dejar un solo requerimiento — Dejar 13.19 que es más detallado — claudio",
+        "- Q3 (P-0003): b) Es el mismo indicador: dejar uno solo, configurable — claudio",
+      ].join("\n"),
+    );
+    expect(m.parrafos).toEqual(["Extracción del anexo."]);
+    expect(m.decisiones).toEqual([
+      {
+        pregunta: "Q1",
+        desde: "P-0003",
+        opcion: { letra: "b", texto: "Es lo mismo: dejar un solo requerimiento" },
+        nota: "Dejar 13.19 que es más detallado",
+        autor: "claudio",
+      },
+      {
+        pregunta: "Q3",
+        desde: "P-0003",
+        opcion: { letra: "b", texto: "Es el mismo indicador: dejar uno solo, configurable" },
+        nota: null,
+        autor: "claudio",
+      },
+    ]);
+  });
+
+  test("un comentario de varias líneas continúa la decisión; respuesta libre y sin autor", () => {
+    const m = partirMotivo(
+      "x\nDecisiones incorporadas:\n- Q2 (P-0003): b) Igual — 10.9 y 10.10\n13.20 y 13.21 — claudio\n- Q5 (P-0009): Se hace después",
+    );
+    expect(m.decisiones[0]).toMatchObject({ pregunta: "Q2", nota: "10.9 y 10.10\n13.20 y 13.21", autor: "claudio" });
+    expect(m.decisiones[1]).toEqual({ pregunta: "Q5", desde: "P-0009", opcion: null, nota: "Se hace después", autor: null });
+  });
+
+  test("un guion largo en el comentario sin autor no se confunde con el autor", () => {
+    const m = partirMotivo("Decisiones incorporadas:\n- Q1 (P-1): a) Sí — por la norma vigente");
+    expect(m.decisiones[0]).toMatchObject({ nota: "por la norma vigente", autor: null });
   });
 });

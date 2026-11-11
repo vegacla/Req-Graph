@@ -177,6 +177,86 @@
     margin: var(--space-1) 0 var(--space-2);
   }
 
+  .rg-event__paragraph {
+    margin: 0 0 var(--space-3);
+    overflow-wrap: anywhere;
+  }
+
+  .rg-event__paragraph:first-child {
+    font-weight: var(--font-weight-medium);
+  }
+
+  .rg-event__paragraph:not(:first-child) {
+    color: var(--color-text-secondary);
+    font-size: calc(var(--font-size-md) * var(--k, 1) * 0.96);
+  }
+
+  .rg-event__decisions {
+    margin: var(--space-4) 0 var(--space-2);
+    padding: var(--space-4) var(--space-5);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-subtle);
+  }
+
+  .rg-event__decisions-title {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
+    font-size: calc(var(--font-size-xs) * var(--k, 1));
+    font-weight: var(--font-weight-bold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .rg-event__decision-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rg-event__decision + .rg-event__decision {
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border-default);
+  }
+
+  .rg-event__decision-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: calc(var(--font-size-sm) * var(--k, 1));
+  }
+
+  .rg-event__decision-q {
+    color: var(--color-accent-default);
+    font-weight: var(--font-weight-bold);
+  }
+
+  .rg-event__decision-from {
+    font-family: var(--font-family-mono);
+  }
+
+  .rg-event__decision-by {
+    margin-left: auto;
+  }
+
+  .rg-event__decision-choice {
+    margin-top: var(--space-2);
+    color: var(--color-text-primary);
+  }
+
+  .rg-event__decision-note {
+    margin-top: var(--space-2);
+    padding-left: var(--space-4);
+    border-left: 2px solid var(--color-border-default);
+    color: var(--color-text-secondary);
+    white-space: pre-line;
+  }
+
   .rg-event__origin {
     color: var(--color-text-muted);
     font-family: var(--font-family-mono);

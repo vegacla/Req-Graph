@@ -90,6 +90,20 @@ export interface LineaEventoVM {
   nodo?: string; // enlace a otro nodo
 }
 
+/** Una decisión incorporada, tal como queda escrita en el motivo del changeset. */
+export interface DecisionMotivo {
+  pregunta: string;
+  desde: string;
+  opcion: { letra: string; texto: string } | null;
+  nota: string | null;
+  autor: string | null;
+}
+
+export interface MotivoPartes {
+  parrafos: string[];
+  decisiones: DecisionMotivo[];
+}
+
 export interface EventoVM {
   clave: string;
   op: "crear" | "editar" | "mover" | "eliminar" | "restaurar";
@@ -98,6 +112,7 @@ export interface EventoVM {
   changeset: number;
   autor: string | null;
   motivo: string;
+  motivoPartes: MotivoPartes;
   origen: string | null;
   lineas: LineaEventoVM[];
 }

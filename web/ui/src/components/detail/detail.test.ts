@@ -51,6 +51,7 @@ const evento = (extra: Partial<EventoVM> = {}): EventoVM => ({
   changeset: 2,
   autor: "ana",
   motivo: "Cambia el título",
+  motivoPartes: { parrafos: ["Cambia el título"], decisiones: [] },
   origen: "imports/reunion.md",
   lineas: [
     { etiqueta: "titulo:", antes: { tipo: "texto", texto: "Pago" }, despues: { tipo: "texto", texto: "Pagos" } },
@@ -180,6 +181,33 @@ describe("historial", () => {
     const sin = mount(HistoryEvent, { props: { evento: evento({ autor: null, origen: null, lineas: [] }) } });
     expect(sin.find(".rg-event__origin").exists()).toBe(false);
     expect(sin.find(".rg-event__head").text()).toBe("v2 · Editado · 2 nov 2026, 10:00 · #2");
+  });
+
+  test("HistoryEvent: separa los párrafos y muestra cada decisión incorporada", () => {
+    const motivoPartes = {
+      parrafos: ["Extracción del anexo.", "Segunda pasada."],
+      decisiones: [
+        {
+          pregunta: "Q1",
+          desde: "P-0003",
+          opcion: { letra: "b", texto: "Es lo mismo" },
+          nota: "Dejar 13.19\nque es más detallado",
+          autor: "claudio",
+        },
+        { pregunta: "Q2", desde: "P-0003", opcion: null, nota: null, autor: null },
+      ],
+    };
+    const w = mount(HistoryEvent, { props: { evento: evento({ motivoPartes }) } });
+    expect(w.findAll(".rg-event__paragraph").map((p) => p.text())).toEqual(["Extracción del anexo.", "Segunda pasada."]);
+    expect(w.find(".rg-event__decisions-title").text()).toBe("Decisiones incorporadas");
+    const [q1, q2] = w.findAll(".rg-event__decision");
+    expect(q1!.find(".rg-event__decision-q").text()).toBe("Q1");
+    expect(q1!.find(".rg-event__decision-from").text()).toBe("P-0003");
+    expect(q1!.find(".rg-event__decision-by").text()).toBe("claudio");
+    expect(q1!.find(".rg-event__decision-choice").text()).toBe("b) Es lo mismo");
+    expect(q1!.find(".rg-event__decision-note").text()).toContain("que es más detallado");
+    expect(q2!.find(".rg-event__decision-choice").exists()).toBe(false);
+    expect(q2!.find(".rg-event__decision-by").exists()).toBe(false);
   });
 
   test("HistoryTimeline: lista, carga y error", () => {
