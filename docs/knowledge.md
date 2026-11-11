@@ -115,6 +115,13 @@ Regla 1 de `AGENTS.md`: nada de migraciones, compatibilidad con formatos viejos,
 Al cambiar el esquema se rehízo SGM repitiendo sus dos pasadas con las mismas decisiones del admin, y las demos repitiendo sus changesets. Se hizo con un script de un solo uso que no se versiona.
 **Por qué:** regla 1 de `AGENTS.md`. El script fue la forma de regenerar; el código de la aplicación no sabe nada de los formatos anteriores.
 
+### El material se normaliza a Markdown y el agente solo lee eso (11-nov-2026)
+`req normalizar` pasa el original (PDF, Word, Markdown, texto, subtítulos, correo, HTML) a Markdown con una herramienta **determinista**: el mismo archivo con la misma versión da el mismo Markdown, byte a byte. No cambia el contenido: solo agrega estructura (títulos, listas, tablas) y quita lo que el propio formato declara como no-contenido (los pies de página que un PDF marca como artefactos). El original no se toca y el normalizado queda en `imports/normalizados/`, registrado en `fuentes` con su hash, la versión de la herramienta y el original del que sale.
+- **Un bloque por línea**, separados por una línea en blanco: una línea es la unidad que se puede citar por su número. Las filas de una tabla van seguidas.
+- **PDF:** un lector propio sin dependencias (objetos, fuentes con su tabla de caracteres, posiciones). Las tablas salen de los bordes dibujados (columnas y filas); sin líneas entre filas, una fila empieza donde la primera columna tiene texto; sin bordes, por alineación. Una tabla que sigue en otra página es una sola. Un PDF escaneado o cifrado se rechaza: el OCR no es determinista.
+- **Comprobado con el anexo de SGM:** 8 páginas, 124 requerimientos (110 indispensables y 14 deseables de 10 puntos), el total 140 y las filas del pie, tal como están en el documento.
+**Por qué:** así toda cita se puede verificar contra un texto estable, para cualquier formato, y el agente no trabaja sobre binarios ni transcribe: señala líneas y el sistema copia el texto literal.
+
 ### Los textos largos son una ficha de campos fijos (10-nov-2026)
 Un changeset (y una propuesta) lleva un `motivo` de una línea (hasta 140 caracteres) y una `nota` con `resumen` (hasta 400), `criterios` y `pendientes` (una frase de hasta 300 por elemento). El `contexto` de una pregunta, la `razon` al eliminar y la nota de un triage son una frase de hasta 200. Si se pasan, el changeset se rechaza con un mensaje que dice dónde mover el resto. Los límites están en `src/dominio/limites.ts`.
 **Por qué:** un motivo de varios cientos de caracteres mezclaba el titular, decisiones de criterio, un dato calculable («140 puntos») y un resumen del trabajo. Cada cosa tiene ahora su lugar, y las cifras que el sistema calcula no se escriben a mano.

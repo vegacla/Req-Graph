@@ -13,6 +13,7 @@ src/
   dominio/      reglas puras: modelo, grafo, validación de changesets, propuestas, consultas, atributos
   datos/        SQLite: esquema único, store y repositorios (propuestas, fuentes)
   servicios/    casos de uso y la fachada Proyecto: aplicar, propuestas, consultas, informes, resumen
+  normalizacion/ original → Markdown, determinista (PDF, Word, Markdown, texto, subtítulos, correo, HTML)
   plantillas/   motor, Markdown a HTML, PDF y las plantillas incluidas
   workspace/    proyectos, imports/exports; usuarios y sesiones
   contrato/     tipos de la API que comparten el servidor y el visor
@@ -25,8 +26,8 @@ src/
 |---|---|---|
 | `dominio` | nada del proyecto, salvo tipos | `datos`, `servicios`, `interfaces`, `bun:*`, `node:*` |
 | `datos` | `dominio` | `servicios`, `interfaces` |
-| `plantillas`, `workspace`, `contrato` | `dominio` | el resto |
-| `servicios` | `dominio`, `datos`, `workspace`, `plantillas` | `interfaces` |
+| `plantillas`, `normalizacion`, `workspace`, `contrato` | `dominio` | el resto |
+| `servicios` | `dominio`, `datos`, `workspace`, `plantillas`, `normalizacion` | `interfaces` |
 | `interfaces` | `servicios`, `contrato`, `dominio`, `workspace` | `datos` |
 
 Las interfaces usan solo la fachada `Proyecto` (`src/servicios/proyecto.ts`) y no tocan la base. El visor importa los tipos del servidor solo desde `src/contrato`.

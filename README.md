@@ -218,6 +218,12 @@ Un **momento** (`M`) puede ser el nombre de una baseline, `cs:N` (un changeset) 
 }
 ```
 
+### Normalizar el material
+
+`req normalizar ARCHIVO -p cliente/proyecto` pasa un original (PDF, Word, Markdown, texto, `.vtt`, `.srt`, correo `.eml` o HTML) a Markdown con una herramienta **determinista**: el mismo archivo da siempre el mismo resultado, y no cambia el contenido. El original se conserva en `imports/` y el Markdown queda en `imports/normalizados/`, con un bloque por línea para poder citar por número de línea. Ambos se registran con su hash y la versión de la herramienta. El agente trabaja solo sobre el normalizado. Con `--stdout` imprime el resultado sin tocar el proyecto.
+
+Un PDF necesita capa de texto (los que genera un procesador de texto); uno escaneado se rechaza, porque el OCR no es determinista. Las tablas se reconstruyen desde sus bordes.
+
 ### Motivo y nota
 
 El `motivo` es el titular, una línea de hasta 140 caracteres. El detalle va en `nota`: `resumen` (hasta 400), `criterios` y `pendientes` (una frase de hasta 300 por elemento). Si un texto se pasa, el changeset se rechaza y el mensaje dice dónde ponerlo. Lo mismo vale, con tope de 200, para el `contexto` de una pregunta, la `razon` de un `eliminar` y la nota de un triage. Las partes de un archivo que se nombran (`13.20`) se muestran en el visor como enlaces con el texto original al pasar el mouse.

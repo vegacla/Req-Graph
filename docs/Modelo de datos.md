@@ -12,7 +12,7 @@ Qué información produce una extracción, cómo se organiza, dónde se guarda y
 |---|---|---|---|---|
 | 1. Grafo | nodos, versiones, baselines | base del proyecto | filas (`eventos` con `datos` en JSON) | nunca |
 | 2. Deliberación | propuestas, preguntas, triage, anotaciones, decisiones | base del proyecto | filas | nunca |
-| 3. Fuentes | documentos, transcripciones, correos y el JSON de cada propuesta | `imports/` y la tabla `fuentes` | archivos, con hash SHA-256 | nunca |
+| 3. Fuentes | originales, su versión normalizada a Markdown y el JSON de cada propuesta | `imports/` y la tabla `fuentes` | archivos, con hash SHA-256 | nunca |
 | 4. Derivados | informes, especificaciones, CSV, PDF | `exports/` | generados desde plantillas | se regeneran |
 
 Fuera de las capas: los usuarios y sesiones están en `workspace/.req/` (base propia, fuera de git) y la configuración del proyecto en `proyecto.json` (nombre, descripción y, opcionalmente, la declaración de atributos).
@@ -22,6 +22,10 @@ Fuera de las capas: los usuarios y sesiones están en `workspace/.req/` (base pr
 ### Fuente
 
 Un archivo de entrada registrado: ruta relativa al proyecto, tipo (`transcripcion`, `correo`, `documento` o `propuesta`), hash SHA-256 y tamaño. `req importar` la registra. Un changeset puede indicar su `fuente` con una ruta; si el archivo existe en el proyecto pero no estaba registrado, se registra al aplicar (no en un dry-run). Una ruta fuera de la carpeta del proyecto se rechaza.
+
+### Normalizado
+
+Cada original se pasa, con `req normalizar`, a un Markdown de **una unidad por línea** (`imports/normalizados/`). Es otra fuente, registrada con el hash del original (`normalizada_de`) y la versión de la herramienta que lo produjo. El agente lee solo el normalizado y cita por número de línea; el original se conserva intacto. La herramienta es determinista y no cambia el contenido.
 
 ### Referencia a la fuente de un nodo
 
@@ -96,7 +100,7 @@ Uno solo, sin migraciones: una base con otro esquema se rechaza y se regenera. `
 | `triage` | 2 | veredicto del agente sobre cada aviso de parecido |
 | `anotaciones` | 2 | respuestas, decisiones, comentarios y redirecciones de personas |
 | `decisiones_incorporadas` | 2 | changeset ↔ anotación |
-| `fuentes` | 3 | ruta, tipo, hash, tamaño |
+| `fuentes` | 3 | ruta, tipo (incluye `normalizado`), hash, tamaño, `normalizada_de` (el original) y `herramienta` |
 
 La fase de una propuesta (`revisar`, `esperando-respuesta`, `lista`) se calcula a partir de las anotaciones y no se guarda.
 

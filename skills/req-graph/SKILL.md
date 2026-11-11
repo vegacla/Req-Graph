@@ -20,6 +20,9 @@ Los requerimientos viven en un workspace (la carpeta `workspace/` del repositori
 
 ## Material de entrada (imports)
 
+**Lee siempre el material normalizado, nunca el original.** Antes de extraer, normaliza el archivo: `req normalizar ruta/al/original -p cliente/proyecto` deja un Markdown determinista en `imports/normalizados/` (un bloque por línea; las tablas son tablas). Lee ese archivo y cita por número de línea; no abras el PDF ni el Word directamente.
+
+
 Guarda el material de la fuente en el proyecto antes de armar el changeset, para que la `fuente` apunte a un archivo que siga existiendo (y quede registrado con su hash):
 
 1. `req importar ruta/a/transcripcion.md -p cliente/proyecto` copia el archivo a `imports/transcripciones/` (o `correos/`, `documentos/`; usa `--tipo` si la extensión no basta) y muestra la ruta relativa. Con texto pegado en el chat: `req importar - --nombre reunion-6-nov.md` y el texto por stdin.
