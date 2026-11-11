@@ -5,7 +5,7 @@ import type { DetalleVM } from "@/ui/types";
 import { chipEstado } from "./tree";
 
 /** Todo lo que el panel de detalle muestra de un nodo, o null si el nodo no existe en este momento del grafo. */
-export function detalleVM(g: GrafoVista, id: string, mostrarEliminados: boolean): DetalleVM | null {
+export function detalleVM(g: GrafoVista, id: string, mostrarEliminados: boolean, rutaFuente: (id: number) => string = (i) => `fuente ${i}`): DetalleVM | null {
   const n = g.nodos.get(id);
   if (!n) return null;
 
@@ -52,6 +52,8 @@ export function detalleVM(g: GrafoVista, id: string, mostrarEliminados: boolean)
     descripcion: n.descripcion,
     criterios: n.criterios,
     etiquetas: n.etiquetas,
+    atributos: Object.entries(n.atributos).map(([clave, valor]) => ({ clave, valor: String(valor) })),
+    fuentes: n.fuentes.map((f) => ({ ref: f.ref, ruta: rutaFuente(f.fuente), cita: f.cita ?? null })),
     contiene,
   };
 }

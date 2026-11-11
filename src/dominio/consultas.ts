@@ -1,7 +1,7 @@
 // Consultas puras sobre el grafo: historial de un nodo, búsqueda y diferencias entre dos momentos.
 
 import { Grafo } from "./grafo.ts";
-import type { Changeset, DecisionIncorporada, Evento, Nodo } from "./modelo.ts";
+import type { Changeset, DecisionIncorporada, Evento, Nodo, OpNombre } from "./modelo.ts";
 import { puntaje } from "./texto.ts";
 
 // ---- historial ----
@@ -15,7 +15,7 @@ export interface CambioCampo {
 export interface EntradaHistorial {
   version: number;
   seq: number;
-  op: string;
+  op: OpNombre;
   fecha: string;
   changeset: number;
   motivo: string;

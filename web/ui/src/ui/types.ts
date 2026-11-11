@@ -71,6 +71,8 @@ export interface DetalleVM {
   descripcion: string;
   criterios: string[];
   etiquetas: string[];
+  atributos: { clave: string; valor: string }[];
+  fuentes: { ref: string; ruta: string; cita: string | null }[];
   contiene: {
     titulo: string;
     items: { id: string; titulo: string; eliminado: boolean; estadoChip: string | null }[];
@@ -90,9 +92,10 @@ export interface LineaEventoVM {
   nodo?: string; // enlace a otro nodo
 }
 
-/** Una decisión incorporada, tal como queda escrita en el motivo del changeset. */
+/** Una decisión del admin incorporada al changeset: la pregunta, lo que se eligió y lo que se comentó. */
 export interface DecisionMotivo {
   pregunta: string;
+  textoPregunta: string;
   desde: string;
   opcion: { letra: string; texto: string } | null;
   nota: string | null;
@@ -114,6 +117,7 @@ export interface EventoVM {
   motivo: string;
   motivoPartes: MotivoPartes;
   origen: string | null;
+  fuente: string | null; // archivo del que se extrajo el changeset
   lineas: LineaEventoVM[];
 }
 

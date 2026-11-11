@@ -23,6 +23,7 @@ const emit = defineEmits<{ ir: [id: string] }>();
               <span class="rg-event__decision-from">{{ d.desde }}</span>
               <span v-if="d.autor" class="rg-event__decision-by">{{ d.autor }}</span>
             </div>
+            <div v-if="d.textoPregunta" class="rg-event__decision-question">{{ d.textoPregunta }}</div>
             <div v-if="d.opcion" class="rg-event__decision-choice">
               <b>{{ d.opcion.letra }})</b> {{ d.opcion.texto }}
             </div>
@@ -31,6 +32,7 @@ const emit = defineEmits<{ ir: [id: string] }>();
         </ul>
       </section>
     </div>
+    <div v-if="evento.fuente" class="rg-event__origin">{{ evento.fuente }}</div>
     <div v-if="evento.origen" class="rg-event__origin">{{ evento.origen }}</div>
     <FieldChange v-for="(l, i) in evento.lineas" :key="i" :linea="l" @ir="emit('ir', $event)" />
   </li>

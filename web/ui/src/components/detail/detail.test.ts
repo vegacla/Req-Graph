@@ -12,7 +12,9 @@ import HistoryEvent from "./HistoryEvent.vue";
 import HistoryTimeline from "./HistoryTimeline.vue";
 import NodeDetail from "./NodeDetail.vue";
 import NodeHeader from "./NodeHeader.vue";
+import AttributeList from "./AttributeList.vue";
 import NodeRef from "./NodeRef.vue";
+import SourceList from "./SourceList.vue";
 import TagList from "./TagList.vue";
 import ValorView from "./ValorView.vue";
 
@@ -33,6 +35,8 @@ const detalle = (extra: Partial<DetalleVM> = {}): DetalleVM => ({
   descripcion: "Cobrar al cliente.\nCon tarjeta.",
   criterios: ["Acepta Visa", "Acepta Mastercard"],
   etiquetas: ["cliente-pidio", "fase-2"],
+  atributos: [],
+  fuentes: [],
   contiene: {
     titulo: "Contiene (2 + 1 eliminados)",
     items: [
@@ -53,6 +57,7 @@ const evento = (extra: Partial<EventoVM> = {}): EventoVM => ({
   motivo: "Cambia el título",
   motivoPartes: { parrafos: ["Cambia el título"], decisiones: [] },
   origen: "imports/reunion.md",
+  fuente: null,
   lineas: [
     { etiqueta: "titulo:", antes: { tipo: "texto", texto: "Pago" }, despues: { tipo: "texto", texto: "Pagos" } },
   ],
@@ -183,18 +188,39 @@ describe("historial", () => {
     expect(sin.find(".rg-event__head").text()).toBe("v2 · Editado · 2 nov 2026, 10:00 · #2");
   });
 
+  test("AttributeList: lista los atributos y no se muestra sin ninguno", () => {
+    expect(mount(AttributeList, { props: { atributos: [] } }).find("section").exists()).toBe(false);
+    const w = mount(AttributeList, { props: { atributos: [{ clave: "clasificacion", valor: "indispensable" }, { clave: "puntaje", valor: "10" }] } });
+    expect(w.findAll(".rg-attribute__key").map((a) => a.text())).toEqual(["clasificacion", "puntaje"]);
+    expect(w.findAll(".rg-attribute__value").map((a) => a.text())).toEqual(["indispensable", "10"]);
+    expect(w.find("h4").text()).toBe("Atributos");
+  });
+
+  test("SourceList: la referencia, el archivo y la cita (si la hay)", () => {
+    expect(mount(SourceList, { props: { fuentes: [] } }).find("section").exists()).toBe(false);
+    const w = mount(SourceList, {
+      props: { fuentes: [{ ref: "10.9", ruta: "imports/documentos/anexo.pdf", cita: "Informe configurable." }, { ref: "2", ruta: "imports/correos/c.md", cita: null }] },
+    });
+    const [a, b] = w.findAll(".rg-source");
+    expect(a!.find(".rg-source__ref").text()).toBe("10.9");
+    expect(a!.find(".rg-source__path").text()).toBe("imports/documentos/anexo.pdf");
+    expect(a!.find(".rg-source__quote").text()).toBe("Informe configurable.");
+    expect(b!.find(".rg-source__quote").exists()).toBe(false);
+  });
+
   test("HistoryEvent: separa los párrafos y muestra cada decisión incorporada", () => {
     const motivoPartes = {
       parrafos: ["Extracción del anexo.", "Segunda pasada."],
       decisiones: [
         {
           pregunta: "Q1",
+          textoPregunta: "¿Es el mismo informe?",
           desde: "P-0003",
           opcion: { letra: "b", texto: "Es lo mismo" },
           nota: "Dejar 13.19\nque es más detallado",
           autor: "claudio",
         },
-        { pregunta: "Q2", desde: "P-0003", opcion: null, nota: null, autor: null },
+        { pregunta: "Q2", textoPregunta: "", desde: "P-0003", opcion: null, nota: null, autor: null },
       ],
     };
     const w = mount(HistoryEvent, { props: { evento: evento({ motivoPartes }) } });
@@ -203,11 +229,18 @@ describe("historial", () => {
     const [q1, q2] = w.findAll(".rg-event__decision");
     expect(q1!.find(".rg-event__decision-q").text()).toBe("Q1");
     expect(q1!.find(".rg-event__decision-from").text()).toBe("P-0003");
+    expect(q1!.find(".rg-event__decision-question").text()).toBe("¿Es el mismo informe?");
+    expect(q2!.find(".rg-event__decision-question").exists()).toBe(false);
     expect(q1!.find(".rg-event__decision-by").text()).toBe("claudio");
     expect(q1!.find(".rg-event__decision-choice").text()).toBe("b) Es lo mismo");
     expect(q1!.find(".rg-event__decision-note").text()).toContain("que es más detallado");
     expect(q2!.find(".rg-event__decision-choice").exists()).toBe(false);
     expect(q2!.find(".rg-event__decision-by").exists()).toBe(false);
+  });
+
+  test("HistoryEvent: muestra el archivo del que se extrajo el changeset", () => {
+    const w = mount(HistoryEvent, { props: { evento: evento({ fuente: "imports/documentos/anexo.pdf" }) } });
+    expect(w.findAll(".rg-event__origin").map((o) => o.text())).toEqual(["imports/documentos/anexo.pdf", "imports/reunion.md"]);
   });
 
   test("HistoryTimeline: lista, carga y error", () => {

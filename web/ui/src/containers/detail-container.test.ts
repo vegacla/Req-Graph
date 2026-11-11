@@ -22,6 +22,9 @@ const evento = (extra = {}) => ({
   cambios: [{ campo: "padre", antes: undefined, despues: "M-A" }],
   razon: null,
   cascadaDesde: null,
+  fuente: null,
+  propuesta: null,
+  decisiones: [],
   ...extra,
 });
 

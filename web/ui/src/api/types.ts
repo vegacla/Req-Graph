@@ -1,9 +1,11 @@
-// Tipos de lo que devuelve el servidor (src/servidor.ts). Los del dominio se importan tal cual de src/dominio/modelo.ts.
+// Tipos de lo que devuelve el servidor (src/interfaces/http). Los que comparte con el backend vienen de src/contrato.
 
-import type { Anotacion, Baseline, Changeset, Nodo, Rol } from "../../../../src/dominio/modelo";
+import type { Anotacion, Baseline, Changeset, EntradaHistorial, Fuente, Nodo, OpNombre, Rol } from "../../../../src/contrato";
 
-export type { Anotacion, Baseline, Nodo, Rol };
-export type { OpNombre } from "../../../../src/dominio/modelo";
+export type { Anotacion, Baseline, Nodo, OpNombre, Rol };
+
+/** Una fuente tal como la lista /api/estado (sin su hash). */
+export type FuenteResumen = Pick<Fuente, "id" | "ruta" | "tipo">;
 
 export interface Yo {
   abierto: boolean; // sin usuarios configurados: acceso local de confianza
@@ -36,6 +38,7 @@ export interface Estado {
   anotaciones: number;
   propuestas: number;
   baselines: Baseline[];
+  fuentes: FuenteResumen[];
   changesets: (Changeset & { eventos: number })[];
 }
 
@@ -45,19 +48,7 @@ export interface GrafoRespuesta {
   diff: EntradaDiff[] | null;
 }
 
-export interface EventoHistorial {
-  version: number;
-  seq: number;
-  op: "crear" | "editar" | "mover" | "eliminar" | "restaurar";
-  fecha: string;
-  changeset: number;
-  motivo: string;
-  origen: string | null;
-  autor: string | null;
-  cambios: CambioCampo[];
-  razon: string | null;
-  cascadaDesde: string | null;
-}
+export type EventoHistorial = EntradaHistorial;
 
 export interface ResultadoBusqueda {
   id: string;

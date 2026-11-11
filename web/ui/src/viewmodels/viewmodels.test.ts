@@ -124,7 +124,30 @@ describe("historial", () => {
     cambios: [],
     razon: null,
     cascadaDesde: null,
+    fuente: null,
+    propuesta: null,
+    decisiones: [],
     ...extra,
+  });
+
+  test("las decisiones incorporadas llegan estructuradas, y el motivo se parte en párrafos", () => {
+    const vm = eventoVM(
+      ev({
+        motivo: "Extracción del anexo.\nSegunda pasada.",
+        fuente: "imports/documentos/anexo.pdf",
+        decisiones: [
+          { anotacion: 7, propuesta: "P-0003", pregunta: "Q1", textoPregunta: "¿Mismo informe?", opcion: { id: "b", texto: "Es lo mismo" }, comentario: "Dejar 13.19", autor: "ana", fecha: "2026-11-02T10:00:00.000Z" },
+          { anotacion: 8, propuesta: "P-0003", pregunta: "Q2", textoPregunta: null, opcion: null, comentario: null, autor: null, fecha: "2026-11-02T10:00:00.000Z" },
+        ],
+      }),
+      g(),
+    );
+    expect(vm.motivoPartes.parrafos).toEqual(["Extracción del anexo.", "Segunda pasada."]);
+    expect(vm.fuente).toBe("imports/documentos/anexo.pdf");
+    expect(vm.motivoPartes.decisiones).toEqual([
+      { pregunta: "Q1", textoPregunta: "¿Mismo informe?", desde: "P-0003", opcion: { letra: "b", texto: "Es lo mismo" }, nota: "Dejar 13.19", autor: "ana" },
+      { pregunta: "Q2", textoPregunta: "", desde: "P-0003", opcion: null, nota: null, autor: null },
+    ]);
   });
 
   test("los valores se muestran como vacío, texto, lista o enlace a un nodo", () => {

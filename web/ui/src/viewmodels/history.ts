@@ -1,7 +1,6 @@
 import type { EventoHistorial } from "@/api/types";
 import { fecha } from "@/domain/format";
 import type { GrafoVista } from "@/domain/graph";
-import { partirMotivo } from "@/domain/motivo";
 import { ETIQUETA_OP } from "@/ui/labels";
 import type { EventoVM, LineaEventoVM, ValorVM } from "@/ui/types";
 
@@ -46,7 +45,18 @@ export function eventoVM(e: EventoHistorial, g: GrafoVista): EventoVM {
     changeset: e.changeset,
     autor: e.autor,
     motivo: e.motivo,
-    motivoPartes: partirMotivo(e.motivo),
+    motivoPartes: {
+      parrafos: e.motivo.split(/\r?\n/).map((l) => l.trim()).filter(Boolean),
+      decisiones: e.decisiones.map((d) => ({
+        pregunta: d.pregunta,
+        textoPregunta: d.textoPregunta ?? "",
+        desde: d.propuesta,
+        opcion: d.opcion ? { letra: d.opcion.id, texto: d.opcion.texto } : null,
+        nota: d.comentario,
+        autor: d.autor,
+      })),
+    },
+    fuente: e.fuente,
     origen: e.origen,
     lineas,
   };
