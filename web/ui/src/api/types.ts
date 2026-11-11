@@ -1,9 +1,9 @@
-// Tipos de lo que devuelve el servidor (src/servidor.ts). Los del dominio se importan tal cual de src/model.ts.
+// Tipos de lo que devuelve el servidor (src/servidor.ts). Los del dominio se importan tal cual de src/dominio/modelo.ts.
 
-import type { Anotacion, Baseline, Changeset, Nodo, Rol } from "../../../../src/model";
+import type { Anotacion, Baseline, Changeset, Nodo, Rol } from "../../../../src/dominio/modelo";
 
 export type { Anotacion, Baseline, Nodo, Rol };
-export type { OpNombre } from "../../../../src/model";
+export type { OpNombre } from "../../../../src/dominio/modelo";
 
 export interface Yo {
   abierto: boolean; // sin usuarios configurados: acceso local de confianza

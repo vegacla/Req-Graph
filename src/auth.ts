@@ -9,7 +9,7 @@
 import { Database } from "bun:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import type { Rol } from "./model.ts";
+import type { Rol } from "./dominio/modelo.ts";
 import { home } from "./workspace.ts";
 
 export interface Usuario {

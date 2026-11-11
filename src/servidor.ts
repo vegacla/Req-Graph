@@ -4,10 +4,11 @@ import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { AuthStore, puedeVer, rutaAuth, type Usuario } from "./auth.ts";
 import { Store } from "./db.ts";
-import type { Rol } from "./model.ts";
+import type { Rol } from "./dominio/modelo.ts";
 import * as PR from "./propuestas.ts";
 import * as W from "./workspace.ts";
-import { buscar, diferencias, grafoEn, historial } from "./consultas.ts";
+import { grafoEn, historial } from "./consultas.ts";
+import { buscar, diferencias } from "./dominio/consultas.ts";
 
 // El visor (Vue + Vite+) se compila a web/ui/dist con `bun run web:build`. El servidor sirve ese build tal cual.
 const dist = () => process.env.REQ_WEB_DIST || join(import.meta.dir, "..", "web", "ui", "dist");

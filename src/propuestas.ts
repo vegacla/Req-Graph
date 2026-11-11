@@ -12,9 +12,10 @@
 
 import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { aplicar, type Mensaje, type Resultado } from "./aplicar.ts";
+import { aplicar } from "./aplicar.ts";
+import type { Mensaje, Resultado } from "./dominio/changeset.ts";
 import type { Store } from "./db.ts";
-import type { Anotacion, Rol } from "./model.ts";
+import type { Anotacion, Rol } from "./dominio/modelo.ts";
 import { archivarChangeset, nombreSeguro } from "./workspace.ts";
 
 export const PROPUESTAS = "propuestas";

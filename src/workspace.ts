@@ -9,7 +9,7 @@
 import { Database } from "bun:sqlite";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
-import { Grafo } from "./grafo.ts";
+import { Grafo } from "./dominio/grafo.ts";
 
 export const NOMBRE_DB = "req-graph.db";
 export const IMPORTS = {

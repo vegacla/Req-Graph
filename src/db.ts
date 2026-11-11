@@ -1,7 +1,7 @@
 // Almacenamiento: SQLite con tablas append-only. Nada se actualiza ni se borra.
 
 import { Database } from "bun:sqlite";
-import type { Anotacion, Baseline, Changeset, Evento } from "./model.ts";
+import type { Anotacion, Baseline, Changeset, Evento } from "./dominio/modelo.ts";
 
 const ESQUEMA = `
 CREATE TABLE IF NOT EXISTS changesets (

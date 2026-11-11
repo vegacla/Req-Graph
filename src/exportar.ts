@@ -1,9 +1,10 @@
 // Exports del grafo: informe de cambios (Markdown), especificación (Markdown) y CSV.
 
 import type { Store } from "./db.ts";
-import { diferencias, grafoEn, historial, type EntradaDiff } from "./consultas.ts";
-import type { Grafo } from "./grafo.ts";
-import type { Nodo } from "./model.ts";
+import { grafoEn, historial } from "./consultas.ts";
+import { diferencias, type EntradaDiff } from "./dominio/consultas.ts";
+import type { Grafo } from "./dominio/grafo.ts";
+import type { Nodo } from "./dominio/modelo.ts";
 
 const lista = (v: unknown): string => (Array.isArray(v) ? v.join("; ") : String(v ?? ""));
 const fecha = (iso: string) => iso.slice(0, 10);

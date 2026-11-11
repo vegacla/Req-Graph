@@ -1,9 +1,9 @@
 // Salida de texto compacta (pensada para que un LLM la lea con pocos tokens).
 
-import type { Resultado } from "./aplicar.ts";
-import type { EntradaDiff, EntradaHistorial, ResultadoBusqueda } from "./consultas.ts";
-import type { Grafo } from "./grafo.ts";
-import type { Baseline, Changeset, Nodo } from "./model.ts";
+import type { Resultado } from "./dominio/changeset.ts";
+import type { EntradaDiff, EntradaHistorial, ResultadoBusqueda } from "./dominio/consultas.ts";
+import type { Grafo } from "./dominio/grafo.ts";
+import type { Baseline, Changeset, Nodo } from "./dominio/modelo.ts";
 
 const ESTADO_DEFECTO = "propuesto";
 

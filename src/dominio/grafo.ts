@@ -1,6 +1,6 @@
 // Proyección: reconstruye el grafo reproduciendo eventos en orden.
 
-import type { Evento, Nodo, Tipo } from "./model.ts";
+import type { Evento, Nodo, Tipo } from "./modelo.ts";
 
 export class Grafo {
   readonly nodos = new Map<string, Nodo>();
