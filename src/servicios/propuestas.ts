@@ -7,10 +7,11 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { aplicar } from "./aplicar.ts";
-import { cerrarPropuesta, hiloDe, insertarPropuesta, leerPropuestas, siguienteIdPropuesta } from "./datos/propuestas.ts";
-import type { Store } from "./datos/store.ts";
-import type { Resultado } from "./dominio/changeset.ts";
-import type { Anotacion, Rol } from "./dominio/modelo.ts";
+import { carpetaProyecto, resolverFuente } from "../datos/fuentes.ts";
+import { cerrarPropuesta, hiloDe, insertarPropuesta, leerPropuestas, siguienteIdPropuesta } from "../datos/propuestas.ts";
+import type { Store } from "../datos/store.ts";
+import type { Resultado } from "../dominio/changeset.ts";
+import type { Anotacion, Rol } from "../dominio/modelo.ts";
 import {
   clave,
   fase,
@@ -22,10 +23,8 @@ import {
   type Pregunta,
   type Propuesta,
   type VistaPregunta,
-} from "./dominio/propuesta.ts";
-import { archivarChangeset, nombreSeguro, relativo } from "./workspace.ts";
-
-export * from "./dominio/propuesta.ts";
+} from "../dominio/propuesta.ts";
+import { nombreSeguro, relativo } from "../workspace/workspace.ts";
 
 export const PROPUESTAS = "propuestas";
 
@@ -93,7 +92,6 @@ export function redirigir(store: Store, p: Propuesta, qid: string, a: Rol, nota:
 /** Valida con dry-run y, si no hay errores, deja la propuesta pendiente. Con `reemplaza` continúa una anterior. */
 export function crearPropuesta(
   store: Store,
-  proy: string,
   entrada: any,
   autor?: string,
   opts: { reemplaza?: string } = {},
@@ -150,13 +148,19 @@ export function crearPropuesta(
 
   const id = siguienteIdPropuesta(store);
   const changeset = autor && !input.autor ? { ...input, autor } : input;
-  // El JSON tal como lo entregó el agente queda archivado como evidencia, registrado con su hash.
-  const dirPropuestas = join(proy, "imports", PROPUESTAS);
-  mkdirSync(dirPropuestas, { recursive: true });
-  const slug = nombreSeguro(String(changeset.motivo ?? "propuesta").normalize("NFD").replace(/[̀-ͯ]/g, "")).toLowerCase().slice(0, 40);
-  const rutaEvidencia = join(dirPropuestas, `${id}-${slug}.json`);
+  // El JSON tal como lo entregó el agente queda archivado como evidencia, registrado con su hash (si la base está en
+  // la carpeta de un proyecto).
+  const proy = carpetaProyecto(store);
   const contenido = JSON.stringify(esObjeto ? entrada : input, null, 2) + "\n";
-  writeFileSync(rutaEvidencia, contenido, "utf8");
+  let evidencia: { ruta: string; contenido: string } | null = null;
+  if (proy) {
+    const dirPropuestas = join(proy, "imports", PROPUESTAS);
+    mkdirSync(dirPropuestas, { recursive: true });
+    const slug = nombreSeguro(String(changeset.motivo ?? "propuesta").normalize("NFD").replace(/[̀-ͯ]/g, "")).toLowerCase().slice(0, 40);
+    const rutaEvidencia = join(dirPropuestas, `${id}-${slug}.json`);
+    writeFileSync(rutaEvidencia, contenido, "utf8");
+    evidencia = { ruta: relativo(proy, rutaEvidencia), contenido };
+  }
   insertarPropuesta(store, {
     id,
     hilo: (anterior && hiloDe(store, anterior.id)) || id,
@@ -166,7 +170,8 @@ export function crearPropuesta(
     preguntas,
     triage: triageFinal,
     creada: new Date().toISOString(),
-    evidencia: { ruta: relativo(proy, rutaEvidencia), contenido },
+    evidencia,
+    fuente: typeof changeset.fuente === "string" ? resolverFuente(store, changeset.fuente) : null,
     // las preguntas que siguen abiertas conservan lo ya anotado (respuestas, comentarios, redirección)
     anotacionesHeredadas: anterior ? store.anotaciones(anterior.id).filter((a) => a.pregunta && preguntas.some((q) => q.id === a.pregunta)) : [],
     cierraAnterior: anterior ? { id: anterior.id, por: autor ?? null } : null,
@@ -205,34 +210,27 @@ export const revisar = (store: Store, p: Propuesta): Resultado => aplicar(store,
 
 export const desactualizada = (store: Store, p: Propuesta) => p.estado === "pendiente" && p.baseChangeset !== store.ultimoChangeset();
 
-/** Aplica la propuesta: valida de nuevo, escribe, archiva el changeset y la marca como aplicada. */
+/** Aplica la propuesta: valida de nuevo, escribe el changeset con sus decisiones y la marca como aplicada. */
 export function aprobarPropuesta(
   store: Store,
-  proy: string,
   p: Propuesta,
   por: string | null,
   opts: { forzar?: boolean } = {},
-): { resultado: Resultado | null; archivo: string | null; bloqueo?: string } {
+): { resultado: Resultado | null; bloqueo?: string } {
   if (!opts.forzar) {
     const f = fase(p, store.anotaciones(p.id));
     if (f === "revisar") {
-      return { resultado: null, archivo: null, bloqueo: `${p.id} tiene decisiones que el agente aún no incorporó: pide la nueva pasada (\`req propuesta revisar ${p.id}\`) o usa --forzar para aplicarla tal cual` };
+      return { resultado: null, bloqueo: `${p.id} tiene decisiones que el agente aún no incorporó: pide la nueva pasada (\`req propuesta revisar ${p.id}\`) o usa --forzar para aplicarla tal cual` };
     }
     if (f === "esperando-respuesta") {
-      return { resultado: null, archivo: null, bloqueo: `${p.id} tiene preguntas sin decidir: resuélvelas (\`req propuesta ver ${p.id}\`) o usa --forzar` };
+      return { resultado: null, bloqueo: `${p.id} tiene preguntas sin decidir: resuélvelas (\`req propuesta ver ${p.id}\`) o usa --forzar` };
     }
   }
-  // las decisiones incorporadas quedan escritas en el motivo del changeset, y por tanto en el historial de los nodos
-  let cs = p.changeset;
-  if (p.incorporadas?.length) {
-    const lineas = p.incorporadas.map((d) => `- ${d.pregunta} (${d.desde}): ${d.texto}${d.autor ? ` — ${d.autor}` : ""}`);
-    cs = { ...cs, motivo: `${cs.motivo}\nDecisiones incorporadas:\n${lineas.join("\n")}` };
-  }
-  const resultado = aplicar(store, cs);
-  if (!resultado.ok || !resultado.changeset) return { resultado, archivo: null };
-  const archivo = archivarChangeset(proy, resultado.changeset, cs);
+  // las decisiones incorporadas quedan enlazadas al changeset (decisiones_incorporadas), y por tanto en el historial
+  const resultado = aplicar(store, p.changeset, { propuesta: p.id, decisiones: (p.incorporadas ?? []).map((d) => d.anotacion) });
+  if (!resultado.ok || !resultado.changeset) return { resultado };
   cerrarPropuesta(store, p.id, { estado: "aplicada", por, changeset: resultado.changeset });
-  return { resultado, archivo };
+  return { resultado };
 }
 
 export function rechazarPropuesta(store: Store, p: Propuesta, razon: string, por: string | null) {

@@ -2,10 +2,10 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AuthStore } from "../src/auth.ts";
-import { Store } from "../src/datos/store.ts";
-import { crearManejador, crearManejadorWorkspace, MENSAJE_SIN_BUILD, protegido } from "../src/servidor.ts";
-import * as W from "../src/workspace.ts";
+import { AuthStore } from "../src/workspace/auth.ts";
+import { Proyecto } from "../src/servicios/proyecto.ts";
+import { crearManejador, crearManejadorWorkspace, MENSAJE_SIN_BUILD, protegido } from "../src/interfaces/http/servidor.ts";
+import * as W from "../src/workspace/workspace.ts";
 
 let raiz: string;
 const antes = process.env.REQ_WEB_DIST;
@@ -30,7 +30,7 @@ const pedir = (app: (r: Request) => Promise<Response>, ruta: string, init?: Requ
 
 describe("build del visor (web/ui/dist)", () => {
   test("sirve la página y los assets, con caché larga solo para los que llevan hash", async () => {
-    const app = protegido(new AuthStore(":memory:"), crearManejador(new Store(":memory:")));
+    const app = protegido(new AuthStore(":memory:"), crearManejador(Proyecto.enMemoria()));
     expect(await (await pedir(app, "/")).text()).toContain("<title>nuevo</title>");
     const js = await pedir(app, "/assets/app-abc123.js");
     expect(js.status).toBe(200);
@@ -39,13 +39,13 @@ describe("build del visor (web/ui/dist)", () => {
   });
 
   test("no sale de la carpeta del build", async () => {
-    const app = protegido(new AuthStore(":memory:"), crearManejador(new Store(":memory:")));
+    const app = protegido(new AuthStore(":memory:"), crearManejador(Proyecto.enMemoria()));
     expect((await pedir(app, "/assets/%2e%2e/%2e%2e/secreto.txt")).status).toBe(404);
     expect((await pedir(app, "/assets/no-existe.js")).status).toBe(404);
   });
 
   test("con el build, la CSP no permite scripts ni estilos incrustados", async () => {
-    const app = protegido(new AuthStore(":memory:"), crearManejador(new Store(":memory:")));
+    const app = protegido(new AuthStore(":memory:"), crearManejador(Proyecto.enMemoria()));
     const csp = (await pedir(app, "/api/estado")).headers.get("content-security-policy")!;
     expect(csp).toContain("script-src 'self';");
     expect(csp).not.toContain("unsafe-inline");
@@ -54,7 +54,7 @@ describe("build del visor (web/ui/dist)", () => {
   test("con usuarios, los assets y el login son públicos pero la API sigue protegida", async () => {
     const auth = new AuthStore(":memory:");
     await auth.crearUsuario("Claudio", "admin", "clave-larga-123");
-    const app = protegido(auth, crearManejador(new Store(":memory:")));
+    const app = protegido(auth, crearManejador(Proyecto.enMemoria()));
     expect((await pedir(app, "/assets/app-abc123.js")).status).toBe(200);
     expect(await (await pedir(app, "/login")).text()).toContain("login nuevo");
     expect((await pedir(app, "/api/estado")).status).toBe(401);
@@ -82,7 +82,7 @@ describe("build del visor (web/ui/dist)", () => {
     process.env.REQ_HOME = join(raiz, "ws");
     try {
       W.crearProyecto("acme/tienda");
-      const app = protegido(new AuthStore(":memory:"), crearManejador(new Store(":memory:")));
+      const app = protegido(new AuthStore(":memory:"), crearManejador(Proyecto.enMemoria()));
       const r = await pedir(app, "/");
       expect(r.status).toBe(503);
       expect(await r.text()).toBe(MENSAJE_SIN_BUILD);
@@ -91,7 +91,7 @@ describe("build del visor (web/ui/dist)", () => {
       expect((await pedir(protegido(new AuthStore(":memory:"), crearManejadorWorkspace()), "/")).status).toBe(503);
       const auth = new AuthStore(":memory:");
       await auth.crearUsuario("Claudio", "admin", "clave-larga-123");
-      expect((await pedir(protegido(auth, crearManejador(new Store(":memory:"))), "/login")).status).toBe(503);
+      expect((await pedir(protegido(auth, crearManejador(Proyecto.enMemoria())), "/login")).status).toBe(503);
       expect((await pedir(app, "/api/estado")).status).toBe(200); // la API no depende del build
     } finally {
       process.env.REQ_WEB_DIST = join(raiz, "dist");

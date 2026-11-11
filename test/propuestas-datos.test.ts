@@ -4,7 +4,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:f
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Store } from "../src/datos/store.ts";
-import * as P from "../src/propuestas.ts";
+import * as D from "../src/dominio/propuesta.ts";
+import * as P from "../src/servicios/propuestas.ts";
 
 let dir: string;
 let s: Store;
@@ -36,7 +37,7 @@ afterEach(() => {
 
 describe("las propuestas viven en la base", () => {
   test("sobreviven al reabrir la base, con sus preguntas, opciones, refs, triage y operaciones", () => {
-    const r = P.crearPropuesta(s, dir, lote({ preguntas: [pregunta()] }), "claude");
+    const r = P.crearPropuesta(s, lote({ preguntas: [pregunta()] }), "claude");
     expect(r.ok).toBe(true);
     s.close();
     const s2 = new Store(join(dir, "req-graph.db"));
@@ -58,7 +59,7 @@ describe("las propuestas viven en la base", () => {
 
   test("el JSON del agente queda archivado tal cual y registrado con su hash", () => {
     const entrada = lote({ preguntas: [pregunta()] });
-    const r = P.crearPropuesta(s, dir, entrada, "claude");
+    const r = P.crearPropuesta(s, entrada, "claude");
     if (!r.ok) throw new Error("no se creó");
     const f = s.db.query("SELECT ruta, tipo, sha256, bytes FROM fuentes").get() as any;
     expect(f.tipo).toBe("propuesta");
@@ -72,7 +73,7 @@ describe("las propuestas viven en la base", () => {
   });
 
   test("el estado cambia agregando filas, y la historia queda", () => {
-    P.crearPropuesta(s, dir, lote());
+    P.crearPropuesta(s, lote());
     P.rechazarPropuesta(s, P.buscarPropuesta(s, "1")!, "ya no", "ana");
     const filas = s.db.query("SELECT estado, por, razon FROM propuesta_estados ORDER BY id").all();
     expect(filas).toEqual([
@@ -84,10 +85,10 @@ describe("las propuestas viven en la base", () => {
   });
 
   test("las propuestas de una cadena comparten hilo, y sus anotaciones lo llevan", () => {
-    P.crearPropuesta(s, dir, lote({ preguntas: [pregunta()] }));
+    P.crearPropuesta(s, lote({ preguntas: [pregunta()] }));
     const p1 = P.buscarPropuesta(s, "P-0001")!;
     P.comentar(s, p1, "Q1", "ojo", "ana", "admin");
-    const r2 = P.crearPropuesta(s, dir, lote({ preguntas: [pregunta()] }), "claude", { reemplaza: "P-0001" });
+    const r2 = P.crearPropuesta(s, lote({ preguntas: [pregunta()] }), "claude", { reemplaza: "P-0001" });
     expect(r2.ok).toBe(true);
     const hilos = s.db.query("SELECT id, hilo FROM propuestas ORDER BY id").all();
     expect(hilos).toEqual([{ id: "P-0001", hilo: "P-0001" }, { id: "P-0002", hilo: "P-0001" }]);
@@ -101,25 +102,24 @@ describe("las propuestas viven en la base", () => {
 
   test("las decisiones se acumulan a lo largo de una cadena de tres propuestas", () => {
     const q = (id: string) => ({ id, texto: `¿${id}?`, opciones: [{ texto: "Sí" }, { texto: "No" }] });
-    P.crearPropuesta(s, dir, lote({ preguntas: [q("Q1"), q("Q2")] }));
+    P.crearPropuesta(s, lote({ preguntas: [q("Q1"), q("Q2")] }));
     P.responder(s, P.buscarPropuesta(s, "P-0001")!, "Q1", { opcion: "a" }, "ana", "admin");
     // la segunda pasada incorpora Q1 y conserva Q2 abierta
-    expect(P.crearPropuesta(s, dir, lote({ preguntas: [q("Q2")] }), "claude", { reemplaza: "P-0001" }).ok).toBe(true);
+    expect(P.crearPropuesta(s, lote({ preguntas: [q("Q2")] }), "claude", { reemplaza: "P-0001" }).ok).toBe(true);
     P.responder(s, P.buscarPropuesta(s, "P-0002")!, "Q2", { opcion: "b", texto: "mejor no" }, "ana", "admin");
-    expect(P.crearPropuesta(s, dir, lote(), "claude", { reemplaza: "P-0002" }).ok).toBe(true);
+    expect(P.crearPropuesta(s, lote(), "claude", { reemplaza: "P-0002" }).ok).toBe(true);
     const p3 = P.buscarPropuesta(s, "P-0003")!;
     expect(p3.incorporadas!.map((d) => [d.pregunta, d.desde, d.texto, d.autor])).toEqual([
       ["Q1", "P-0001", "a) Sí", "ana"],
       ["Q2", "P-0002", "b) No — mejor no", "ana"],
     ]);
-    expect(P.fase(p3, s.anotaciones(p3.id))).toBe("lista");
+    expect(D.fase(p3, s.anotaciones(p3.id))).toBe("lista");
   });
 
   test("la diferencia entre dos versiones de una propuesta es una consulta a la base", () => {
-    P.crearPropuesta(s, dir, lote());
+    P.crearPropuesta(s, lote());
     P.crearPropuesta(
       s,
-      dir,
       lote({}, [
         { op: "crear", id: "M-A", tipo: "modulo", titulo: "Informes", padre: null },
         { op: "crear", id: "R-1", tipo: "tarea", titulo: "Informe de gastos configurable", padre: "M-A" },

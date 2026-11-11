@@ -1,9 +1,9 @@
 // Salida de texto compacta (pensada para que un LLM la lea con pocos tokens).
 
-import type { Resultado } from "./dominio/changeset.ts";
-import type { EntradaDiff, EntradaHistorial, ResultadoBusqueda } from "./dominio/consultas.ts";
-import type { Grafo } from "./dominio/grafo.ts";
-import type { Baseline, Changeset, Nodo } from "./dominio/modelo.ts";
+import type { Resultado } from "../../dominio/changeset.ts";
+import type { EntradaDiff, EntradaHistorial, ResultadoBusqueda } from "../../dominio/consultas.ts";
+import type { Grafo } from "../../dominio/grafo.ts";
+import type { Baseline, Changeset, Nodo } from "../../dominio/modelo.ts";
 
 const ESTADO_DEFECTO = "propuesto";
 
@@ -75,7 +75,7 @@ export function resumenGrafo(g: Grafo): string {
   return `${m} módulos · ${vivos.length - m} tareas · ${eliminados} eliminados`;
 }
 
-export function detalle(g: Grafo, n: Nodo, cs: (id: number) => Changeset | null): string {
+export function detalle(g: Grafo, n: Nodo, cs: (id: number) => Changeset | null, rutaFuente: (id: number) => string | null = () => null): string {
   const l: string[] = [];
   l.push(`${n.id} · ${n.tipo} · v${n.version} · estado: ${n.estado}${n.eliminado ? " · ELIMINADO" : ""}`);
   l.push(n.titulo);
@@ -84,6 +84,12 @@ export function detalle(g: Grafo, n: Nodo, cs: (id: number) => Changeset | null)
   if (n.descripcion) l.push("Descripción:", ...n.descripcion.split("\n").map((x) => `  ${x}`));
   if (n.criterios.length) l.push("Criterios de aceptación:", ...n.criterios.map((c) => `  - ${c}`));
   if (n.etiquetas.length) l.push(`Etiquetas: ${n.etiquetas.join(", ")}`);
+  const atributos = Object.entries(n.atributos);
+  if (atributos.length) l.push(`Atributos: ${atributos.map(([k, v]) => `${k}=${v}`).join(", ")}`);
+  if (n.fuentes.length) {
+    l.push("Fuentes:");
+    for (const f of n.fuentes) l.push(`  ${f.ref}  [${rutaFuente(f.fuente) ?? `fuente ${f.fuente}`}]${f.cita ? `  «${f.cita}»` : ""}`);
+  }
   if (n.tipo === "modulo") {
     const hijos = g.hijos(n.id);
     const elim = g.hijos(n.id, true).length - hijos.length;
@@ -106,6 +112,11 @@ export function historialTexto(id: string, h: EntradaHistorial[]): string {
     );
     if (e.razon) l.push(`      razón: ${e.razon}`);
     if (e.cascadaDesde) l.push(`      en cascada desde ${e.cascadaDesde}`);
+    if (e.fuente) l.push(`      fuente: ${e.fuente}`);
+    for (const d of e.decisiones) {
+      const elegida = d.opcion ? `${d.opcion.id}) ${d.opcion.texto}` : "";
+      l.push(`      decisión ${d.pregunta} (${d.propuesta}): ${[elegida, d.comentario].filter(Boolean).join(" — ")}${d.autor ? ` (${d.autor})` : ""}`);
+    }
     for (const c of e.cambios) {
       if (c.campo === "eliminado") continue;
       l.push(e.op === "crear" ? `      ${c.campo}: ${corto(c.despues)}` : `      ${c.campo}: ${corto(c.antes)} → ${corto(c.despues)}`);

@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { aplicar } from "../src/aplicar.ts";
-import { grafoEn, historial } from "../src/consultas.ts";
+import { aplicar } from "../src/servicios/aplicar.ts";
+import { grafoEn, historial } from "../src/servicios/consultas.ts";
 import { buscar, diferencias } from "../src/dominio/consultas.ts";
 import { Store } from "../src/datos/store.ts";
-import { crearManejador } from "../src/servidor.ts";
+import { Proyecto } from "../src/servicios/proyecto.ts";
+import { crearManejador } from "../src/interfaces/http/servidor.ts";
 
 let s: Store;
 const ok = (input: unknown) => {
@@ -158,7 +159,7 @@ describe("momentos y diff", () => {
 
 describe("servidor", () => {
   test("API de solo lectura", async () => {
-    const h = crearManejador(s);
+    const h = crearManejador(Proyecto.sobre(s));
     const g = await (await h(new Request("http://x/api/grafo"))).json();
     expect(g.nodos.length).toBe(4);
     expect((await h(new Request("http://x/api/grafo", { method: "POST" }))).status).toBe(405);

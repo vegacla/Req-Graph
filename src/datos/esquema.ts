@@ -1,78 +1,16 @@
-// Esquema de la base de cada proyecto y su control de versión (PRAGMA user_version).
-//
-//  · v1: changesets, eventos, baselines y anotaciones (el MVP).
-//  · v2: fuentes y la deliberación en filas (propuestas, preguntas, triage, decisiones incorporadas). Ver
-//        docs/Modelo de datos.md.
-//
-// Las migraciones son solo aditivas (tablas nuevas y columnas opcionales), así que abrir una base de una versión
-// anterior la actualiza sin tocar ni perder datos. Todo lo nuevo es append-only, igual que lo anterior.
+// Esquema de la base de cada proyecto (docs/Modelo de datos.md). Es uno solo: no hay migraciones. Una base creada
+// con otro esquema se rechaza y se regenera desde sus fuentes. Todo es append-only, salvo las baselines.
 
 import type { Database } from "bun:sqlite";
 
-export const VERSION_ESQUEMA = 2;
+/** Versión del esquema, guardada en `PRAGMA user_version`. Si cambia el esquema, sube y se regeneran las bases. */
+export const VERSION_ESQUEMA = 1;
 
-export const ESQUEMA_V1 = `
-CREATE TABLE IF NOT EXISTS changesets (
-  id      INTEGER PRIMARY KEY AUTOINCREMENT,
-  motivo  TEXT NOT NULL CHECK (length(trim(motivo)) > 0),
-  origen  TEXT,
-  autor   TEXT,
-  fecha   TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS eventos (
-  seq        INTEGER PRIMARY KEY AUTOINCREMENT,
-  changeset  INTEGER NOT NULL REFERENCES changesets(id),
-  nodo       TEXT NOT NULL,
-  op         TEXT NOT NULL CHECK (op IN ('crear','editar','mover','eliminar','restaurar')),
-  datos      TEXT NOT NULL DEFAULT '{}',
-  fecha      TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS eventos_nodo ON eventos(nodo, seq);
-CREATE INDEX IF NOT EXISTS eventos_cs ON eventos(changeset);
-
-CREATE TABLE IF NOT EXISTS baselines (
-  nombre       TEXT PRIMARY KEY,
-  changeset    INTEGER NOT NULL,
-  descripcion  TEXT,
-  fecha        TEXT NOT NULL
-);
-
--- Anotaciones sobre propuestas: respuestas, decisiones y comentarios de personas (append-only).
--- Solo las decisiones (rol admin) pueden llegar al grafo; las respuestas del cliente y los comentarios no.
-CREATE TABLE IF NOT EXISTS anotaciones (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  propuesta  TEXT NOT NULL,
-  pregunta   TEXT,
-  tipo       TEXT NOT NULL CHECK (tipo IN ('comentario','respuesta','decision','redirigir')),
-  opcion     TEXT,
-  texto      TEXT,
-  autor      TEXT,
-  rol        TEXT NOT NULL CHECK (rol IN ('admin','cliente')),
-  fecha      TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS anotaciones_prop ON anotaciones(propuesta, id);
-CREATE TRIGGER IF NOT EXISTS anotaciones_no_update BEFORE UPDATE ON anotaciones
-  BEGIN SELECT RAISE(ABORT, 'anotaciones es append-only'); END;
-CREATE TRIGGER IF NOT EXISTS anotaciones_no_delete BEFORE DELETE ON anotaciones
-  BEGIN SELECT RAISE(ABORT, 'anotaciones es append-only'); END;
-
--- Historial inmutable: se prohíbe modificar o borrar eventos y changesets.
-CREATE TRIGGER IF NOT EXISTS eventos_no_update BEFORE UPDATE ON eventos
-  BEGIN SELECT RAISE(ABORT, 'eventos es append-only'); END;
-CREATE TRIGGER IF NOT EXISTS eventos_no_delete BEFORE DELETE ON eventos
-  BEGIN SELECT RAISE(ABORT, 'eventos es append-only'); END;
-CREATE TRIGGER IF NOT EXISTS changesets_no_update BEFORE UPDATE ON changesets
-  BEGIN SELECT RAISE(ABORT, 'changesets es append-only'); END;
-CREATE TRIGGER IF NOT EXISTS changesets_no_delete BEFORE DELETE ON changesets
-  BEGIN SELECT RAISE(ABORT, 'changesets es append-only'); END;
-`;
-
-const ESQUEMA_V2 = `
+const ESQUEMA = `
 -- Capa 3: archivos de entrada registrados, con su hash
-CREATE TABLE IF NOT EXISTS fuentes (
+CREATE TABLE fuentes (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
-  ruta    TEXT NOT NULL UNIQUE,
+  ruta    TEXT NOT NULL UNIQUE,                 -- relativa a la carpeta del proyecto
   tipo    TEXT NOT NULL CHECK (tipo IN ('transcripcion','correo','documento','propuesta')),
   sha256  TEXT NOT NULL,
   bytes   INTEGER NOT NULL,
@@ -80,32 +18,32 @@ CREATE TABLE IF NOT EXISTS fuentes (
 );
 
 -- Capa 2: deliberación
-CREATE TABLE IF NOT EXISTS propuestas (
-  id              TEXT PRIMARY KEY,
-  hilo            TEXT NOT NULL,
+CREATE TABLE propuestas (
+  id              TEXT PRIMARY KEY,             -- P-0001
+  hilo            TEXT NOT NULL,                -- id de la primera propuesta de la cadena
   reemplaza       TEXT REFERENCES propuestas(id),
-  base_changeset  INTEGER NOT NULL,
+  base_changeset  INTEGER NOT NULL,             -- último changeset del grafo cuando se propuso
   motivo          TEXT NOT NULL CHECK (length(trim(motivo)) > 0),
   origen          TEXT,
-  fuente          INTEGER REFERENCES fuentes(id),
-  entrada         INTEGER REFERENCES fuentes(id),
+  fuente          INTEGER REFERENCES fuentes(id),  -- el documento del que se extrajo
+  entrada         INTEGER REFERENCES fuentes(id),  -- el JSON tal como lo entregó el agente
   autor           TEXT,
   creada          TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS propuestas_hilo ON propuestas(hilo);
+CREATE INDEX propuestas_hilo ON propuestas(hilo);
 
-CREATE TABLE IF NOT EXISTS propuesta_ops (
+CREATE TABLE propuesta_ops (                    -- los cambios propuestos, una fila por operación
   propuesta  TEXT NOT NULL REFERENCES propuestas(id),
   idx        INTEGER NOT NULL,
   op         TEXT NOT NULL,
-  nodo       TEXT,
-  datos      TEXT NOT NULL,
+  nodo       TEXT,                              -- ID del nodo afectado, si se conoce
+  datos      TEXT NOT NULL,                     -- JSON de la operación
   PRIMARY KEY (propuesta, idx)
 );
-CREATE INDEX IF NOT EXISTS propuesta_ops_nodo ON propuesta_ops(propuesta, nodo);
+CREATE INDEX propuesta_ops_nodo ON propuesta_ops(propuesta, nodo);
 
 -- El estado actual de una propuesta es su última fila.
-CREATE TABLE IF NOT EXISTS propuesta_estados (
+CREATE TABLE propuesta_estados (
   id               INTEGER PRIMARY KEY AUTOINCREMENT,
   propuesta        TEXT NOT NULL REFERENCES propuestas(id),
   estado           TEXT NOT NULL CHECK (estado IN ('pendiente','aplicada','rechazada','reemplazada')),
@@ -115,11 +53,11 @@ CREATE TABLE IF NOT EXISTS propuesta_estados (
   changeset        INTEGER REFERENCES changesets(id),
   reemplazada_por  TEXT REFERENCES propuestas(id)
 );
-CREATE INDEX IF NOT EXISTS propuesta_estados_prop ON propuesta_estados(propuesta, id);
+CREATE INDEX propuesta_estados_prop ON propuesta_estados(propuesta, id);
 
-CREATE TABLE IF NOT EXISTS preguntas (
+CREATE TABLE preguntas (
   propuesta         TEXT NOT NULL REFERENCES propuestas(id),
-  id                TEXT NOT NULL,
+  id                TEXT NOT NULL,              -- Q1
   texto             TEXT NOT NULL,
   contexto          TEXT,
   libre             INTEGER NOT NULL DEFAULT 0,
@@ -128,7 +66,7 @@ CREATE TABLE IF NOT EXISTS preguntas (
   PRIMARY KEY (propuesta, id)
 );
 
-CREATE TABLE IF NOT EXISTS pregunta_opciones (
+CREATE TABLE pregunta_opciones (
   propuesta  TEXT NOT NULL,
   pregunta   TEXT NOT NULL,
   id         TEXT NOT NULL,
@@ -137,7 +75,7 @@ CREATE TABLE IF NOT EXISTS pregunta_opciones (
   FOREIGN KEY (propuesta, pregunta) REFERENCES preguntas(propuesta, id)
 );
 
-CREATE TABLE IF NOT EXISTS pregunta_refs (
+CREATE TABLE pregunta_refs (
   propuesta  TEXT NOT NULL,
   pregunta   TEXT NOT NULL,
   nodo       TEXT NOT NULL,
@@ -145,26 +83,71 @@ CREATE TABLE IF NOT EXISTS pregunta_refs (
   FOREIGN KEY (propuesta, pregunta) REFERENCES preguntas(propuesta, id)
 );
 
-CREATE TABLE IF NOT EXISTS triage (
+CREATE TABLE triage (
   propuesta  TEXT NOT NULL REFERENCES propuestas(id),
-  nodo       TEXT NOT NULL,
-  otro       TEXT NOT NULL,
+  nodo       TEXT NOT NULL,                     -- el que se crea
+  otro       TEXT NOT NULL,                     -- al que se parece
   veredicto  TEXT NOT NULL CHECK (veredicto IN ('distintos','solape')),
   nota       TEXT NOT NULL,
   pregunta   TEXT,
   PRIMARY KEY (propuesta, nodo, otro)
 );
 
+-- Respuestas, decisiones y comentarios de personas. Solo las decisiones (rol admin) pueden llegar al grafo.
+CREATE TABLE anotaciones (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  propuesta  TEXT NOT NULL,
+  hilo       TEXT,
+  pregunta   TEXT,                              -- Q1; null = comentario general de la propuesta
+  tipo       TEXT NOT NULL CHECK (tipo IN ('comentario','respuesta','decision','redirigir')),
+  opcion     TEXT,
+  texto      TEXT,
+  autor      TEXT,
+  rol        TEXT NOT NULL CHECK (rol IN ('admin','cliente')),
+  fecha      TEXT NOT NULL
+);
+CREATE INDEX anotaciones_prop ON anotaciones(propuesta, id);
+CREATE INDEX anotaciones_hilo ON anotaciones(hilo, pregunta);
+
+-- Capa 1: grafo
+CREATE TABLE changesets (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  motivo     TEXT NOT NULL CHECK (length(trim(motivo)) > 0),  -- solo la frase humana
+  origen     TEXT,                                            -- etiqueta libre (p. ej. el asunto de un correo)
+  fuente     INTEGER REFERENCES fuentes(id),
+  propuesta  TEXT REFERENCES propuestas(id),                  -- la propuesta que lo originó, si la hubo
+  autor      TEXT,
+  fecha      TEXT NOT NULL
+);
+
+CREATE TABLE eventos (
+  seq        INTEGER PRIMARY KEY AUTOINCREMENT,
+  changeset  INTEGER NOT NULL REFERENCES changesets(id),
+  nodo       TEXT NOT NULL,
+  op         TEXT NOT NULL CHECK (op IN ('crear','editar','mover','eliminar','restaurar')),
+  datos      TEXT NOT NULL DEFAULT '{}',
+  fecha      TEXT NOT NULL
+);
+CREATE INDEX eventos_nodo ON eventos(nodo, seq);
+CREATE INDEX eventos_cs ON eventos(changeset);
+
+CREATE TABLE baselines (
+  nombre       TEXT PRIMARY KEY,
+  changeset    INTEGER NOT NULL,
+  descripcion  TEXT,
+  fecha        TEXT NOT NULL
+);
+
 -- Las decisiones se incorporan por referencia a la anotación del admin, no copiando su texto.
-CREATE TABLE IF NOT EXISTS decisiones_incorporadas (
+CREATE TABLE decisiones_incorporadas (
   changeset  INTEGER NOT NULL REFERENCES changesets(id),
   anotacion  INTEGER NOT NULL REFERENCES anotaciones(id),
   PRIMARY KEY (changeset, anotacion)
 );
 `;
 
-/** Tablas nuevas de la v2: ninguna admite UPDATE ni DELETE. */
-const APPEND_ONLY_V2 = [
+/** Tablas inmutables: ninguna admite UPDATE ni DELETE. */
+const APPEND_ONLY = [
   "fuentes",
   "propuestas",
   "propuesta_ops",
@@ -173,44 +156,41 @@ const APPEND_ONLY_V2 = [
   "pregunta_opciones",
   "pregunta_refs",
   "triage",
+  "anotaciones",
+  "changesets",
+  "eventos",
   "decisiones_incorporadas",
 ];
 
-function tieneColumna(db: Database, tabla: string, columna: string): boolean {
-  return (db.query(`PRAGMA table_info(${tabla})`).all() as { name: string }[]).some((c) => c.name === columna);
-}
-
-function aV2(db: Database) {
-  db.exec(ESQUEMA_V2);
-  // columnas opcionales en tablas que ya existían (ALTER ... ADD COLUMN no toca las filas)
-  if (!tieneColumna(db, "changesets", "fuente")) db.exec("ALTER TABLE changesets ADD COLUMN fuente INTEGER REFERENCES fuentes(id)");
-  if (!tieneColumna(db, "changesets", "propuesta")) db.exec("ALTER TABLE changesets ADD COLUMN propuesta TEXT REFERENCES propuestas(id)");
-  if (!tieneColumna(db, "anotaciones", "hilo")) db.exec("ALTER TABLE anotaciones ADD COLUMN hilo TEXT");
-  db.exec("CREATE INDEX IF NOT EXISTS anotaciones_hilo ON anotaciones(hilo, pregunta)");
-  for (const t of APPEND_ONLY_V2) {
-    db.exec(`CREATE TRIGGER IF NOT EXISTS ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} es append-only'); END`);
-    db.exec(`CREATE TRIGGER IF NOT EXISTS ${t}_no_delete BEFORE DELETE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} es append-only'); END`);
-  }
-}
+const TRIGGERS = APPEND_ONLY.map(
+  (t) =>
+    `CREATE TRIGGER ${t}_no_update BEFORE UPDATE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} es append-only'); END;\n` +
+    `CREATE TRIGGER ${t}_no_delete BEFORE DELETE ON ${t} BEGIN SELECT RAISE(ABORT, '${t} es append-only'); END;`,
+).join("\n");
 
 export function versionDe(db: Database): number {
   return (db.query("PRAGMA user_version").get() as { user_version: number }).user_version;
 }
 
 /**
- * Lleva la base a la versión actual. Una base nueva y una de la v1 convergen al mismo esquema. Se rechaza una base más
- * nueva que este programa. La transacción es inmediata para que dos procesos (la CLI y el visor) no migren a la vez.
+ * Crea el esquema en una base vacía o verifica que la base ya lo tenga. Una base con otro esquema se rechaza. La
+ * transacción es inmediata para que dos procesos (la CLI y el visor) no creen el esquema a la vez.
  */
-export function migrar(db: Database) {
-  const actual = versionDe(db);
-  if (actual > VERSION_ESQUEMA)
-    throw new Error(`la base es de una versión más nueva del esquema (${actual}) que este programa (${VERSION_ESQUEMA}); actualiza Req-Graph`);
-  if (actual === VERSION_ESQUEMA) return;
+export function prepararEsquema(db: Database) {
+  const comprobar = () => {
+    const v = versionDe(db);
+    if (v === VERSION_ESQUEMA) return true;
+    const hayTablas = (db.query("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table'").get() as { n: number }).n > 0;
+    if (v === 0 && !hayTablas) return false; // base nueva
+    throw new Error(
+      `la base tiene el esquema ${v || "anterior"} y este programa usa el ${VERSION_ESQUEMA}. No se actualiza: regenérala desde sus fuentes`,
+    );
+  };
+  if (comprobar()) return;
   db.transaction(() => {
-    const v = versionDe(db); // otra instancia pudo migrar mientras esperábamos el bloqueo
-    if (v >= VERSION_ESQUEMA) return;
-    db.exec(ESQUEMA_V1);
-    aV2(db);
+    if (comprobar()) return; // otra instancia la creó mientras esperábamos el bloqueo
+    db.exec(ESQUEMA);
+    db.exec(TRIGGERS);
     db.exec(`PRAGMA user_version = ${VERSION_ESQUEMA}`);
   }).immediate();
 }

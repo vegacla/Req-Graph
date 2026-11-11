@@ -1,8 +1,9 @@
 // Consultas de lectura sobre la base: momentos, grafo en un momento e historial. Las reglas puras están en dominio/.
 
-import type { Store } from "./datos/store.ts";
-import { construirHistorial, type EntradaHistorial } from "./dominio/consultas.ts";
-import { Grafo } from "./dominio/grafo.ts";
+import type { Store } from "../datos/store.ts";
+import { fuentes } from "../datos/fuentes.ts";
+import { construirHistorial, type EntradaHistorial } from "../dominio/consultas.ts";
+import { Grafo } from "../dominio/grafo.ts";
 
 export interface Momento {
   changeset: number; // incluye todos los changesets <= este
@@ -40,5 +41,10 @@ export function grafoEn(store: Store, at?: string | null): { grafo: Grafo; momen
 // ---- historial ----
 
 export function historial(store: Store, id: string): EntradaHistorial[] {
-  return construirHistorial(store.eventosDeNodo(id.toUpperCase()), store.changesets());
+  const rutas = new Map(fuentes(store).map((f) => [f.id, f.ruta]));
+  return construirHistorial(store.eventosDeNodo(id.toUpperCase()), {
+    changesets: store.changesets(),
+    decisionesDe: (cs) => store.decisionesDe(cs),
+    rutaFuente: (id) => rutas.get(id) ?? null,
+  });
 }

@@ -3,20 +3,18 @@
 //
 //   <home>/clientes/<cliente>/<proyecto>/req-graph.db
 //                                       proyecto.json
-//                                       imports/{transcripciones,correos,documentos,changesets}/
+//                                       imports/{transcripciones,correos,documentos,propuestas}/
 //                                       exports/{informes,specs,csv}/
 
-import { Database } from "bun:sqlite";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
-import { Grafo } from "./dominio/grafo.ts";
+import type { DefinicionAtributos, TipoAtributo } from "../dominio/modelo.ts";
 
 export const NOMBRE_DB = "req-graph.db";
 export const IMPORTS = {
   transcripcion: "transcripciones",
   correo: "correos",
   documento: "documentos",
-  changeset: "changesets",
 } as const;
 export type TipoImport = keyof typeof IMPORTS;
 export const EXPORTS = ["informes", "specs", "csv"] as const;
@@ -45,7 +43,7 @@ export interface ResumenProyecto extends InfoProyecto {
 
 /** Por defecto el workspace es la carpeta `workspace/` del propio repositorio (se versiona junto con el código). */
 export function home(): string {
-  return process.env.REQ_HOME ? process.env.REQ_HOME : join(import.meta.dir, "..", "workspace");
+  return process.env.REQ_HOME ? process.env.REQ_HOME : join(import.meta.dir, "..", "..", "workspace");
 }
 
 /** ¿Hay un repositorio git en esta carpeta o en alguna superior? */
@@ -196,32 +194,6 @@ export function listarProyectos(): InfoProyecto[] {
   return out.sort((a, b) => a.ref.localeCompare(b.ref));
 }
 
-/** Resumen de solo lectura (no modifica la base). */
-export function resumenProyecto(info: InfoProyecto): ResumenProyecto {
-  const vacio = { modulos: 0, tareas: 0, eliminados: 0, changesets: 0, ultimoCambio: null as string | null };
-  if (!existsSync(info.db)) return { ...info, ...vacio };
-  const db = new Database(info.db, { readonly: true });
-  try {
-    const evs = (db.query("SELECT * FROM eventos ORDER BY seq").all() as any[]).map((r) => ({ ...r, datos: JSON.parse(r.datos) }));
-    const g = Grafo.desdeEventos(evs);
-    const vivos = g.vivos();
-    const cs = db.query("SELECT COUNT(*) AS n, MAX(fecha) AS f FROM changesets").get() as { n: number; f: string | null };
-    const modulos = vivos.filter((n) => n.tipo === "modulo").length;
-    return {
-      ...info,
-      modulos,
-      tareas: vivos.length - modulos,
-      eliminados: g.nodos.size - vivos.length,
-      changesets: cs.n,
-      ultimoCambio: cs.f,
-    };
-  } catch {
-    return { ...info, ...vacio };
-  } finally {
-    db.close();
-  }
-}
-
 /** Resuelve un nombre de proyecto: "cliente/proyecto" o solo "proyecto" si es único. */
 export function resolverProyecto(nombre: string): InfoProyecto {
   if (nombre.includes("/")) {
@@ -257,11 +229,15 @@ export function fijarActivo(ref: string) {
   writeFileSync(archivoActivo(), ref + "\n", "utf8");
 }
 
+/** Nombre del proyecto según su proyecto.json (vacío si no lo tiene). */
+export function nombreDeProyecto(dirProy: string): string {
+  return leerJson<any>(join(dirProy, "proyecto.json"), {}).nombre ?? "";
+}
+
 // ---- imports / exports ----
 
 export function inferirTipoImport(archivo: string): TipoImport {
   const e = extname(archivo).toLowerCase();
-  if (e === ".json") return "changeset";
   if (e === ".eml" || e === ".msg") return "correo";
   if ([".md", ".txt", ".vtt", ".srt"].includes(e)) return "transcripcion";
   return "documento";
@@ -296,11 +272,22 @@ export function relativo(dirProy: string, ruta: string): string {
   return relative(dirProy, ruta).replace(/\\/g, "/");
 }
 
-/** Guarda el changeset aplicado en imports/changesets/cs-NNNN.json si el proyecto tiene esa carpeta. Devuelve la ruta relativa. */
-export function archivarChangeset(dirProy: string, n: number, input: unknown): string | null {
-  const dir = join(dirProy, "imports", IMPORTS.changeset);
-  if (!existsSync(dir)) return null;
-  const f = join(dir, `cs-${String(n).padStart(4, "0")}.json`);
-  writeFileSync(f, JSON.stringify(input, null, 2) + "\n", "utf8");
-  return relativo(dirProy, f);
+const TIPOS_ATRIBUTO: TipoAtributo[] = ["texto", "numero", "booleano", "opcion"];
+
+/**
+ * Atributos que declara el proyecto en proyecto.json (`atributos`): para cada clave, su tipo y, si es una opción, los
+ * valores permitidos. Si no declara ninguno, los atributos son libres. Una declaración mal formada es un error.
+ */
+export function atributosDeclarados(dirProy: string): DefinicionAtributos | undefined {
+  const bruto = leerJson<any>(join(dirProy, "proyecto.json"), {}).atributos;
+  if (bruto === undefined) return undefined;
+  if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) throw new Error('proyecto.json: "atributos" debe ser un objeto {clave: {tipo, valores?}}');
+  const def: DefinicionAtributos = {};
+  for (const [k, v] of Object.entries<any>(bruto)) {
+    if (!TIPOS_ATRIBUTO.includes(v?.tipo)) throw new Error(`proyecto.json: el atributo "${k}" necesita un "tipo" (${TIPOS_ATRIBUTO.join(", ")})`);
+    if (v.tipo === "opcion" && (!Array.isArray(v.valores) || !v.valores.length || v.valores.some((x: unknown) => typeof x !== "string")))
+      throw new Error(`proyecto.json: el atributo "${k}" es una opción y necesita "valores": una lista de textos`);
+    def[k] = v.tipo === "opcion" ? { tipo: v.tipo, valores: v.valores } : { tipo: v.tipo };
+  }
+  return def;
 }

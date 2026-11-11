@@ -2,7 +2,7 @@
 // lo que hay que escribir. Quien persiste es `aplicar` (src/aplicar.ts).
 
 import { Grafo } from "./grafo.ts";
-import { TIPOS, type ChangesetInput, type Nodo, type OpNombre, type Tipo } from "./modelo.ts";
+import { CAMPOS_EDITABLES, TIPOS, type Atributos, type ChangesetInput, type DefinicionAtributos, type FuenteNodo, type Nodo, type OpNombre, type Tipo } from "./modelo.ts";
 import { similitud } from "./texto.ts";
 
 export interface Mensaje {
@@ -38,21 +38,26 @@ export interface OpcionesAplicar {
   autor?: string;
   /** Umbral de similitud de títulos para advertir posibles duplicados. */
   umbralDuplicado?: number;
+  /** Atributos declarados por el proyecto (proyecto.json). Si se dan, los atributos de los nodos se validan contra ellos. */
+  atributos?: DefinicionAtributos;
+  /** Resuelve la ruta de un archivo de entrada a su id en `fuentes` (la persistencia la pone quien llama). */
+  resolverFuente?: (ruta: string) => number | null;
 }
 
 const CLAVES: Record<string, string[]> = {
-  crear: ["op", "ref", "id", "padre", "tipo", "titulo", "descripcion", "estado", "criterios", "etiquetas"],
-  editar: ["op", "id", "titulo", "descripcion", "tipo", "estado", "criterios", "etiquetas"],
+  crear: ["op", "ref", "id", "padre", "tipo", "titulo", "descripcion", "estado", "criterios", "etiquetas", "atributos", "fuentes"],
+  editar: ["op", "id", "titulo", "descripcion", "tipo", "estado", "criterios", "etiquetas", "atributos", "fuentes"],
   mover: ["op", "id", "padre"],
   eliminar: ["op", "id", "razon", "cascada"],
   restaurar: ["op", "id", "padre", "cascada"],
 };
 
 const ID_VALIDO = /^[A-Z][A-Z0-9_-]{0,39}$/;
+const CLAVE_ATRIBUTO = /^[a-z][a-z0-9_-]*$/;
 
 /** Lo que hay que escribir si el changeset es válido y no es un dry-run. */
 export interface Escritura {
-  changeset: { motivo: string; origen: string | null; autor: string | null; fecha: string };
+  changeset: { motivo: string; origen: string | null; fuente: number | null; autor: string | null; fecha: string };
   eventos: { nodo: string; op: OpNombre; datos: Record<string, unknown> }[];
 }
 
@@ -88,7 +93,13 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
     err(null, '"motivo" es obligatorio: explica por qué se hace el cambio (p. ej. "Reunión 6-nov: cliente pidió X")');
   if (!Array.isArray(cs.ops) || cs.ops.length === 0) err(null, '"ops" debe ser una lista no vacía de operaciones');
   for (const k of Object.keys(cs)) {
-    if (!["motivo", "origen", "autor", "ops"].includes(k)) err(null, `clave desconocida en el changeset: "${k}"`);
+    if (!["motivo", "origen", "fuente", "autor", "ops"].includes(k)) err(null, `clave desconocida en el changeset: "${k}"`);
+  }
+  // la fuente del changeset: el archivo del que se extrajo
+  let fuenteCs: number | null = null;
+  if (cs.fuente !== undefined) {
+    fuenteCs = typeof cs.fuente === "string" ? (opts.resolverFuente?.(cs.fuente) ?? null) : null;
+    if (fuenteCs === null) err(null, `"fuente" (${JSON.stringify(cs.fuente)}) no está registrada ni existe en el proyecto; impórtala con \`req importar\``);
   }
   if (res.errores.length) return { res, escribir: null };
 
@@ -149,6 +160,72 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
     return true;
   };
 
+  /** Atributos: objeto de clave y valor (texto, número o booleano). Las claves se ordenan para comparar por igualdad. */
+  const normalizarAtributos = (i: number, v: unknown): Atributos | undefined => {
+    if (v === undefined) return undefined;
+    if (!v || typeof v !== "object" || Array.isArray(v)) {
+      err(i, '"atributos" debe ser un objeto {"clave": valor}');
+      return undefined;
+    }
+    const def = opts.atributos;
+    const out: Atributos = {};
+    for (const k of Object.keys(v).sort()) {
+      const x = (v as Record<string, unknown>)[k];
+      if (!CLAVE_ATRIBUTO.test(k)) {
+        err(i, `atributo "${k}": la clave usa minúsculas, números y guiones`);
+        continue;
+      }
+      const valido = (typeof x === "string" && x.trim() !== "") || typeof x === "boolean" || (typeof x === "number" && Number.isFinite(x));
+      if (!valido) {
+        err(i, `atributo "${k}": el valor debe ser texto no vacío, número o booleano`);
+        continue;
+      }
+      if (def) {
+        const d = def[k];
+        if (!d) {
+          err(i, `atributo "${k}" no está declarado en el proyecto; declarados: ${Object.keys(def).join(", ") || "ninguno"}`);
+          continue;
+        }
+        const esperado = d.tipo === "numero" ? "number" : d.tipo === "booleano" ? "boolean" : "string";
+        if (typeof x !== esperado) {
+          err(i, `atributo "${k}": debe ser de tipo ${d.tipo}`);
+          continue;
+        }
+        if (d.tipo === "opcion" && d.valores && !d.valores.includes(x as string)) {
+          err(i, `atributo "${k}": "${x}" no es válido; usa: ${d.valores.join(", ")}`);
+          continue;
+        }
+      }
+      out[k] = typeof x === "string" ? x.trim() : (x as number | boolean);
+    }
+    return out;
+  };
+
+  /** Referencias a la fuente: cada una se resuelve a un id de `fuentes` (la del changeset si no se indica otra). */
+  const normalizarFuentes = (i: number, v: unknown): FuenteNodo[] | undefined => {
+    if (v === undefined) return undefined;
+    if (!Array.isArray(v)) {
+      err(i, '"fuentes" debe ser una lista de {"ref": "10.9", "cita": "…"}');
+      return undefined;
+    }
+    const out: FuenteNodo[] = [];
+    v.forEach((f: any, j) => {
+      if (!f || typeof f !== "object" || Array.isArray(f)) return err(i, `fuentes[${j}] debe ser un objeto {"ref": "10.9", "cita": "…"}`);
+      const extra = Object.keys(f).filter((k) => !["ref", "cita", "fuente"].includes(k));
+      if (extra.length) return err(i, `fuentes[${j}]: claves desconocidas ${extra.map((k) => `"${k}"`).join(", ")}; válidas: ref, cita, fuente`);
+      if (typeof f.ref !== "string" || !f.ref.trim()) return err(i, `fuentes[${j}]: "ref" es obligatorio (p. ej. "10.9")`);
+      if (f.cita !== undefined && typeof f.cita !== "string") return err(i, `fuentes[${j}]: "cita" debe ser texto`);
+      let id: number | null = fuenteCs;
+      if (f.fuente !== undefined) {
+        id = typeof f.fuente === "string" ? (opts.resolverFuente?.(f.fuente) ?? null) : null;
+        if (id === null) return err(i, `fuentes[${j}]: la fuente ${JSON.stringify(f.fuente)} no está registrada ni existe en el proyecto`);
+      }
+      if (id === null) return err(i, `fuentes[${j}]: falta la fuente; indica "fuente" en el changeset o en la referencia`);
+      out.push({ fuente: id, ref: f.ref.trim(), ...(f.cita?.trim() ? { cita: f.cita.trim() } : {}) });
+    });
+    return out;
+  };
+
   cs.ops!.forEach((raw, i) => {
     const o = raw as any;
     if (!o || typeof o !== "object" || typeof o.op !== "string" || !CLAVES[o.op]) {
@@ -161,7 +238,11 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
       return;
     }
     const nErr = res.errores.length;
+    let atr: Atributos | undefined;
+    let fue: FuenteNodo[] | undefined;
     const validarCampos = () => {
+      atr = normalizarAtributos(i, o.atributos);
+      fue = normalizarFuentes(i, o.fuentes);
       if (o.titulo !== undefined && (typeof o.titulo !== "string" || !o.titulo.trim())) err(i, '"titulo" debe ser texto no vacío');
       if (o.descripcion !== undefined && typeof o.descripcion !== "string") err(i, '"descripcion" debe ser texto');
       if (o.estado !== undefined && (typeof o.estado !== "string" || !o.estado.trim())) err(i, '"estado" debe ser texto no vacío');
@@ -210,6 +291,8 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
         if (o.estado) datos.estado = o.estado;
         if (o.criterios?.length) datos.criterios = o.criterios;
         if (o.etiquetas?.length) datos.etiquetas = o.etiquetas;
+        if (atr && Object.keys(atr).length) datos.atributos = atr;
+        if (fue?.length) datos.fuentes = fue;
         emitir(id, "crear", datos);
         if (o.ref) refs[o.ref] = id;
         res.cambios.push({ op: i, accion: "crear", id, titulo: o.titulo, detalle: `${o.tipo} en ${padre ?? "(raíz)"}` });
@@ -224,11 +307,12 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
         if (n.eliminado) return err(i, `${id} está eliminado; usa {"op":"restaurar","id":"${id}"} antes de editarlo`);
         const datos: Record<string, unknown> = {};
         const partes: string[] = [];
-        for (const k of ["titulo", "descripcion", "tipo", "estado", "criterios", "etiquetas"] as const) {
-          if (o[k] === undefined) continue;
-          if (JSON.stringify((n as any)[k]) === JSON.stringify(o[k])) continue;
-          datos[k] = o[k];
-          partes.push(k === "tipo" || k === "estado" ? `${k}: ${(n as any)[k]} → ${o[k]}` : k);
+        for (const k of CAMPOS_EDITABLES) {
+          const nuevo = k === "atributos" ? atr : k === "fuentes" ? fue : o[k];
+          if (nuevo === undefined) continue;
+          if (JSON.stringify((n as any)[k]) === JSON.stringify(nuevo)) continue;
+          datos[k] = nuevo;
+          partes.push(k === "tipo" || k === "estado" ? `${k}: ${(n as any)[k]} → ${nuevo}` : k);
         }
         if (!Object.keys(datos).length) {
           adv(i, `editar ${id}: no hay cambios respecto al estado actual; se omite`);
@@ -344,7 +428,7 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
   return {
     res,
     escribir: {
-      changeset: { motivo: cs.motivo!.trim(), origen: cs.origen ?? null, autor: cs.autor ?? opts.autor ?? null, fecha },
+      changeset: { motivo: cs.motivo!.trim(), origen: cs.origen ?? null, fuente: fuenteCs, autor: cs.autor ?? opts.autor ?? null, fecha },
       eventos,
     },
   };

@@ -1,6 +1,6 @@
 // Proyección: reconstruye el grafo reproduciendo eventos en orden.
 
-import type { Evento, Nodo, Tipo } from "./modelo.ts";
+import { CAMPOS_EDITABLES, type Evento, type Nodo, type Tipo } from "./modelo.ts";
 
 export class Grafo {
   readonly nodos = new Map<string, Nodo>();
@@ -15,7 +15,9 @@ export class Grafo {
 
   clonar(): Grafo {
     const g = new Grafo();
-    for (const [id, n] of this.nodos) g.nodos.set(id, { ...n, criterios: [...n.criterios], etiquetas: [...n.etiquetas] });
+    for (const [id, n] of this.nodos) {
+      g.nodos.set(id, { ...n, criterios: [...n.criterios], etiquetas: [...n.etiquetas], atributos: { ...n.atributos }, fuentes: n.fuentes.map((f) => ({ ...f })) });
+    }
     g._orden = this._orden;
     return g;
   }
@@ -32,6 +34,8 @@ export class Grafo {
         estado: d.estado ?? "propuesto",
         criterios: d.criterios ?? [],
         etiquetas: d.etiquetas ?? [],
+        atributos: d.atributos ?? {},
+        fuentes: d.fuentes ?? [],
         padre: d.padre ?? null,
         eliminado: false,
         version: 1,
@@ -47,7 +51,7 @@ export class Grafo {
     if (!n) throw new Error(`evento ${e.op} sobre nodo inexistente ${e.nodo}`);
     switch (e.op) {
       case "editar":
-        for (const k of ["titulo", "descripcion", "tipo", "estado", "criterios", "etiquetas"] as const) {
+        for (const k of CAMPOS_EDITABLES) {
           if (k in d) (n as any)[k] = d[k];
         }
         break;

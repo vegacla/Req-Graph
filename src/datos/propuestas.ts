@@ -1,9 +1,9 @@
 // Persistencia de las propuestas en la base (tablas de la v2). Todo es append-only: una propuesta nunca se modifica;
 // su estado cambia agregando filas a `propuesta_estados`, y el estado actual es la última.
 
-import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { textoDecision, type Incorporada, type Pregunta, type Propuesta, type Triage } from "../dominio/propuesta.ts";
+import { registrarFuente } from "./fuentes.ts";
 import type { Anotacion } from "../dominio/modelo.ts";
 import type { Store } from "./store.ts";
 
@@ -24,6 +24,8 @@ export interface NuevaPropuesta {
   triage: Triage[];
   creada: string;
   evidencia: Evidencia | null;
+  /** Id (en `fuentes`) del archivo del que se extrajo, si el changeset indicó una. */
+  fuente: number | null;
   /** Anotaciones de la propuesta anterior que siguen vigentes (preguntas aún abiertas). */
   anotacionesHeredadas: Anotacion[];
   /** La propuesta anterior, que pasa a «reemplazada» en la misma transacción. */
@@ -45,23 +47,11 @@ export function hiloDe(store: Store, id: string | null): string | null {
 export function insertarPropuesta(store: Store, n: NuevaPropuesta): void {
   const db = store.db;
   db.transaction(() => {
-    let entrada: number | null = null;
-    if (n.evidencia) {
-      entrada = (
-        db
-          .query("INSERT INTO fuentes (ruta, tipo, sha256, bytes, fecha) VALUES (?, 'propuesta', ?, ?, ?) RETURNING id")
-          .get(
-            n.evidencia.ruta,
-            createHash("sha256").update(n.evidencia.contenido).digest("hex"),
-            Buffer.byteLength(n.evidencia.contenido),
-            n.creada,
-          ) as { id: number }
-      ).id;
-    }
+    const entrada = n.evidencia ? registrarFuente(store, n.evidencia.ruta, "propuesta", n.evidencia.contenido, n.creada).id : null;
     const cs = n.changeset;
     db.query(
-      "INSERT INTO propuestas (id, hilo, reemplaza, base_changeset, motivo, origen, entrada, autor, creada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    ).run(n.id, n.hilo, n.reemplaza, n.baseChangeset, cs.motivo, cs.origen ?? null, entrada, cs.autor ?? null, n.creada);
+      "INSERT INTO propuestas (id, hilo, reemplaza, base_changeset, motivo, origen, fuente, entrada, autor, creada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).run(n.id, n.hilo, n.reemplaza, n.baseChangeset, cs.motivo, cs.origen ?? null, n.fuente, entrada, cs.autor ?? null, n.creada);
 
     const op = db.query("INSERT INTO propuesta_ops (propuesta, idx, op, nodo, datos) VALUES (?, ?, ?, ?, ?)");
     (cs.ops as any[]).forEach((o, i) => op.run(n.id, i, String(o.op), o.id ? String(o.id).toUpperCase() : null, JSON.stringify(o)));
@@ -109,10 +99,11 @@ export function leerPropuestas(store: Store): Propuesta[] {
   const filas = db
     .query(
       `SELECT p.*, e.estado, e.fecha AS e_fecha, e.por AS e_por, e.razon AS e_razon, e.changeset AS e_changeset,
-              e.reemplazada_por AS e_reemplazada_por, f.ruta AS entrada_ruta
+              e.reemplazada_por AS e_reemplazada_por, f.ruta AS entrada_ruta, fd.ruta AS fuente_ruta
        FROM propuestas p
        JOIN propuesta_estados e ON e.id = (SELECT MAX(id) FROM propuesta_estados WHERE propuesta = p.id)
        LEFT JOIN fuentes f ON f.id = p.entrada
+       LEFT JOIN fuentes fd ON fd.id = p.fuente
        ORDER BY p.id`,
     )
     .all() as any[];
@@ -147,6 +138,7 @@ export function leerPropuestas(store: Store): Propuesta[] {
     });
     const changeset: Record<string, any> = { motivo: f.motivo };
     if (f.origen !== null) changeset.origen = f.origen;
+    if (f.fuente_ruta !== null) changeset.fuente = f.fuente_ruta;
     if (f.autor !== null) changeset.autor = f.autor;
     changeset.ops = (ops.get(f.id) ?? []).map((o) => JSON.parse(o.datos));
     const p: Propuesta = {
@@ -185,7 +177,7 @@ export function leerPropuestas(store: Store): Propuesta[] {
       const nivel: Incorporada[] = [];
       for (const q of ant.preguntas) {
         const d = [...anots].reverse().find((a) => a.pregunta === q.id && a.tipo === "decision");
-        if (d) nivel.push({ pregunta: q.id, desde: ant.id, texto: textoDecision(q, d), autor: d.autor, fecha: d.fecha });
+        if (d) nivel.push({ anotacion: d.id, pregunta: q.id, desde: ant.id, texto: textoDecision(q, d), autor: d.autor, fecha: d.fecha });
       }
       niveles.unshift(nivel);
     }

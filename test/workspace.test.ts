@@ -2,11 +2,12 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { aplicar } from "../src/aplicar.ts";
+import { aplicar } from "../src/servicios/aplicar.ts";
 import { Store } from "../src/datos/store.ts";
-import { csvNodos, informeMarkdown, specMarkdown } from "../src/exportar.ts";
-import { crearManejadorWorkspace } from "../src/servidor.ts";
-import * as W from "../src/workspace.ts";
+import { Proyecto } from "../src/servicios/proyecto.ts";
+import { csvNodos, informeMarkdown, specMarkdown } from "../src/servicios/informes.ts";
+import { crearManejadorWorkspace } from "../src/interfaces/http/servidor.ts";
+import * as W from "../src/workspace/workspace.ts";
 
 let raiz: string;
 const antes = process.env.REQ_HOME;
@@ -38,7 +39,7 @@ describe("workspace", () => {
     expect(a.nuevo).toBe(true);
     expect(b.info.clienteNombre).toBe("ACME SpA");
     expect(W.listarProyectos().map((p) => p.ref)).toEqual(["acme/intranet", "acme/tienda", "beta/app"]);
-    for (const sub of ["imports/transcripciones", "imports/correos", "imports/documentos", "imports/changesets", "exports/informes", "exports/specs", "exports/csv"]) {
+    for (const sub of ["imports/transcripciones", "imports/correos", "imports/documentos", "imports/propuestas", "exports/informes", "exports/specs", "exports/csv"]) {
       expect(existsSync(join(a.info.dir, sub))).toBe(true);
     }
     expect(W.crearProyecto("acme/tienda").nuevo).toBe(false);
@@ -64,7 +65,7 @@ describe("workspace", () => {
     const { dir } = W.infoProyecto("acme/tienda")!;
     const f = join(raiz, "acta.md");
     writeFileSync(f, "hola");
-    expect(W.inferirTipoImport("x.json")).toBe("changeset");
+    expect(W.inferirTipoImport("x.json")).toBe("documento");
     expect(W.inferirTipoImport("x.eml")).toBe("correo");
     expect(W.inferirTipoImport("x.pdf")).toBe("documento");
     const r1 = W.importarArchivo(dir, f, "transcripcion");
@@ -84,12 +85,12 @@ describe("workspace", () => {
     s.crearBaseline("v1", null, new Date().toISOString());
     ok({ motivo: "seguimiento", ops: [{ op: "crear", tipo: "tarea", titulo: "Pago con transferencia", padre: "M-0001" }] });
 
-    const informe = informeMarkdown(s, "v1");
+    const informe = informeMarkdown(Proyecto.sobre(s), "v1");
     expect(informe).toContain("| 1 | 0 | 0 | 0 |");
     expect(informe).toContain("Pago con transferencia");
     expect(informe).not.toContain("Pago con tarjeta");
-    expect(specMarkdown(s)).toContain("## Pagos `M-0001`");
-    const csv = csvNodos(s);
+    expect(specMarkdown(Proyecto.sobre(s))).toContain("## Pagos `M-0001`");
+    const csv = csvNodos(Proyecto.sobre(s));
     expect(csv).toContain('"Pago con tarjeta, cuotas"');
     expect(csv).toContain('"Acepta ""débito"""');
   });

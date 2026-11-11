@@ -1,18 +1,17 @@
 // Exports del grafo: informe de cambios (Markdown), especificación (Markdown) y CSV.
 
-import type { Store } from "./datos/store.ts";
-import { grafoEn, historial } from "./consultas.ts";
-import { diferencias, type EntradaDiff } from "./dominio/consultas.ts";
-import type { Grafo } from "./dominio/grafo.ts";
-import type { Nodo } from "./dominio/modelo.ts";
+import type { Proyecto } from "./proyecto.ts";
+import { diferencias, type EntradaDiff } from "../dominio/consultas.ts";
+import type { Grafo } from "../dominio/grafo.ts";
+import type { Nodo } from "../dominio/modelo.ts";
 
 const lista = (v: unknown): string => (Array.isArray(v) ? v.join("; ") : String(v ?? ""));
 const fecha = (iso: string) => iso.slice(0, 10);
 
 /** Informe de cambios entre dos momentos, pensado para mostrar al cliente. */
-export function informeMarkdown(store: Store, desde: string, hasta = "actual", titulo = ""): string {
-  const a = grafoEn(store, desde);
-  const b = grafoEn(store, hasta);
+export function informeMarkdown(proyecto: Proyecto, desde: string, hasta = "actual", titulo = ""): string {
+  const a = proyecto.grafoEn(desde);
+  const b = proyecto.grafoEn(hasta);
   const d = diferencias(a.grafo, b.grafo);
   const cuenta = (t: string) => d.filter((x) => x.tipo === t).length;
   const grupo = (tipo: EntradaDiff["tipo"], cab: string): string[] => {
@@ -24,7 +23,7 @@ export function informeMarkdown(store: Store, desde: string, hasta = "actual", t
       l.push(`- **${x.titulo}** \`${x.id}\` — ${x.nodoTipo}${ruta.length ? ` en ${ruta.join(" › ")}` : ""}`);
       if (x.movido) l.push(`  - Movido de ${x.movido.desde ?? "raíz"} a ${x.movido.hacia ?? "raíz"}`);
       for (const c of x.campos) l.push(`  - ${c.campo}: ~~${lista(c.antes) || "—"}~~ → ${lista(c.despues) || "—"}`);
-      for (const h of historial(store, x.id)) {
+      for (const h of proyecto.historial(x.id)) {
         if (h.changeset > a.momento.changeset && h.changeset <= b.momento.changeset) {
           l.push(`  - _${fecha(h.fecha)} · #${h.changeset}: ${h.motivo}${h.razon ? ` (${h.razon})` : ""}_`);
         }
@@ -50,8 +49,8 @@ export function informeMarkdown(store: Store, desde: string, hasta = "actual", t
 }
 
 /** Documento de especificación: el árbol completo con descripciones y criterios. */
-export function specMarkdown(store: Store, at?: string, titulo = ""): string {
-  const { grafo, momento } = grafoEn(store, at);
+export function specMarkdown(proyecto: Proyecto, at?: string, titulo = ""): string {
+  const { grafo, momento } = proyecto.grafoEn(at);
   const l = [`# ${titulo || "Especificación de requerimientos"}`, "", `_Alcance: ${momento.etiqueta}_`, ""];
   const recorrer = (n: Nodo, prof: number) => {
     const h = Math.min(prof + 2, 6);
@@ -72,8 +71,8 @@ const csvCelda = (v: unknown): string => {
 };
 
 /** CSV de los nodos vivos (o todos con `incluirEliminados`). */
-export function csvNodos(store: Store, at?: string, incluirEliminados = false): string {
-  const { grafo } = grafoEn(store, at);
+export function csvNodos(proyecto: Proyecto, at?: string, incluirEliminados = false): string {
+  const { grafo } = proyecto.grafoEn(at);
   const cab = ["id", "tipo", "titulo", "padre", "ruta", "estado", "etiquetas", "descripcion", "criterios", "eliminado", "version", "creado", "modificado"];
   const filas: string[] = [cab.join(",")];
   const recorrer = (g: Grafo, id: string | null) => {

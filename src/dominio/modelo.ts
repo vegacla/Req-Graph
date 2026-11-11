@@ -3,6 +3,21 @@
 export type Tipo = "modulo" | "tarea";
 export const TIPOS: Tipo[] = ["modulo", "tarea"];
 
+/** Valor de un atributo: campo propio del proyecto (p. ej. clasificacion: "indispensable", puntaje: 10). */
+export type ValorAtributo = string | number | boolean;
+export type Atributos = Record<string, ValorAtributo>;
+
+/** De qué fuente salió un nodo, en qué parte y con qué cita. */
+export interface FuenteNodo {
+  fuente: number; // id en la tabla fuentes
+  ref: string; // p. ej. "10.9"
+  cita?: string;
+}
+
+/** Declaración opcional de los atributos de un proyecto (en proyecto.json). */
+export type TipoAtributo = "texto" | "numero" | "booleano" | "opcion";
+export type DefinicionAtributos = Record<string, { tipo: TipoAtributo; valores?: string[] }>;
+
 /** Estado proyectado de un nodo en un momento dado. */
 export interface Nodo {
   id: string;
@@ -12,6 +27,8 @@ export interface Nodo {
   estado: string; // texto libre: propuesto, aprobado, en-curso, hecho...
   criterios: string[]; // criterios de aceptación
   etiquetas: string[];
+  atributos: Atributos;
+  fuentes: FuenteNodo[];
   padre: string | null;
   eliminado: boolean;
   version: number; // nº de eventos aplicados al nodo
@@ -38,6 +55,8 @@ export interface Changeset {
   id: number;
   motivo: string;
   origen: string | null;
+  fuente: number | null;
+  propuesta: string | null;
   autor: string | null;
   fecha: string;
 }
@@ -50,10 +69,17 @@ export interface Baseline {
 }
 
 /** Campos editables de un nodo. */
-export const CAMPOS_EDITABLES = ["titulo", "descripcion", "tipo", "estado", "criterios", "etiquetas"] as const;
+export const CAMPOS_EDITABLES = ["titulo", "descripcion", "tipo", "estado", "criterios", "etiquetas", "atributos", "fuentes"] as const;
 export type CampoEditable = (typeof CAMPOS_EDITABLES)[number];
 
 // ---- Entrada de `req apply` ----
+
+/** Referencia a la fuente tal como la escribe el agente: `fuente` es la ruta del archivo (por defecto, la del changeset). */
+export interface FuenteOp {
+  ref: string;
+  cita?: string;
+  fuente?: string;
+}
 
 export interface OpCrear {
   op: "crear";
@@ -66,6 +92,8 @@ export interface OpCrear {
   estado?: string;
   criterios?: string[];
   etiquetas?: string[];
+  atributos?: Atributos;
+  fuentes?: FuenteOp[];
 }
 export interface OpEditar {
   op: "editar";
@@ -76,6 +104,8 @@ export interface OpEditar {
   estado?: string;
   criterios?: string[];
   etiquetas?: string[];
+  atributos?: Atributos;
+  fuentes?: FuenteOp[];
 }
 export interface OpMover {
   op: "mover";
@@ -97,8 +127,33 @@ export type Op = OpCrear | OpEditar | OpMover | OpEliminar | OpRestaurar;
 export interface ChangesetInput {
   motivo: string;
   origen?: string;
+  /** Ruta (relativa al proyecto) del archivo del que se extrajo el changeset. */
+  fuente?: string;
   autor?: string;
   ops: Op[];
+}
+
+/** Una decisión del admin incorporada a un changeset, con el texto de su pregunta y de la opción elegida. */
+export interface DecisionIncorporada {
+  anotacion: number;
+  propuesta: string; // P-0001
+  pregunta: string; // Q1
+  textoPregunta: string | null;
+  opcion: { id: string; texto: string } | null;
+  comentario: string | null;
+  autor: string | null;
+  fecha: string;
+}
+
+/** Archivo de entrada registrado: su ruta (relativa al proyecto) y su hash. */
+export type TipoFuente = "transcripcion" | "correo" | "documento" | "propuesta";
+export interface Fuente {
+  id: number;
+  ruta: string;
+  tipo: TipoFuente;
+  sha256: string;
+  bytes: number;
+  fecha: string;
 }
 
 /** Respuesta, decisión o comentario de una persona sobre una propuesta (tabla append-only). */

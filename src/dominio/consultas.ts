@@ -1,7 +1,7 @@
 // Consultas puras sobre el grafo: historial de un nodo, búsqueda y diferencias entre dos momentos.
 
 import { Grafo } from "./grafo.ts";
-import type { Changeset, Evento, Nodo } from "./modelo.ts";
+import type { Changeset, DecisionIncorporada, Evento, Nodo } from "./modelo.ts";
 import { puntaje } from "./texto.ts";
 
 // ---- historial ----
@@ -24,22 +24,36 @@ export interface EntradaHistorial {
   cambios: CambioCampo[];
   razon: string | null;
   cascadaDesde: string | null;
+  /** Ruta del archivo del que se extrajo el changeset, si lo tiene. */
+  fuente: string | null;
+  /** Propuesta que originó el changeset, si la hubo. */
+  propuesta: string | null;
+  /** Decisiones del admin que el changeset incorporó. */
+  decisiones: DecisionIncorporada[];
+}
+
+/** Lo que hace falta de fuera (la base) para completar el historial. */
+export interface ContextoHistorial {
+  changesets: Changeset[];
+  decisionesDe: (changeset: number) => DecisionIncorporada[];
+  rutaFuente: (id: number) => string | null;
 }
 
 /** Reconstruye las versiones de un nodo a partir de sus eventos y de los changesets que los originaron. */
-export function construirHistorial(evs: Evento[], changesets: Changeset[]): EntradaHistorial[] {
-  const cs = new Map<number, Changeset>(changesets.map((c) => [c.id, c]));
+export function construirHistorial(evs: Evento[], ctx: ContextoHistorial): EntradaHistorial[] {
+  const cs = new Map<number, Changeset>(ctx.changesets.map((c) => [c.id, c]));
+  const decisiones = new Map<number, DecisionIncorporada[]>();
   const g = new Grafo();
   let previo: Nodo | null = null;
   return evs.map((e, idx) => {
     g.aplicar(e);
     const actual = { ...g.get(e.nodo)! };
     const cambios: CambioCampo[] = [];
-    for (const k of ["tipo", "titulo", "descripcion", "estado", "criterios", "etiquetas", "padre", "eliminado"] as const) {
+    for (const k of ["tipo", "titulo", "descripcion", "estado", "criterios", "etiquetas", "atributos", "fuentes", "padre", "eliminado"] as const) {
       const a = previo ? (previo as any)[k] : undefined;
       const d = (actual as any)[k];
       if (JSON.stringify(a) !== JSON.stringify(d)) {
-        if (!previo && (d === "" || (Array.isArray(d) && !d.length) || d === false)) continue;
+        if (!previo && (d === "" || (Array.isArray(d) && !d.length) || d === false || (d && typeof d === "object" && !Array.isArray(d) && !Object.keys(d).length))) continue;
         cambios.push({ campo: k, antes: a, despues: d });
       }
     }
@@ -58,6 +72,9 @@ export function construirHistorial(evs: Evento[], changesets: Changeset[]): Entr
       cambios,
       razon: d.razon ?? null,
       cascadaDesde: d.cascadaDesde ?? null,
+      fuente: c.fuente === null ? null : ctx.rutaFuente(c.fuente),
+      propuesta: c.propuesta,
+      decisiones: decisiones.get(e.changeset) ?? decisiones.set(e.changeset, ctx.decisionesDe(e.changeset)).get(e.changeset)!,
     };
   });
 }
@@ -123,7 +140,7 @@ export function diferencias(a: Grafo, b: Grafo): EntradaDiff[] {
       continue;
     }
     const campos: CambioCampo[] = [];
-    for (const k of ["tipo", "titulo", "descripcion", "estado", "criterios", "etiquetas"] as const) {
+    for (const k of ["tipo", "titulo", "descripcion", "estado", "criterios", "etiquetas", "atributos", "fuentes"] as const) {
       if (JSON.stringify(na![k]) !== JSON.stringify(nb![k])) campos.push({ campo: k, antes: na![k], despues: nb![k] });
     }
     const movido = na!.padre !== nb!.padre ? { desde: na!.padre, hacia: nb!.padre } : null;

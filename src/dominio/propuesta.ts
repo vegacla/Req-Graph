@@ -29,6 +29,7 @@ export interface Pregunta {
 }
 
 export interface Incorporada {
+  anotacion: number; // id de la anotación del admin (tabla anotaciones)
   pregunta: string;
   desde: string; // propuesta de origen
   texto: string; // la decisión, ya legible

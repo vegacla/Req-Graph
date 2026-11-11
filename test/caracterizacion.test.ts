@@ -179,7 +179,7 @@ describe("caracterización de la CLI y la API", () => {
   test("API HTTP del visor", async () => {
     // el manejador se carga en este proceso, con las mismas variables de entorno que usó la CLI
     for (const k of ["REQ_HOME", "REQ_AUTH", "REQ_WEB_DIST"]) process.env[k] = env[k]!;
-    const { crearManejadorWorkspace } = await import("../src/servidor.ts");
+    const { crearManejadorWorkspace } = await import("../src/interfaces/http/servidor.ts");
     const manejador = crearManejadorWorkspace();
     const get = async (clave: string, ruta: string) => {
       const r = await manejador(new Request(`http://localhost:3000${ruta}`));

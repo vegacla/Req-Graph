@@ -1,20 +1,25 @@
-// Almacenamiento: SQLite con tablas append-only. Nada se actualiza ni se borra. El esquema y sus versiones están en esquema.ts.
+// Almacenamiento: SQLite con tablas append-only. Nada se actualiza ni se borra. El esquema está en esquema.ts.
 
 import { Database } from "bun:sqlite";
-import type { Anotacion, Baseline, Changeset, Evento } from "../dominio/modelo.ts";
-import { migrar } from "./esquema.ts";
-
-
-/** Columnas de changesets que expone el modelo (las de la v2, fuente y propuesta, se suman a propósito más adelante). */
-const COLUMNAS_CHANGESET = "id, motivo, origen, autor, fecha";
+import type { Anotacion, Baseline, Changeset, DecisionIncorporada, Evento } from "../dominio/modelo.ts";
+import { prepararEsquema, VERSION_ESQUEMA, versionDe } from "./esquema.ts";
 
 export class Store {
   readonly db: Database;
 
-  constructor(path: string) {
+  /** Con `soloLectura` no crea ni modifica nada: la base debe existir y tener el esquema actual. */
+  constructor(path: string, opts: { soloLectura?: boolean } = {}) {
+    if (opts.soloLectura) {
+      this.db = new Database(path, { readonly: true });
+      if (versionDe(this.db) !== VERSION_ESQUEMA) {
+        this.db.close();
+        throw new Error(`la base ${path} no tiene el esquema ${VERSION_ESQUEMA}`);
+      }
+      return;
+    }
     this.db = new Database(path, { create: true });
     this.db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
-    migrar(this.db);
+    prepararEsquema(this.db);
   }
 
   /** Vuelca el WAL al archivo .db, para que el .db solo sea suficiente (p. ej. al versionarlo en git). */
@@ -44,11 +49,11 @@ export class Store {
   }
 
   changesets(): Changeset[] {
-    return this.db.query(`SELECT ${COLUMNAS_CHANGESET} FROM changesets ORDER BY id`).all() as Changeset[];
+    return this.db.query("SELECT * FROM changesets ORDER BY id").all() as Changeset[];
   }
 
   changeset(id: number): Changeset | null {
-    return (this.db.query(`SELECT ${COLUMNAS_CHANGESET} FROM changesets WHERE id = ?`).get(id) as Changeset) ?? null;
+    return (this.db.query("SELECT * FROM changesets WHERE id = ?").get(id) as Changeset) ?? null;
   }
 
   ultimoChangeset(): number {
@@ -105,20 +110,52 @@ export class Store {
     return r.id;
   }
 
-  /** Inserta un changeset con sus eventos en una sola transacción. */
+  /**
+   * Inserta un changeset con sus eventos y las decisiones que incorpora, en una sola transacción. `propuesta` es la
+   * que lo originó y `decisiones` los ids de las anotaciones del admin incorporadas.
+   */
   escribir(
-    cs: { motivo: string; origen: string | null; autor: string | null; fecha: string },
+    cs: { motivo: string; origen: string | null; fuente?: number | null; autor: string | null; fecha: string },
     eventos: { nodo: string; op: string; datos: Record<string, unknown> }[],
+    opts: { propuesta?: string | null; decisiones?: number[] } = {},
   ): number {
     const tx = this.db.transaction(() => {
       const r = this.db
-        .query("INSERT INTO changesets (motivo, origen, autor, fecha) VALUES (?, ?, ?, ?) RETURNING id")
-        .get(cs.motivo, cs.origen, cs.autor, cs.fecha) as { id: number };
+        .query("INSERT INTO changesets (motivo, origen, fuente, propuesta, autor, fecha) VALUES (?, ?, ?, ?, ?, ?) RETURNING id")
+        .get(cs.motivo, cs.origen, cs.fuente ?? null, opts.propuesta ?? null, cs.autor, cs.fecha) as { id: number };
       const ins = this.db.query("INSERT INTO eventos (changeset, nodo, op, datos, fecha) VALUES (?, ?, ?, ?, ?)");
       for (const e of eventos) ins.run(r.id, e.nodo, e.op, JSON.stringify(e.datos), cs.fecha);
+      const dec = this.db.query("INSERT INTO decisiones_incorporadas (changeset, anotacion) VALUES (?, ?)");
+      for (const a of new Set(opts.decisiones ?? [])) dec.run(r.id, a);
       return r.id;
     });
     return tx();
+  }
+
+  /** Las decisiones que incorporó un changeset, con el texto de su pregunta y de la opción elegida. */
+  decisionesDe(changeset: number): DecisionIncorporada[] {
+    return (
+      this.db
+        .query(
+          `SELECT a.id AS anotacion, a.propuesta, a.pregunta, a.opcion, a.texto AS comentario, a.autor, a.fecha,
+                  q.texto AS textoPregunta, o.texto AS opcionTexto
+           FROM decisiones_incorporadas d
+           JOIN anotaciones a ON a.id = d.anotacion
+           LEFT JOIN preguntas q ON q.propuesta = a.propuesta AND q.id = a.pregunta
+           LEFT JOIN pregunta_opciones o ON o.propuesta = a.propuesta AND o.pregunta = a.pregunta AND o.id = a.opcion
+           WHERE d.changeset = ? ORDER BY a.id`,
+        )
+        .all(changeset) as any[]
+    ).map((r) => ({
+      anotacion: r.anotacion,
+      propuesta: r.propuesta,
+      pregunta: r.pregunta,
+      textoPregunta: r.textoPregunta,
+      opcion: r.opcion ? { id: r.opcion, texto: r.opcionTexto ?? "" } : null,
+      comentario: r.comentario,
+      autor: r.autor,
+      fecha: r.fecha,
+    }));
   }
 }
 

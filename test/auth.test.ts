@@ -2,10 +2,11 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { AuthStore, puedeVer } from "../src/auth.ts";
+import { AuthStore, puedeVer } from "../src/workspace/auth.ts";
 import { Store } from "../src/datos/store.ts";
-import * as P from "../src/propuestas.ts";
-import { crearManejador, protegido } from "../src/servidor.ts";
+import { Proyecto } from "../src/servicios/proyecto.ts";
+import * as P from "../src/servicios/propuestas.ts";
+import { crearManejador, protegido } from "../src/interfaces/http/servidor.ts";
 
 let dir: string;
 let st: Store;
@@ -14,7 +15,7 @@ beforeAll(() => {
   dir = mkdtempSync(join(tmpdir(), "req-auth-"));
   mkdirSync(join(dir, "imports", "changesets"), { recursive: true });
   st = new Store(join(dir, "req-graph.db"));
-  P.crearPropuesta(st, dir, {
+  P.crearPropuesta(st, {
     motivo: "Reunión secreta con el cliente",
     ops: [
       { op: "crear", tipo: "modulo", id: "M-REP", titulo: "Reportes", padre: null, descripcion: "Anexo, ítem 1.1. «El software debe generar informes»" },
@@ -80,7 +81,7 @@ describe("visor con sesión", () => {
   };
 
   test("modo local abierto: solo desde esta máquina y sin pasar por un proxy", async () => {
-    const app = protegido(new AuthStore(":memory:"), crearManejador(st, "acme/tienda"));
+    const app = protegido(new AuthStore(":memory:"), crearManejador(Proyecto.sobre(st), "acme/tienda"));
     expect((await pedir(app, "/api/estado")).status).toBe(200);
     expect((await pedir(app, "/api/yo").then((r) => r.json())) as any).toMatchObject({ abierto: true, rol: "admin" });
     expect((await app(new Request("http://visor.midominio.cl/api/estado"))).status).toBe(403);
@@ -90,7 +91,7 @@ describe("visor con sesión", () => {
   test("con usuarios todo exige sesión, y la cookie va HttpOnly + SameSite", async () => {
     const auth = new AuthStore(":memory:");
     await auth.crearUsuario("Claudio", "admin", CLAVE);
-    const app = protegido(auth, crearManejador(st, "acme/tienda"));
+    const app = protegido(auth, crearManejador(Proyecto.sobre(st), "acme/tienda"));
     expect((await pedir(app, "/api/estado")).status).toBe(401);
     const pag = await pedir(app, "/");
     expect(pag.status).toBe(302);
@@ -116,7 +117,7 @@ describe("visor con sesión", () => {
   test("los POST exigen el token CSRF y un origen propio", async () => {
     const auth = new AuthStore(":memory:");
     await auth.crearUsuario("Claudio", "admin", CLAVE);
-    const app = protegido(auth, crearManejador(st, "acme/tienda"));
+    const app = protegido(auth, crearManejador(Proyecto.sobre(st), "acme/tienda"));
     const { cookie } = await entrar(app, "Claudio");
     const csrf = ((await (await pedir(app, "/api/yo", { headers: { cookie } })).json()) as any).csrf as string;
     const post = (h: Record<string, string>) =>
@@ -137,7 +138,7 @@ describe("visor con sesión", () => {
     await auth.crearUsuario("Claudio", "admin", CLAVE);
     await auth.crearUsuario("Ana", "cliente", CLAVE, ["acme/tienda"]);
     await auth.crearUsuario("Beto", "cliente", CLAVE, ["otro/proyecto"]);
-    const app = protegido(auth, crearManejador(st, "acme/tienda"));
+    const app = protegido(auth, crearManejador(Proyecto.sobre(st), "acme/tienda"));
     const admin = await entrar(app, "Claudio");
     const ana = await entrar(app, "Ana");
     const beto = await entrar(app, "Beto");
@@ -188,7 +189,7 @@ describe("visor con sesión", () => {
   test("tras varios intentos fallidos se bloquea el acceso", async () => {
     const auth = new AuthStore(":memory:");
     await auth.crearUsuario("Claudio", "admin", CLAVE);
-    const app = protegido(auth, crearManejador(st, "acme/tienda"));
+    const app = protegido(auth, crearManejador(Proyecto.sobre(st), "acme/tienda"));
     for (let i = 0; i < 5; i++) expect((await entrar(app, "Claudio", "mala-clave-larga")).r.status).toBe(401);
     expect((await entrar(app, "Claudio")).r.status).toBe(429); // ni con la clave buena
   });
