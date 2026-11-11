@@ -177,18 +177,41 @@
     margin: var(--space-1) 0 var(--space-2);
   }
 
-  .rg-event__paragraph {
-    margin: 0 0 var(--space-3);
+  .rg-event__motive {
+    font-weight: var(--font-weight-medium);
     overflow-wrap: anywhere;
   }
 
-  .rg-event__paragraph:first-child {
-    font-weight: var(--font-weight-medium);
+  .rg-event__motive-extra {
+    margin: 0;
   }
 
-  .rg-event__paragraph:not(:first-child) {
+  .rg-note {
+    margin: var(--space-2) 0 var(--space-3);
     color: var(--color-text-secondary);
     font-size: calc(var(--font-size-md) * var(--k, 1) * 0.96);
+  }
+
+  .rg-note__summary {
+    margin: 0 0 var(--space-3);
+  }
+
+  .rg-note__section {
+    margin: 0 0 var(--space-3);
+  }
+
+  .rg-note__title {
+    margin: 0 0 var(--space-2);
+    color: var(--color-text-muted);
+    font-size: calc(var(--font-size-xs) * var(--k, 1));
+    font-weight: var(--font-weight-bold);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .rg-note__list {
+    margin: 0;
+    padding-left: var(--space-6);
   }
 
   .rg-event__decisions {

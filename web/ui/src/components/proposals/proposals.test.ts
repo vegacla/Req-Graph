@@ -69,6 +69,7 @@ const propuesta = (extra: Partial<PropuestaVM> = {}): PropuestaVM => ({
   id: "P-0001",
   fecha: "5 nov 2026",
   autor: "claude",
+  nota: null,
   desactualizada: false,
   noAplicable: false,
   motivo: "Extracción del anexo",

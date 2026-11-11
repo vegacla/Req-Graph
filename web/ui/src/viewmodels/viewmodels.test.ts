@@ -13,6 +13,8 @@ import {
   resumenTexto,
 } from "./header";
 import { eventoVM, historialVM, valorVM } from "./history";
+import { notaVM } from "./nota";
+import { indiceRefs } from "./refs";
 import { preguntaVM, propuestaVM } from "./proposals";
 import { filasArbol } from "./tree";
 
@@ -124,16 +126,18 @@ describe("historial", () => {
     cambios: [],
     razon: null,
     cascadaDesde: null,
+    nota: null,
     fuente: null,
     propuesta: null,
     decisiones: [],
     ...extra,
   });
 
-  test("las decisiones incorporadas llegan estructuradas, y el motivo se parte en párrafos", () => {
+  test("las decisiones incorporadas y la nota llegan estructuradas", () => {
     const vm = eventoVM(
       ev({
-        motivo: "Extracción del anexo.\nSegunda pasada.",
+        motivo: "Extracción del anexo",
+        nota: { resumen: "Segunda pasada.", criterios: [], pendientes: ["Algo."] },
         fuente: "imports/documentos/anexo.pdf",
         decisiones: [
           { anotacion: 7, propuesta: "P-0003", pregunta: "Q1", textoPregunta: "¿Mismo informe?", opcion: { id: "b", texto: "Es lo mismo" }, comentario: "Dejar 13.19", autor: "ana", fecha: "2026-11-02T10:00:00.000Z" },
@@ -142,9 +146,11 @@ describe("historial", () => {
       }),
       g(),
     );
-    expect(vm.motivoPartes.parrafos).toEqual(["Extracción del anexo.", "Segunda pasada."]);
+    expect(vm.motivo).toBe("Extracción del anexo");
+    expect(vm.nota).toEqual({ resumen: "Segunda pasada.", criterios: [], pendientes: ["Algo."] });
+    expect(notaVM({ criterios: [], pendientes: [] })).toBeNull();
     expect(vm.fuente).toBe("imports/documentos/anexo.pdf");
-    expect(vm.motivoPartes.decisiones).toEqual([
+    expect(vm.decisiones).toEqual([
       { pregunta: "Q1", textoPregunta: "¿Mismo informe?", desde: "P-0003", opcion: { letra: "b", texto: "Es lo mismo" }, nota: "Dejar 13.19", autor: "ana" },
       { pregunta: "Q2", textoPregunta: "", desde: "P-0003", opcion: null, nota: null, autor: null },
     ]);

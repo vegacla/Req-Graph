@@ -2,6 +2,7 @@ import type { Anotacion, Pregunta, PreguntaVista, Propuesta } from "@/api/types"
 import { fecha } from "@/domain/format";
 import { avisosVisibles, clavePregunta, numeroItem } from "@/domain/proposals";
 import { ETIQUETA_ESTADO_PREGUNTA, ETIQUETA_FASE, TEXTOS } from "@/ui/labels";
+import { notaVM } from "./nota";
 import type { FormularioVM, ItemVM, PreguntaVM, PropuestaVM, Rol, Tono } from "@/ui/types";
 
 export interface ContextoPropuestas {
@@ -96,6 +97,7 @@ export function propuestaVM(p: Propuesta, ctx: ContextoPropuestas): PropuestaVM 
     desactualizada: p.desactualizada,
     noAplicable: !p.aplicable,
     motivo: p.motivo,
+    nota: notaVM(p.nota),
     origen: p.origen,
     fase: p.fase ? ETIQUETA_FASE[p.fase] : null,
     cambios: p.cambios.map((c) => ({

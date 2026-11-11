@@ -2,6 +2,7 @@ import type { EventoHistorial } from "@/api/types";
 import { fecha } from "@/domain/format";
 import type { GrafoVista } from "@/domain/graph";
 import { ETIQUETA_OP } from "@/ui/labels";
+import { notaVM } from "./nota";
 import type { EventoVM, LineaEventoVM, ValorVM } from "@/ui/types";
 
 /** Un valor de un cambio: vacío, texto, lista (se une con «; ») o referencia a otro nodo, que se muestra por su título. */
@@ -45,17 +46,15 @@ export function eventoVM(e: EventoHistorial, g: GrafoVista): EventoVM {
     changeset: e.changeset,
     autor: e.autor,
     motivo: e.motivo,
-    motivoPartes: {
-      parrafos: e.motivo.split(/\r?\n/).map((l) => l.trim()).filter(Boolean),
-      decisiones: e.decisiones.map((d) => ({
-        pregunta: d.pregunta,
-        textoPregunta: d.textoPregunta ?? "",
-        desde: d.propuesta,
-        opcion: d.opcion ? { letra: d.opcion.id, texto: d.opcion.texto } : null,
-        nota: d.comentario,
-        autor: d.autor,
-      })),
-    },
+    nota: notaVM(e.nota),
+    decisiones: e.decisiones.map((d) => ({
+      pregunta: d.pregunta,
+      textoPregunta: d.textoPregunta ?? "",
+      desde: d.propuesta,
+      opcion: d.opcion ? { letra: d.opcion.id, texto: d.opcion.texto } : null,
+      nota: d.comentario,
+      autor: d.autor,
+    })),
     fuente: e.fuente,
     origen: e.origen,
     lineas,

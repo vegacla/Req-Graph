@@ -2,6 +2,7 @@
 import type { PreguntaVM, Rol } from "@/ui/types";
 import Button from "@/components/ui/Button.vue";
 import Chip from "@/components/ui/Chip.vue";
+import RefText from "@/components/ui/RefText.vue";
 import AffectedItems from "./AffectedItems.vue";
 import AnswerForm from "./AnswerForm.vue";
 import ClientAnswer from "./ClientAnswer.vue";
@@ -26,12 +27,12 @@ const emit = defineEmits<{
 <template>
   <section class="rg-question" :aria-label="`Pregunta ${pregunta.id}`">
     <div class="rg-question__head">
-      <b>{{ pregunta.id }}</b> · {{ pregunta.texto }}
+      <b>{{ pregunta.id }}</b> · <RefText :texto="pregunta.texto" />
       <Chip :tono="pregunta.estadoTono">{{ pregunta.estadoEtiqueta }}</Chip>
       <Chip v-if="pregunta.dirigidaCliente">dirigida al cliente</Chip>
     </div>
     <AffectedItems :items="pregunta.items" @ir="emit('ir', $event)" />
-    <div v-if="pregunta.contexto" class="rg-question__context">{{ pregunta.contexto }}</div>
+    <div v-if="pregunta.contexto" class="rg-question__context"><RefText :texto="pregunta.contexto" /></div>
     <div v-if="pregunta.sugerencia" class="rg-question__context">{{ pregunta.sugerencia }}</div>
     <DecisionBlock v-if="pregunta.decision" :autor="pregunta.decision.autor" :texto="pregunta.decision.texto" />
     <ClientAnswer v-for="(r, i) in pregunta.respuestas" :key="`r${i}`" :autor="r.autor" :texto="r.texto" />

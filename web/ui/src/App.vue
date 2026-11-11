@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, provide, ref } from "vue";
 import AppShell from "@/components/layout/AppShell.vue";
 import FontSizeControl from "@/components/layout/FontSizeControl.vue";
 import Pane from "@/components/layout/Pane.vue";
@@ -10,10 +10,24 @@ import HeaderContainer from "@/containers/HeaderContainer.vue";
 import LienzoMetaContainer from "@/containers/LienzoMetaContainer.vue";
 import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import LienzoContainer from "@/containers/LienzoContainer.vue";
+import { useGraph } from "@/stores/graph";
 import { useLayoutPrefs } from "@/stores/layout";
+import { useSelection } from "@/stores/selection";
+import { REFS } from "@/ui/refs";
+import { indiceRefs } from "@/viewmodels/refs";
 import { usePreferences } from "@/stores/preferences";
 
 const layout = useLayoutPrefs();
+const graph = useGraph();
+const seleccion = useSelection();
+
+// Las referencias a partes de un archivo que se nombran en cualquier texto («13.20») son enlaces con el texto original.
+provide(REFS, {
+  indice: computed(() =>
+    indiceRefs(graph.grafo.value.nodos.values(), (id) => graph.estado.datos?.fuentes.find((f) => f.id === id)?.ruta ?? `fuente ${id}`),
+  ),
+  ir: (nodo) => seleccion.seleccionar(nodo, true),
+});
 const { prefs } = usePreferences();
 const shell = ref<InstanceType<typeof AppShell> | null>(null);
 

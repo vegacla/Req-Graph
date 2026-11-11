@@ -52,6 +52,7 @@ export const estadoEjemplo = (extra: Partial<Estado> = {}): Estado => ({
     {
       id: 1,
       motivo: "Primero",
+      nota: null,
       origen: null,
       fuente: null,
       propuesta: null,
@@ -62,6 +63,7 @@ export const estadoEjemplo = (extra: Partial<Estado> = {}): Estado => ({
     {
       id: 2,
       motivo: "Segundo cambio con un motivo bastante largo que se recorta al mostrarlo",
+      nota: null,
       origen: null,
       fuente: null,
       propuesta: null,
@@ -100,6 +102,7 @@ export const propuesta = (extra: Partial<Propuesta> = {}): Propuesta => ({
   id: "P-0001",
   creada: "2026-11-05T10:00:00.000Z",
   motivo: "Extracción del anexo",
+  nota: null,
   origen: "imports/documentos/anexo.pdf",
   autor: "claude",
   desactualizada: false,

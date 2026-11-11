@@ -102,9 +102,11 @@ export interface DecisionMotivo {
   autor: string | null;
 }
 
-export interface MotivoPartes {
-  parrafos: string[];
-  decisiones: DecisionMotivo[];
+/** La nota de un changeset o propuesta: qué se hizo, con qué criterios y qué queda pendiente. */
+export interface NotaVM {
+  resumen: string | null;
+  criterios: string[];
+  pendientes: string[];
 }
 
 export interface EventoVM {
@@ -114,8 +116,9 @@ export interface EventoVM {
   fecha: string;
   changeset: number;
   autor: string | null;
-  motivo: string;
-  motivoPartes: MotivoPartes;
+  motivo: string; // el titular, una línea
+  nota: NotaVM | null;
+  decisiones: DecisionMotivo[];
   origen: string | null;
   fuente: string | null; // archivo del que se extrajo el changeset
   lineas: LineaEventoVM[];
@@ -211,6 +214,7 @@ export interface PropuestaVM {
   desactualizada: boolean;
   noAplicable: boolean;
   motivo: string;
+  nota: NotaVM | null;
   origen: string | null;
   fase: string | null;
   cambios: { texto: string; accion: string }[];

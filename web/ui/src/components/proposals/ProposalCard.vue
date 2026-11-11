@@ -2,6 +2,8 @@
 import type { Borrador, PreguntaVM, PropuestaVM, Rol } from "@/ui/types";
 import Button from "@/components/ui/Button.vue";
 import Chip from "@/components/ui/Chip.vue";
+import RefText from "@/components/ui/RefText.vue";
+import NoteBlock from "@/components/detail/NoteBlock.vue";
 import ChangeList from "./ChangeList.vue";
 import CliCommand from "./CliCommand.vue";
 import CommentItem from "./CommentItem.vue";
@@ -38,7 +40,8 @@ const vacio: Borrador = { opcion: null, texto: "" };
       <Chip v-if="propuesta.noAplicable" tono="peligro">ya no se puede aplicar</Chip>
       <Chip v-if="propuesta.fase">{{ propuesta.fase }}</Chip>
     </header>
-    <div class="rg-proposal__motive">{{ propuesta.motivo }}</div>
+    <div class="rg-proposal__motive"><RefText :texto="propuesta.motivo" /></div>
+    <NoteBlock v-if="propuesta.nota" :nota="propuesta.nota" />
     <div v-if="propuesta.origen" class="rg-proposal__origin">{{ propuesta.origen }}</div>
     <ChangeList :cambios="propuesta.cambios" :errores="propuesta.errores" :avisos="propuesta.avisos" />
     <div class="rg-proposal__questions">

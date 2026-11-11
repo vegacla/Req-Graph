@@ -14,6 +14,7 @@ import NodeDetail from "./NodeDetail.vue";
 import NodeHeader from "./NodeHeader.vue";
 import AttributeList from "./AttributeList.vue";
 import NodeRef from "./NodeRef.vue";
+import NoteBlock from "./NoteBlock.vue";
 import SourceList from "./SourceList.vue";
 import TagList from "./TagList.vue";
 import ValorView from "./ValorView.vue";
@@ -55,7 +56,8 @@ const evento = (extra: Partial<EventoVM> = {}): EventoVM => ({
   changeset: 2,
   autor: "ana",
   motivo: "Cambia el título",
-  motivoPartes: { parrafos: ["Cambia el título"], decisiones: [] },
+  nota: null,
+  decisiones: [],
   origen: "imports/reunion.md",
   fuente: null,
   lineas: [
@@ -208,23 +210,32 @@ describe("historial", () => {
     expect(b!.find(".rg-source__quote").exists()).toBe(false);
   });
 
-  test("HistoryEvent: separa los párrafos y muestra cada decisión incorporada", () => {
-    const motivoPartes = {
-      parrafos: ["Extracción del anexo.", "Segunda pasada."],
-      decisiones: [
-        {
-          pregunta: "Q1",
-          textoPregunta: "¿Es el mismo informe?",
-          desde: "P-0003",
-          opcion: { letra: "b", texto: "Es lo mismo" },
-          nota: "Dejar 13.19\nque es más detallado",
-          autor: "claudio",
-        },
-        { pregunta: "Q2", textoPregunta: "", desde: "P-0003", opcion: null, nota: null, autor: null },
-      ],
-    };
-    const w = mount(HistoryEvent, { props: { evento: evento({ motivoPartes }) } });
-    expect(w.findAll(".rg-event__paragraph").map((p) => p.text())).toEqual(["Extracción del anexo.", "Segunda pasada."]);
+  test("NoteBlock: el resumen y las listas de criterios y pendientes, solo las que traen algo", () => {
+    const completa = mount(NoteBlock, { props: { nota: { resumen: "Se extrajeron 140.", criterios: ["Uno.", "Dos."], pendientes: ["Algo."] } } });
+    expect(completa.find(".rg-note__summary").text()).toBe("Se extrajeron 140.");
+    expect(completa.findAll(".rg-note__title").map((t) => t.text())).toEqual(["Criterios", "Pendientes"]);
+    expect(completa.findAll(".rg-note__list li").map((l) => l.text())).toEqual(["Uno.", "Dos.", "Algo."]);
+    const solo = mount(NoteBlock, { props: { nota: { resumen: null, criterios: [], pendientes: ["Algo."] } } });
+    expect(solo.find(".rg-note__summary").exists()).toBe(false);
+    expect(solo.findAll(".rg-note__title").map((t) => t.text())).toEqual(["Pendientes"]);
+  });
+
+  test("HistoryEvent: el motivo es el titular, la nota va debajo y cada decisión incorporada tiene su lugar", () => {
+    const decisiones = [
+      {
+        pregunta: "Q1",
+        textoPregunta: "¿Es el mismo informe?",
+        desde: "P-0003",
+        opcion: { letra: "b", texto: "Es lo mismo" },
+        nota: "Dejar 13.19\nque es más detallado",
+        autor: "claudio",
+      },
+      { pregunta: "Q2", textoPregunta: "", desde: "P-0003", opcion: null, nota: null, autor: null },
+    ];
+    const nota = { resumen: "Segunda pasada.", criterios: ["Releído el PDF."], pendientes: [] };
+    const w = mount(HistoryEvent, { props: { evento: evento({ motivo: "Extracción del anexo", nota, decisiones }) } });
+    expect(w.find(".rg-event__motive").text()).toBe("Extracción del anexo");
+    expect(w.find(".rg-note__summary").text()).toBe("Segunda pasada.");
     expect(w.find(".rg-event__decisions-title").text()).toBe("Decisiones incorporadas");
     const [q1, q2] = w.findAll(".rg-event__decision");
     expect(q1!.find(".rg-event__decision-q").text()).toBe("Q1");
