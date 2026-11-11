@@ -1,5 +1,12 @@
 {
-  "motivo": "Extracción del Anexo Técnico N° 1 (Calidad técnica, licitación ID N° 2048-86-LP26, software de gestión de mantenimiento, Hospital Ancud). Segunda pasada: la clasificación de los ítems 13.32 a 13.38 se resolvió releyendo el PDF (13.32-13.37 Indispensables, 13.38 Deseable; cuadra con 14 deseables × 10 puntos = 140 puntos del total) y los avisos de parecido se clasificaron uno a uno: los que son requisitos distintos se descartan y los solapes reales quedan como preguntas.",
+  "motivo": "Extracción del Anexo Técnico N° 1 (licitación 2048-86-LP26, Hospital Ancud)",
+  "nota": {
+    "resumen": "Extracción de los requerimientos del anexo técnico de calidad del software de gestión de mantenimiento del Hospital Ancud.",
+    "criterios": [
+      "La clasificación de los ítems 13.32 a 13.38 se resolvió releyendo el PDF: 13.32 a 13.37 indispensables y 13.38 deseable.",
+      "Los avisos de parecido se clasificaron uno a uno: los requisitos distintos se descartan y los solapes reales quedan como preguntas."
+    ]
+  },
   "fuente": "imports/documentos/2026-11-07-anexo-tecnico.pdf",
   "autor": "claude",
   "ops": [
@@ -1329,10 +1336,6 @@
         {
           "ref": "10.9",
           "cita": "Informe configurable de gastos en mantenimiento preventivo."
-        },
-        {
-          "ref": "13.20",
-          "cita": "Reporte del gasto en mantenimiento preventivo, configurable."
         }
       ]
     },
@@ -1350,10 +1353,6 @@
         {
           "ref": "10.10",
           "cita": "Informe configurable de gastos en mantenimiento correctivo."
-        },
-        {
-          "ref": "13.21",
-          "cita": "Reporte del gasto en mantenimiento correctivo, configurable."
         }
       ]
     },
@@ -1430,6 +1429,23 @@
         {
           "ref": "11.2",
           "cita": "El software debe permitir almacenar información de las empresas asociadas a contratos."
+        }
+      ]
+    },
+    {
+      "op": "crear",
+      "id": "R-11-3",
+      "tipo": "tarea",
+      "titulo": "Registrar y relacionar el gasto de mantenimiento por convenio",
+      "padre": "M-CONTRATOS",
+      "descripcion": "El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos en convenio con empresa externa.",
+      "atributos": {
+        "clasificacion": "indispensable"
+      },
+      "fuentes": [
+        {
+          "ref": "11.3",
+          "cita": "El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos en convenio con empresa externa."
         }
       ]
     },
@@ -1625,8 +1641,7 @@
       "titulo": "% de equipos en convenio",
       "padre": "M-INDICADORES",
       "criterios": [
-        "% = (equipos en convenio / total de equipos del establecimiento) × 100",
-        "Configurable (ítem 13.23)"
+        "% = (equipos en convenio / total de equipos del establecimiento) × 100"
       ],
       "descripcion": "% de equipos en convenio: (número de equipos en convenio/total de equipos del Establecimiento Hospitalario) *100",
       "atributos": {
@@ -1636,10 +1651,6 @@
         {
           "ref": "12.10",
           "cita": "% de equipos en convenio: (número de equipos en convenio/total de equipos del Establecimiento Hospitalario) *100"
-        },
-        {
-          "ref": "13.23",
-          "cita": "(N° de equipos en convenio / n° total de equipos)*100, configurable."
         }
       ]
     },
@@ -2004,18 +2015,57 @@
         "Datos al cerrar la OT: fecha de recepción de factura, fecha de facturación, descripción (período de facturación del convenio), monto, fecha de envío",
         "Permite digitalizar la factura"
       ],
-      "descripcion": "El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos incluidos en el convenio con la empresa externa. Los datos a ingresar, una vez cerrada la orden de trabajo por la mantención del equipo, deben ser los siguientes: fecha de recepción de factura, fecha de facturación, descripción de la factura (período de facturación del convenio), monto de la factura, fecha de envío de la factura; Cuente con capacidad de digitalización de la factura.",
+      "descripcion": "El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos incluidos en el convenio con la empresa externa. Los datos a ingresar, una vez cerrada la orden de trabajo por la mantención del equipo, deben ser los siguientes: fecha de recepción de factura, fecha de facturación, descripción de la factura (período de facturación del convenio), monto de la factura, fecha de envío de la factura; Cuente con capacidad de digitalización de la factura. Se solapa con 11.3.",
+      "etiquetas": [
+        "pendiente-confirmar"
+      ],
       "atributos": {
         "clasificacion": "indispensable"
       },
       "fuentes": [
         {
           "ref": "13.19",
-          "cita": "El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos incluidos en el convenio con la empresa externa. Los datos a ingresar, una vez cerrada la orden de trabajo por la mantención del equipo, deben ser los siguientes: fecha de recepción de factura, fecha de facturación, descripción de la factura (período de facturación del convenio), monto de la factura, fecha de envío de la factura; Cuente con capacidad de digitalización de la factura."
-        },
+          "cita": "El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos incluidos en el convenio con la empresa externa. Los datos a ingresar, una vez cerrada la orden de trabajo por la mantención del equipo, deben ser los siguientes: fecha de recepción de factura, fecha de facturación, descripción de la factura (período de facturación del convenio), monto de la factura, fecha de envío de la factura; Cuente con capacidad de digitalización de la factura. Se solapa con 11.3."
+        }
+      ]
+    },
+    {
+      "op": "crear",
+      "id": "R-13-20",
+      "tipo": "tarea",
+      "titulo": "Reporte configurable del gasto en mantenimiento preventivo",
+      "padre": "M-OTROS-REP",
+      "descripcion": "Reporte del gasto en mantenimiento preventivo, configurable. Se parece al informe 10.9.",
+      "etiquetas": [
+        "pendiente-confirmar"
+      ],
+      "atributos": {
+        "clasificacion": "indispensable"
+      },
+      "fuentes": [
         {
-          "ref": "11.3",
-          "cita": "El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos en convenio con empresa externa."
+          "ref": "13.20",
+          "cita": "Reporte del gasto en mantenimiento preventivo, configurable. Se parece al informe 10.9."
+        }
+      ]
+    },
+    {
+      "op": "crear",
+      "id": "R-13-21",
+      "tipo": "tarea",
+      "titulo": "Reporte configurable del gasto en mantenimiento correctivo",
+      "padre": "M-OTROS-REP",
+      "descripcion": "Reporte del gasto en mantenimiento correctivo, configurable. Se parece al informe 10.10.",
+      "etiquetas": [
+        "pendiente-confirmar"
+      ],
+      "atributos": {
+        "clasificacion": "indispensable"
+      },
+      "fuentes": [
+        {
+          "ref": "13.21",
+          "cita": "Reporte del gasto en mantenimiento correctivo, configurable. Se parece al informe 10.10."
         }
       ]
     },
@@ -2033,6 +2083,26 @@
         {
           "ref": "13.22",
           "cita": "Tiempo de demora en la reparación de equipos, configurable."
+        }
+      ]
+    },
+    {
+      "op": "crear",
+      "id": "R-13-23",
+      "tipo": "tarea",
+      "titulo": "% de equipos en convenio (configurable)",
+      "padre": "M-OTROS-REP",
+      "descripcion": "(N° de equipos en convenio / n° total de equipos)*100, configurable. Se parece al indicador 12.10.",
+      "etiquetas": [
+        "pendiente-confirmar"
+      ],
+      "atributos": {
+        "clasificacion": "indispensable"
+      },
+      "fuentes": [
+        {
+          "ref": "13.23",
+          "cita": "(N° de equipos en convenio / n° total de equipos)*100, configurable. Se parece al indicador 12.10."
         }
       ]
     },
@@ -2178,14 +2248,17 @@
       "tipo": "tarea",
       "titulo": "Capacitación de usuarios y transferencia tecnológica al equipo TICS",
       "padre": "M-OTROS-ENTREGA",
-      "descripcion": "Capacitación de usuarios y transferencia tecnológica para el equipo TICS (instalación y puesta en marcha).",
+      "descripcion": "Capacitación de usuarios y transferencia tecnológica para el equipo TICS (instalación y puesta en marcha). Se solapa con 13.4.",
+      "etiquetas": [
+        "pendiente-confirmar"
+      ],
       "atributos": {
         "clasificacion": "indispensable"
       },
       "fuentes": [
         {
           "ref": "13.32",
-          "cita": "Capacitación de usuarios y transferencia tecnológica para el equipo TICS (instalación y puesta en marcha)."
+          "cita": "Capacitación de usuarios y transferencia tecnológica para el equipo TICS (instalación y puesta en marcha). Se solapa con 13.4."
         }
       ]
     },
@@ -2299,6 +2372,96 @@
       ]
     }
   ],
+  "preguntas": [
+    {
+      "id": "Q1",
+      "texto": "¿Registrar el gasto del convenio (11.3) y registrar el gasto del convenio con los datos de la factura (13.19) son el mismo registro?",
+      "contexto": "El ítem 13.19 repite el 11.3 y agrega los datos de la factura (fechas de recepción, facturación y envío, descripción, monto y digitalización).",
+      "refs": [
+        "R-11-3",
+        "R-13-19"
+      ],
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Mantener como ítems separados (cada ítem numerado del anexo cuenta por separado)"
+        },
+        {
+          "id": "b",
+          "texto": "Es lo mismo: dejar un solo requerimiento"
+        }
+      ],
+      "libre": true,
+      "clienteSugerido": true,
+      "motivoCliente": "Depende de cómo registra hoy el hospital los gastos de sus convenios."
+    },
+    {
+      "id": "Q2",
+      "texto": "¿Los reportes de gasto en mantenimiento preventivo y correctivo del 13.20 y 13.21 son los mismos informes configurables del 10.9 y 10.10?",
+      "contexto": "Los ítems 10.9 y 10.10 piden \"informe configurable de gastos\" y los 13.20 y 13.21, \"reporte configurable del gasto\", con las mismas palabras.",
+      "refs": [
+        "R-10-9",
+        "R-10-10",
+        "R-13-20",
+        "R-13-21"
+      ],
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Mantener como ítems separados (cada ítem numerado del anexo cuenta por separado)"
+        },
+        {
+          "id": "b",
+          "texto": "Es lo mismo: dejar un solo requerimiento"
+        }
+      ],
+      "libre": true,
+      "clienteSugerido": true,
+      "motivoCliente": "Es una duda sobre qué reportes espera ver el hospital."
+    },
+    {
+      "id": "Q3",
+      "texto": "¿El indicador 13.23 (% de equipos en convenio, configurable) es el mismo del 12.10, o se pide una versión configurable aparte?",
+      "contexto": "El 12.10 es \"% de equipos en convenio\" con su fórmula y el 13.23 repite la fórmula agregando \"configurable\".",
+      "refs": [
+        "R-12-10",
+        "R-13-23"
+      ],
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Mantener como ítems separados (cada ítem numerado del anexo cuenta por separado)"
+        },
+        {
+          "id": "b",
+          "texto": "Es el mismo indicador: dejar uno solo, configurable"
+        }
+      ],
+      "libre": true,
+      "clienteSugerido": true,
+      "motivoCliente": "Solo el hospital sabe si quiere un indicador fijo y otro configurable, o uno solo."
+    },
+    {
+      "id": "Q4",
+      "texto": "¿La capacitación y transferencia tecnológica al equipo TICS (13.32) se cotiza aparte de la instalación, puesta en marcha y capacitación (13.4)?",
+      "contexto": "El 13.4 pide \"instalación, puesta en marcha, capacitación e instrucción de uso\" y el 13.32 repite la capacitación y la puesta en marcha, esta vez para el equipo TICS.",
+      "refs": [
+        "R-13-4",
+        "R-13-32"
+      ],
+      "opciones": [
+        {
+          "id": "a",
+          "texto": "Dos entregables: capacitación a usuarios (13.4) y transferencia al equipo TICS (13.32)"
+        },
+        {
+          "id": "b",
+          "texto": "Un solo plan de capacitación que cubre ambos ítems"
+        }
+      ],
+      "libre": true
+    }
+  ],
   "triage": [
     {
       "nodo": "R-4-3-1",
@@ -2371,6 +2534,46 @@
       "otro": "R-13-16",
       "veredicto": "distintos",
       "nota": "Aviso de plazo vencido frente a aviso de plazo por vencer."
+    },
+    {
+      "nodo": "R-13-19",
+      "otro": "R-11-3",
+      "veredicto": "solape",
+      "nota": "El 13.19 repite casi palabra por palabra el registro del gasto de convenio del 11.3 y le agrega los datos de la factura.",
+      "pregunta": "Q1"
+    },
+    {
+      "nodo": "R-13-20",
+      "otro": "R-10-9",
+      "veredicto": "solape",
+      "nota": "Mismo reporte configurable de gasto preventivo con otro nombre (informe en 10.9, reporte en 13.20).",
+      "pregunta": "Q2"
+    },
+    {
+      "nodo": "R-13-21",
+      "otro": "R-13-20",
+      "veredicto": "distintos",
+      "nota": "Gasto correctivo frente a gasto preventivo."
+    },
+    {
+      "nodo": "R-13-21",
+      "otro": "R-10-10",
+      "veredicto": "solape",
+      "nota": "Mismo reporte configurable de gasto correctivo con otro nombre (informe en 10.10, reporte en 13.21).",
+      "pregunta": "Q2"
+    },
+    {
+      "nodo": "R-13-23",
+      "otro": "R-12-10",
+      "veredicto": "solape",
+      "nota": "Misma fórmula de % de equipos en convenio; el 13.23 solo agrega \"configurable\".",
+      "pregunta": "Q3"
+    },
+    {
+      "nodo": "R-13-24",
+      "otro": "R-13-23",
+      "veredicto": "distintos",
+      "nota": "Equipos sin convenio frente a equipos en convenio."
     },
     {
       "nodo": "R-13-24",
