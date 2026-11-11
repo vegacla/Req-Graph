@@ -1,0 +1,17 @@
+{
+  "motivo": "Correo 10-nov: el cliente descarta el reporte mensual de ventas",
+  "origen": "correo: Re: reportes",
+  "ops": [
+    {
+      "op": "eliminar",
+      "id": "T-0012",
+      "razon": "Lo calculan desde el ERP"
+    },
+    {
+      "op": "mover",
+      "id": "T-0016",
+      "padre": "M-VENTAS"
+    }
+  ],
+  "autor": "claude"
+}

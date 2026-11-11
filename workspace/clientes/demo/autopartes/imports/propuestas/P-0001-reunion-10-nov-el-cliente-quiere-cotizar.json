@@ -1,0 +1,32 @@
+{
+  "motivo": "Reunión 10-nov: el cliente quiere cotizar por WhatsApp y exportar el catálogo a PDF",
+  "origen": "imports/transcripciones/2026-11-10-reunion.md",
+  "ops": [
+    {
+      "op": "crear",
+      "tipo": "tarea",
+      "titulo": "Cotización por WhatsApp con enlace de pago",
+      "padre": "M-0002",
+      "criterios": [
+        "Genera enlace de Webpay",
+        "Vence a las 48 horas"
+      ],
+      "etiquetas": [
+        "pendiente-confirmar"
+      ]
+    },
+    {
+      "op": "crear",
+      "tipo": "tarea",
+      "titulo": "Exportar catálogo a PDF",
+      "padre": "M-CATALOGO",
+      "descripcion": "Para enviar a clientes mayoristas."
+    },
+    {
+      "op": "editar",
+      "id": "T-0017",
+      "descripcion": "Se envía solo si el cliente aceptó recibir avisos."
+    }
+  ],
+  "autor": "claude"
+}

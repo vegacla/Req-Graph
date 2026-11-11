@@ -1,5 +1,17 @@
 {
   "nombre": "SGM",
   "descripcion": "",
-  "creado": "2026-11-07T15:31:45.912Z"
+  "creado": "2026-11-07T15:31:45.912Z",
+  "atributos": {
+    "clasificacion": {
+      "tipo": "opcion",
+      "valores": [
+        "indispensable",
+        "deseable"
+      ]
+    },
+    "puntaje": {
+      "tipo": "numero"
+    }
+  }
 }

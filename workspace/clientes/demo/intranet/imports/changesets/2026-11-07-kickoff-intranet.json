@@ -1,3 +1,0 @@
-﻿{"motivo":"Kickoff intranet","origen":"reunion-intranet","ops":[
- {"op":"crear","ref":"$m","tipo":"modulo","titulo":"Comunicados","padre":null},
- {"op":"crear","tipo":"tarea","titulo":"Publicar comunicado por área","padre":"$m","criterios":["Notifica por correo"]}]}
