@@ -156,7 +156,7 @@ export interface DecisionIncorporada {
 }
 
 /** Archivo de entrada registrado: su ruta (relativa al proyecto) y su hash. */
-export type TipoFuente = "transcripcion" | "correo" | "documento" | "propuesta";
+export type TipoFuente = "transcripcion" | "correo" | "documento" | "propuesta" | "normalizado";
 export interface Fuente {
   id: number;
   ruta: string;
@@ -164,6 +164,10 @@ export interface Fuente {
   sha256: string;
   bytes: number;
   fecha: string;
+  /** Si es un archivo normalizado: la fuente original de la que sale. */
+  normalizada_de: number | null;
+  /** Con qué versión de la herramienta se normalizó (p. ej. req-normalizar/1). */
+  herramienta: string | null;
 }
 
 /** Respuesta, decisión o comentario de una persona sobre una propuesta (tabla append-only). */

@@ -12,7 +12,8 @@ const SRC = join(import.meta.dir, "..", "src");
 const PERMITIDO: Record<string, string[]> = {
   dominio: [],
   datos: ["dominio"],
-  servicios: ["dominio", "datos", "workspace", "plantillas"],
+  servicios: ["dominio", "datos", "workspace", "plantillas", "normalizacion"],
+  normalizacion: ["dominio"],
   plantillas: ["dominio"],
   workspace: ["dominio"],
   contrato: ["dominio"],

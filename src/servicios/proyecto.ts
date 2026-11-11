@@ -1,15 +1,16 @@
 // Un proyecto abierto: la fachada que usan la CLI y el servidor. Esconde la base y reúne los casos de uso, así las
 // interfaces no tocan la capa de datos y las dos ven siempre las mismas reglas.
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { carpetaProyecto, fuentes as fuentesDe, registrarFuente, tipoDeRuta } from "../datos/fuentes.ts";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, extname, join, resolve } from "node:path";
+import { carpetaProyecto, fuentes as fuentesDe, originalPorHash, registrarFuente, sha256, tipoDeRuta } from "../datos/fuentes.ts";
 import { Store } from "../datos/store.ts";
 import type { EntradaHistorial } from "../dominio/consultas.ts";
 import type { Anotacion, Baseline, Changeset, DecisionIncorporada, Fuente, Rol } from "../dominio/modelo.ts";
 import type { Propuesta, VistaPregunta } from "../dominio/propuesta.ts";
 import { fase, vistaPreguntas } from "../dominio/propuesta.ts";
-import { importarArchivo, nombreDeProyecto, type TipoImport } from "../workspace/workspace.ts";
+import { inferirTipoImport, importarArchivo, nombreDeProyecto, NORMALIZADOS, relativo, rutaLibre, type TipoImport } from "../workspace/workspace.ts";
+import { HERRAMIENTA, normalizar, type Normalizado } from "../normalizacion/index.ts";
 import { aplicar, type OpcionesEscribir } from "./aplicar.ts";
 import { grafoEn, historial, resolverMomento } from "./consultas.ts";
 import * as PR from "./propuestas.ts";
@@ -108,5 +109,39 @@ export class Proyecto {
     const rel = importarArchivo(dir, origen, tipo, nombre);
     registrarFuente(this.store, rel, tipoDeRuta(rel), readFileSync(join(dir, rel)));
     return rel;
+  }
+
+  /**
+   * Normaliza un archivo a Markdown y lo deja en imports/normalizados/, registrado como una fuente que viene del
+   * original. El original se copia a imports/ si aún no está en el proyecto. Si el mismo original ya tiene una
+   * normalización idéntica, no escribe nada nuevo.
+   */
+  normalizar(origen: string): { original: Fuente; normalizada: Fuente; resultado: Normalizado; ruta: string; nueva: boolean } {
+    const dir = this.dir;
+    if (!dir) throw new Error("normalizar: el proyecto no está en una carpeta");
+    const abs = resolve(origen);
+    if (!existsSync(abs)) throw new Error(`no existe ${origen}`);
+    const contenido = readFileSync(abs);
+    const resultado = normalizar(contenido, basename(abs)); // si no se puede, falla antes de copiar nada
+    const relAbs = relativo(dir, abs);
+    const dentro = !relAbs.startsWith("..") && relAbs.startsWith("imports/");
+    // el mismo contenido ya registrado es el mismo original: no se copia otra vez
+    const yaRegistrado = originalPorHash(this.store, sha256(contenido));
+    const relOriginal = yaRegistrado?.ruta ?? (dentro ? relAbs : importarArchivo(dir, abs, inferirTipoImport(abs)));
+    const original = yaRegistrado ?? registrarFuente(this.store, relOriginal, tipoDeRuta(relOriginal), contenido);
+
+    const md = Buffer.from(resultado.markdown, "utf8");
+    const hash = sha256(md);
+    const carpeta = join(dir, "imports", NORMALIZADOS);
+    mkdirSync(carpeta, { recursive: true });
+    const nombre = `${basename(relOriginal, extname(relOriginal))}.md`;
+    const previa = this.fuentes().find((f) => f.ruta === `imports/${NORMALIZADOS}/${nombre}`);
+    if (previa && previa.sha256 === hash && previa.normalizada_de === original.id) {
+      return { original, normalizada: previa, resultado, ruta: join(carpeta, nombre), nueva: false };
+    }
+    const destino = rutaLibre(carpeta, nombre);
+    writeFileSync(destino, md);
+    const normalizada = registrarFuente(this.store, relativo(dir, destino), "normalizado", md, undefined, { de: original.id, herramienta: HERRAMIENTA });
+    return { original, normalizada, resultado, ruta: destino, nueva: true };
   }
 }

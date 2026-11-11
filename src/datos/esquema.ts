@@ -4,17 +4,19 @@
 import type { Database } from "bun:sqlite";
 
 /** Versión del esquema, guardada en `PRAGMA user_version`. Si cambia el esquema, sube y se regeneran las bases. */
-export const VERSION_ESQUEMA = 2;
+export const VERSION_ESQUEMA = 3;
 
 const ESQUEMA = `
 -- Capa 3: archivos de entrada registrados, con su hash
 CREATE TABLE fuentes (
   id      INTEGER PRIMARY KEY AUTOINCREMENT,
   ruta    TEXT NOT NULL UNIQUE,                 -- relativa a la carpeta del proyecto
-  tipo    TEXT NOT NULL CHECK (tipo IN ('transcripcion','correo','documento','propuesta')),
+  tipo    TEXT NOT NULL CHECK (tipo IN ('transcripcion','correo','documento','propuesta','normalizado')),
   sha256  TEXT NOT NULL,
   bytes   INTEGER NOT NULL,
-  fecha   TEXT NOT NULL
+  fecha   TEXT NOT NULL,
+  normalizada_de  INTEGER REFERENCES fuentes(id),  -- si es un normalizado: el original del que sale
+  herramienta     TEXT                             -- con qué versión de la herramienta se normalizó
 );
 
 -- Capa 2: deliberación

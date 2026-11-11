@@ -40,6 +40,9 @@ Imports y exports (dentro de la carpeta del proyecto)
   req importar ARCHIVO|- [--tipo transcripcion|correo|documento] [--nombre N]
                                          Copia el material a imports/<tipo>/, lo registra como fuente (con su hash)
                                          y muestra la ruta, para usarla como "fuente" del changeset.
+  req normalizar ARCHIVO [--stdout]      Pasa el original (pdf, docx, md, txt, vtt, srt, eml, html) a Markdown, de forma
+                                         determinista y sin cambiar el contenido: imports/normalizados/. Un bloque por línea,
+                                         para citar por número de línea. El agente trabaja solo sobre el normalizado.
   req exportar informe --desde M [--hasta M]   Cambios de alcance, con su origen y las decisiones (exports/informes/).
   req exportar alcance BASELINE          El alcance firmado, lo que creció desde entonces y los totales de atributos.
   req exportar spec [--at M]             Especificación completa con atributos y fuentes (exports/specs/).

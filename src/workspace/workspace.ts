@@ -3,7 +3,7 @@
 //
 //   <home>/clientes/<cliente>/<proyecto>/req-graph.db
 //                                       proyecto.json
-//                                       imports/{transcripciones,correos,documentos,propuestas}/
+//                                       imports/{transcripciones,correos,documentos,normalizados,propuestas}/
 //                                       exports/{informes,specs,csv}/
 
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -18,6 +18,8 @@ export const IMPORTS = {
 } as const;
 export type TipoImport = keyof typeof IMPORTS;
 export const EXPORTS = ["informes", "specs", "csv"] as const;
+/** El material normalizado a Markdown (lo único que lee el agente) vive aparte de los originales. */
+export const NORMALIZADOS = "normalizados";
 
 const SLUG = /^[a-z0-9][a-z0-9-]{0,59}$/;
 
@@ -148,6 +150,7 @@ export function crearProyecto(
   });
   for (const sub of Object.values(IMPORTS)) mantener(join(dir, "imports", sub));
   mantener(join(dir, "imports", "propuestas"));
+  mantener(join(dir, "imports", NORMALIZADOS));
   for (const sub of EXPORTS) mantener(join(dir, "exports", sub));
   return { info: infoProyecto(ref)!, nuevo: true };
 }
