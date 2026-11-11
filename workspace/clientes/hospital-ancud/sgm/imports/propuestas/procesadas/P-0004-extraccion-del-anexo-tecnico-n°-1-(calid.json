@@ -1,11 +1,13 @@
 {
-  "id": "P-0003",
-  "estado": "pendiente",
-  "creada": "2026-11-10T01:32:16.497Z",
+  "preguntas": [],
+  "id": "P-0004",
+  "estado": "aplicada",
+  "creada": "2026-11-10T23:31:02.369Z",
   "baseChangeset": 0,
   "changeset": {
     "motivo": "Extracción del Anexo Técnico N° 1 (Calidad técnica, licitación ID N° 2048-86-LP26, software de gestión de mantenimiento, Hospital Ancud). Segunda pasada: la clasificación de los ítems 13.32 a 13.38 se resolvió releyendo el PDF (13.32-13.37 Indispensables, 13.38 Deseable; cuadra con 14 deseables × 10 puntos = 140 puntos del total) y los avisos de parecido se clasificaron uno a uno: los que son requisitos distintos se descartan y los solapes reales quedan como preguntas.",
     "origen": "imports/documentos/2026-11-07-anexo-tecnico.pdf",
+    "autor": "claude",
     "ops": [
       {
         "op": "crear",
@@ -929,7 +931,7 @@
         "tipo": "tarea",
         "titulo": "Informe configurable de gastos en mantenimiento preventivo",
         "padre": "M-INFORMES",
-        "descripcion": "Anexo Técnico N° 1, ítem 10.9. Clasificación: Indispensable.\n«Informe configurable de gastos en mantenimiento preventivo.»",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.9. Clasificación: Indispensable.\n«Informe configurable de gastos en mantenimiento preventivo.»\nIncorpora también el ítem 13.20 (mismo informe, decidido en Q2 de P-0003): «Reporte del gasto en mantenimiento preventivo, configurable.»",
         "etiquetas": [
           "indispensable"
         ]
@@ -940,7 +942,7 @@
         "tipo": "tarea",
         "titulo": "Informe configurable de gastos en mantenimiento correctivo",
         "padre": "M-INFORMES",
-        "descripcion": "Anexo Técnico N° 1, ítem 10.10. Clasificación: Indispensable.\n«Informe configurable de gastos en mantenimiento correctivo.»",
+        "descripcion": "Anexo Técnico N° 1, ítem 10.10. Clasificación: Indispensable.\n«Informe configurable de gastos en mantenimiento correctivo.»\nIncorpora también el ítem 13.21 (mismo informe, decidido en Q2 de P-0003): «Reporte del gasto en mantenimiento correctivo, configurable.»",
         "etiquetas": [
           "indispensable"
         ]
@@ -995,17 +997,6 @@
         "etiquetas": [
           "deseable",
           "puntaje-10"
-        ]
-      },
-      {
-        "op": "crear",
-        "id": "R-11-3",
-        "tipo": "tarea",
-        "titulo": "Registrar y relacionar el gasto de mantenimiento por convenio",
-        "padre": "M-CONTRATOS",
-        "descripcion": "Anexo Técnico N° 1, ítem 11.3. Clasificación: Indispensable.\n«El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos en convenio con empresa externa.»",
-        "etiquetas": [
-          "indispensable"
         ]
       },
       {
@@ -1139,12 +1130,13 @@
         "tipo": "tarea",
         "titulo": "% de equipos en convenio",
         "padre": "M-INDICADORES",
-        "descripcion": "Anexo Técnico N° 1, ítem 12.10. Clasificación: Indispensable.\n«% de equipos en convenio: (número de equipos en convenio/total de equipos del Establecimiento Hospitalario) *100»",
+        "descripcion": "Anexo Técnico N° 1, ítem 12.10. Clasificación: Indispensable.\n«% de equipos en convenio: (número de equipos en convenio/total de equipos del Establecimiento Hospitalario) *100»\nIncorpora también el ítem 13.23 (mismo indicador, decidido en Q3 de P-0003): «(N° de equipos en convenio / n° total de equipos)*100, configurable.»",
         "etiquetas": [
           "indispensable"
         ],
         "criterios": [
-          "% = (equipos en convenio / total de equipos del establecimiento) × 100"
+          "% = (equipos en convenio / total de equipos del establecimiento) × 100",
+          "Configurable (ítem 13.23)"
         ]
       },
       {
@@ -1214,7 +1206,7 @@
         "tipo": "tarea",
         "titulo": "Instalación, puesta en marcha, capacitación e instrucción de uso",
         "padre": "M-OTROS-ENTREGA",
-        "descripcion": "Anexo Técnico N° 1, ítem 13.4. Clasificación: Indispensable.\n«Instalación, puesta en marcha, capacitación e instrucción de uso.»",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.4. Clasificación: Indispensable.\n«Instalación, puesta en marcha, capacitación e instrucción de uso.»\nDecidido en Q4 de P-0003: es un entregable distinto de 13.32 (transferencia al equipo TICS).",
         "etiquetas": [
           "indispensable"
         ]
@@ -1384,38 +1376,13 @@
         "tipo": "tarea",
         "titulo": "Registrar el gasto de mantenimiento de equipos en convenio",
         "padre": "M-OTROS-OPER",
-        "descripcion": "Anexo Técnico N° 1, ítem 13.19. Clasificación: Indispensable.\n«El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos incluidos en el convenio con la empresa externa. Los datos a ingresar, una vez cerrada la orden de trabajo por la mantención del equipo, deben ser los siguientes: fecha de recepción de factura, fecha de facturación, descripción de la factura (período de facturación del convenio), monto de la factura, fecha de envío de la factura; Cuente con capacidad de digitalización de la factura. Se solapa con 11.3.»",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.19. Clasificación: Indispensable.\n«El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos incluidos en el convenio con la empresa externa. Los datos a ingresar, una vez cerrada la orden de trabajo por la mantención del equipo, deben ser los siguientes: fecha de recepción de factura, fecha de facturación, descripción de la factura (período de facturación del convenio), monto de la factura, fecha de envío de la factura; Cuente con capacidad de digitalización de la factura.»\nIncorpora también el ítem 11.3 (mismo requisito, decidido en Q1 de P-0003): «El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos en convenio con empresa externa.»",
         "etiquetas": [
-          "indispensable",
-          "pendiente-confirmar"
+          "indispensable"
         ],
         "criterios": [
           "Datos al cerrar la OT: fecha de recepción de factura, fecha de facturación, descripción (período de facturación del convenio), monto, fecha de envío",
           "Permite digitalizar la factura"
-        ]
-      },
-      {
-        "op": "crear",
-        "id": "R-13-20",
-        "tipo": "tarea",
-        "titulo": "Reporte configurable del gasto en mantenimiento preventivo",
-        "padre": "M-OTROS-REP",
-        "descripcion": "Anexo Técnico N° 1, ítem 13.20. Clasificación: Indispensable.\n«Reporte del gasto en mantenimiento preventivo, configurable. Se parece al informe 10.9.»",
-        "etiquetas": [
-          "indispensable",
-          "pendiente-confirmar"
-        ]
-      },
-      {
-        "op": "crear",
-        "id": "R-13-21",
-        "tipo": "tarea",
-        "titulo": "Reporte configurable del gasto en mantenimiento correctivo",
-        "padre": "M-OTROS-REP",
-        "descripcion": "Anexo Técnico N° 1, ítem 13.21. Clasificación: Indispensable.\n«Reporte del gasto en mantenimiento correctivo, configurable. Se parece al informe 10.10.»",
-        "etiquetas": [
-          "indispensable",
-          "pendiente-confirmar"
         ]
       },
       {
@@ -1427,18 +1394,6 @@
         "descripcion": "Anexo Técnico N° 1, ítem 13.22. Clasificación: Indispensable.\n«Tiempo de demora en la reparación de equipos, configurable.»",
         "etiquetas": [
           "indispensable"
-        ]
-      },
-      {
-        "op": "crear",
-        "id": "R-13-23",
-        "tipo": "tarea",
-        "titulo": "% de equipos en convenio (configurable)",
-        "padre": "M-OTROS-REP",
-        "descripcion": "Anexo Técnico N° 1, ítem 13.23. Clasificación: Indispensable.\n«(N° de equipos en convenio / n° total de equipos)*100, configurable. Se parece al indicador 12.10.»",
-        "etiquetas": [
-          "indispensable",
-          "pendiente-confirmar"
         ]
       },
       {
@@ -1535,10 +1490,9 @@
         "tipo": "tarea",
         "titulo": "Capacitación de usuarios y transferencia tecnológica al equipo TICS",
         "padre": "M-OTROS-ENTREGA",
-        "descripcion": "Anexo Técnico N° 1, ítem 13.32. Clasificación: Indispensable.\n«Capacitación de usuarios y transferencia tecnológica para el equipo TICS (instalación y puesta en marcha). Se solapa con 13.4.»",
+        "descripcion": "Anexo Técnico N° 1, ítem 13.32. Clasificación: Indispensable.\n«Capacitación de usuarios y transferencia tecnológica para el equipo TICS (instalación y puesta en marcha).»\nDecidido en Q4 de P-0003: es un entregable distinto de 13.4. El 13.4 capacita a los usuarios; este transfiere tecnología al equipo TICS.",
         "etiquetas": [
-          "indispensable",
-          "pendiente-confirmar"
+          "indispensable"
         ]
       },
       {
@@ -1614,99 +1568,8 @@
           "Métodos de verificación eficientes"
         ]
       }
-    ],
-    "autor": "claude"
+    ]
   },
-  "preguntas": [
-    {
-      "id": "Q1",
-      "texto": "¿Registrar el gasto del convenio (11.3) y registrar el gasto del convenio con los datos de la factura (13.19) son el mismo registro?",
-      "contexto": "El ítem 13.19 repite el 11.3 y agrega los datos de la factura (fechas de recepción, facturación y envío, descripción, monto y digitalización).",
-      "refs": [
-        "R-11-3",
-        "R-13-19"
-      ],
-      "opciones": [
-        {
-          "id": "a",
-          "texto": "Mantener como ítems separados (cada ítem numerado del anexo cuenta por separado)"
-        },
-        {
-          "id": "b",
-          "texto": "Es lo mismo: dejar un solo requerimiento"
-        }
-      ],
-      "libre": true,
-      "clienteSugerido": true,
-      "motivoCliente": "Depende de cómo registra hoy el hospital los gastos de sus convenios."
-    },
-    {
-      "id": "Q2",
-      "texto": "¿Los reportes de gasto en mantenimiento preventivo y correctivo del 13.20 y 13.21 son los mismos informes configurables del 10.9 y 10.10?",
-      "contexto": "Los ítems 10.9 y 10.10 piden \"informe configurable de gastos\" y los 13.20 y 13.21, \"reporte configurable del gasto\", con las mismas palabras.",
-      "refs": [
-        "R-10-9",
-        "R-10-10",
-        "R-13-20",
-        "R-13-21"
-      ],
-      "opciones": [
-        {
-          "id": "a",
-          "texto": "Mantener como ítems separados (cada ítem numerado del anexo cuenta por separado)"
-        },
-        {
-          "id": "b",
-          "texto": "Es lo mismo: dejar un solo requerimiento"
-        }
-      ],
-      "libre": true,
-      "clienteSugerido": true,
-      "motivoCliente": "Es una duda sobre qué reportes espera ver el hospital."
-    },
-    {
-      "id": "Q3",
-      "texto": "¿El indicador 13.23 (% de equipos en convenio, configurable) es el mismo del 12.10, o se pide una versión configurable aparte?",
-      "contexto": "El 12.10 es \"% de equipos en convenio\" con su fórmula y el 13.23 repite la fórmula agregando \"configurable\".",
-      "refs": [
-        "R-12-10",
-        "R-13-23"
-      ],
-      "opciones": [
-        {
-          "id": "a",
-          "texto": "Mantener como ítems separados (cada ítem numerado del anexo cuenta por separado)"
-        },
-        {
-          "id": "b",
-          "texto": "Es el mismo indicador: dejar uno solo, configurable"
-        }
-      ],
-      "libre": true,
-      "clienteSugerido": true,
-      "motivoCliente": "Solo el hospital sabe si quiere un indicador fijo y otro configurable, o uno solo."
-    },
-    {
-      "id": "Q4",
-      "texto": "¿La capacitación y transferencia tecnológica al equipo TICS (13.32) se cotiza aparte de la instalación, puesta en marcha y capacitación (13.4)?",
-      "contexto": "El 13.4 pide \"instalación, puesta en marcha, capacitación e instrucción de uso\" y el 13.32 repite la capacitación y la puesta en marcha, esta vez para el equipo TICS.",
-      "refs": [
-        "R-13-4",
-        "R-13-32"
-      ],
-      "opciones": [
-        {
-          "id": "a",
-          "texto": "Dos entregables: capacitación a usuarios (13.4) y transferencia al equipo TICS (13.32)"
-        },
-        {
-          "id": "b",
-          "texto": "Un solo plan de capacitación que cubre ambos ítems"
-        }
-      ],
-      "libre": true
-    }
-  ],
   "triage": [
     {
       "nodo": "R-4-3-1",
@@ -1781,46 +1644,6 @@
       "nota": "Aviso de plazo vencido frente a aviso de plazo por vencer."
     },
     {
-      "nodo": "R-13-19",
-      "otro": "R-11-3",
-      "veredicto": "solape",
-      "nota": "El 13.19 repite casi palabra por palabra el registro del gasto de convenio del 11.3 y le agrega los datos de la factura.",
-      "pregunta": "Q1"
-    },
-    {
-      "nodo": "R-13-20",
-      "otro": "R-10-9",
-      "veredicto": "solape",
-      "nota": "Mismo reporte configurable de gasto preventivo con otro nombre (informe en 10.9, reporte en 13.20).",
-      "pregunta": "Q2"
-    },
-    {
-      "nodo": "R-13-21",
-      "otro": "R-13-20",
-      "veredicto": "distintos",
-      "nota": "Gasto correctivo frente a gasto preventivo."
-    },
-    {
-      "nodo": "R-13-21",
-      "otro": "R-10-10",
-      "veredicto": "solape",
-      "nota": "Mismo reporte configurable de gasto correctivo con otro nombre (informe en 10.10, reporte en 13.21).",
-      "pregunta": "Q2"
-    },
-    {
-      "nodo": "R-13-23",
-      "otro": "R-12-10",
-      "veredicto": "solape",
-      "nota": "Misma fórmula de % de equipos en convenio; el 13.23 solo agrega \"configurable\".",
-      "pregunta": "Q3"
-    },
-    {
-      "nodo": "R-13-24",
-      "otro": "R-13-23",
-      "veredicto": "distintos",
-      "nota": "Equipos sin convenio frente a equipos en convenio."
-    },
-    {
       "nodo": "R-13-24",
       "otro": "R-12-10",
       "veredicto": "distintos",
@@ -1844,5 +1667,41 @@
       "veredicto": "distintos",
       "nota": "Un número de OT abiertas y un porcentaje de OT abiertas son indicadores distintos."
     }
-  ]
+  ],
+  "reemplaza": "P-0003",
+  "incorporadas": [
+    {
+      "pregunta": "Q1",
+      "desde": "P-0003",
+      "texto": "b) Es lo mismo: dejar un solo requerimiento — Dejar 13.19 que es más detallado",
+      "autor": "claudio",
+      "fecha": "2026-11-10T01:48:11.753Z"
+    },
+    {
+      "pregunta": "Q2",
+      "desde": "P-0003",
+      "texto": "b) Es lo mismo: dejar un solo requerimiento — 10.9 y 10.10\n13.20 y 13.21",
+      "autor": "claudio",
+      "fecha": "2026-11-10T01:49:01.341Z"
+    },
+    {
+      "pregunta": "Q3",
+      "desde": "P-0003",
+      "texto": "b) Es el mismo indicador: dejar uno solo, configurable",
+      "autor": "claudio",
+      "fecha": "2026-11-10T01:52:13.092Z"
+    },
+    {
+      "pregunta": "Q4",
+      "desde": "P-0003",
+      "texto": "a) Dos entregables: capacitación a usuarios (13.4) y transferencia al equipo TICS (13.32) — Uno es para usuarios normales el otro es para usuarios TIC",
+      "autor": "claudio",
+      "fecha": "2026-11-10T01:52:42.915Z"
+    }
+  ],
+  "resolucion": {
+    "fecha": "2026-11-10T23:35:24.457Z",
+    "por": null,
+    "changeset": 1
+  }
 }
