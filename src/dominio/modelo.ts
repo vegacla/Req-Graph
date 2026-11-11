@@ -51,9 +51,17 @@ export interface Evento {
   fecha: string;
 }
 
+/** El detalle de un changeset, en campos fijos: qué se hizo, con qué criterios y qué queda pendiente. */
+export interface Nota {
+  resumen?: string;
+  criterios: string[];
+  pendientes: string[];
+}
+
 export interface Changeset {
   id: number;
   motivo: string;
+  nota: Nota | null;
   origen: string | null;
   fuente: number | null;
   propuesta: string | null;
@@ -126,6 +134,8 @@ export type Op = OpCrear | OpEditar | OpMover | OpEliminar | OpRestaurar;
 
 export interface ChangesetInput {
   motivo: string;
+  /** {resumen, criterios[], pendientes[]}: el detalle del motivo, cada campo una frase. */
+  nota?: { resumen?: string; criterios?: string[]; pendientes?: string[] };
   origen?: string;
   /** Ruta (relativa al proyecto) del archivo del que se extrajo el changeset. */
   fuente?: string;

@@ -12,7 +12,7 @@ export function enLinea(texto: string): string {
     .replace(/~~([^~]+)~~/g, "<del>$1</del>")
     .replace(/(^|[\s(])_([^_]+)_(?=[\s).,;:]|$)/g, "$1<em>$2</em>")
     .replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,;:]|$)/g, "$1<em>$2</em>")
-    .replace(/\[([^\]]+)\]\((https?:[^)\s]+|[^)\s:]+)\)/g, (_, txt, url) => `<a href="${url}">${txt}</a>`);
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+|[^)\s:]+)(?:\s+&quot;(.*?)&quot;)?\)/g, (_, txt, url, titulo) => `<a href="${url}"${titulo ? ` title="${titulo}"` : ""}>${txt}</a>`);
   return t.replace(/\u0000(\d+)\u0000/g, (_, i) => codigo[Number(i)]!);
 }
 

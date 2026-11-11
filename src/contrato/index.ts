@@ -10,6 +10,7 @@ export type {
   Fuente,
   FuenteNodo,
   Nodo,
+  Nota,
   OpNombre,
   Rol,
   ValorAtributo,

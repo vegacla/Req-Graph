@@ -7,6 +7,7 @@
 // desde donde quedó (ver `fase`). Aquí no hay base ni archivos: eso está en datos/propuestas.ts.
 
 import type { Mensaje, Resultado } from "./changeset.ts";
+import { errorDeFrase, LIMITES } from "./limites.ts";
 import type { Anotacion, Rol } from "./modelo.ts";
 
 export type EstadoPropuesta = "pendiente" | "aplicada" | "rechazada" | "reemplazada";
@@ -80,7 +81,11 @@ export function normalizarPreguntas(raw: unknown): { preguntas: Pregunta[]; erro
     if (vistos.has(q.id)) errores.push(`${n}: id repetido ${q.id}`);
     vistos.add(q.id);
     if (!q.texto) errores.push(`${n} (${q.id}): "texto" es obligatorio`);
-    if (r?.contexto) q.contexto = String(r.contexto);
+    if (r?.contexto) {
+      q.contexto = String(r.contexto).trim();
+      const e = errorDeFrase(`${n} (${q.id}): "contexto"`, q.contexto, LIMITES.contexto, 'Una frase; los ítems a los que se refiere van en "refs".');
+      if (e) errores.push(e);
+    }
     if (Array.isArray(r?.refs)) q.refs = r.refs.map(String);
     if (r?.opciones !== undefined) {
       if (!Array.isArray(r.opciones) || r.opciones.length < 2) errores.push(`${n} (${q.id}): "opciones" necesita al menos 2 alternativas`);
@@ -128,6 +133,10 @@ export function normalizarTriage(raw: unknown, preguntas: Pregunta[]): { triage:
     if (!t.nodo || !t.otro) errores.push(`${n}: indica "nodo" (el que se crea) y "otro" (al que se parece)`);
     if (t.veredicto !== "distintos" && t.veredicto !== "solape") errores.push(`${n} (${t.nodo}/${t.otro}): "veredicto" debe ser "distintos" o "solape"`);
     if (!t.nota) errores.push(`${n} (${t.nodo}/${t.otro}): "nota" es obligatoria: explica en una frase por qué`);
+    else {
+      const e = errorDeFrase(`${n} (${t.nodo}/${t.otro}): "nota"`, t.nota, LIMITES.notaTriage, "Una frase.");
+      if (e) errores.push(e);
+    }
     if (r?.pregunta !== undefined) {
       const q = String(r.pregunta).trim().toUpperCase();
       if (t.veredicto !== "solape") errores.push(`${n} (${t.nodo}/${t.otro}): "pregunta" solo va con veredicto "solape"`);

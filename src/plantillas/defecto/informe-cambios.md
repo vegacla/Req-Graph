@@ -33,6 +33,26 @@ Sin cambios entre ambos momentos.
 {{#changesets}}
 ### #{{id}} · {{fecha}} — {{motivo}}
 
+{{#nota.resumen}}
+{{nota.resumen}}
+
+{{/nota.resumen}}
+{{#nota.hayCriterios}}
+**Criterios**
+
+{{#nota.criterios}}
+- {{.}}
+{{/nota.criterios}}
+
+{{/nota.hayCriterios}}
+{{#nota.hayPendientes}}
+**Pendientes**
+
+{{#nota.pendientes}}
+- {{.}}
+{{/nota.pendientes}}
+
+{{/nota.hayPendientes}}
 {{#fuente}}
 Fuente: `{{fuente}}`
 {{/fuente}}

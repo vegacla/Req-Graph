@@ -4,7 +4,7 @@
 import type { Database } from "bun:sqlite";
 
 /** Versión del esquema, guardada en `PRAGMA user_version`. Si cambia el esquema, sube y se regeneran las bases. */
-export const VERSION_ESQUEMA = 1;
+export const VERSION_ESQUEMA = 2;
 
 const ESQUEMA = `
 -- Capa 3: archivos de entrada registrados, con su hash
@@ -24,6 +24,7 @@ CREATE TABLE propuestas (
   reemplaza       TEXT REFERENCES propuestas(id),
   base_changeset  INTEGER NOT NULL,             -- último changeset del grafo cuando se propuso
   motivo          TEXT NOT NULL CHECK (length(trim(motivo)) > 0),
+  nota            TEXT,                         -- JSON {resumen, criterios, pendientes}
   origen          TEXT,
   fuente          INTEGER REFERENCES fuentes(id),  -- el documento del que se extrajo
   entrada         INTEGER REFERENCES fuentes(id),  -- el JSON tal como lo entregó el agente
@@ -112,7 +113,8 @@ CREATE INDEX anotaciones_hilo ON anotaciones(hilo, pregunta);
 -- Capa 1: grafo
 CREATE TABLE changesets (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  motivo     TEXT NOT NULL CHECK (length(trim(motivo)) > 0),  -- solo la frase humana
+  motivo     TEXT NOT NULL CHECK (length(trim(motivo)) > 0),  -- el titular, una línea
+  nota       TEXT,                                            -- JSON {resumen, criterios, pendientes}
   origen     TEXT,                                            -- etiqueta libre (p. ej. el asunto de un correo)
   fuente     INTEGER REFERENCES fuentes(id),
   propuesta  TEXT REFERENCES propuestas(id),                  -- la propuesta que lo originó, si la hubo

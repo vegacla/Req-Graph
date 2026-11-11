@@ -6,8 +6,9 @@ import { basename, extname, join } from "node:path";
 import { resumenAtributos } from "../dominio/atributos.ts";
 import { diferencias, type EntradaDiff } from "../dominio/consultas.ts";
 import type { Grafo } from "../dominio/grafo.ts";
-import type { DecisionIncorporada, Nodo } from "../dominio/modelo.ts";
+import type { DecisionIncorporada, Nodo, Nota } from "../dominio/modelo.ts";
 import { avisos, textoDecision } from "../dominio/propuesta.ts";
+import { enlazarRefs, indiceRefs } from "../dominio/refs.ts";
 import { htmlAPdf } from "../plantillas/pdf.ts";
 import { aHtml, aMarkdown, leerPlantilla, type NombrePlantilla } from "../plantillas/render.ts";
 import { fechaHoy, home, nombreSeguro, relativo, rutaLibre } from "../workspace/workspace.ts";
@@ -25,17 +26,34 @@ function texto(v: unknown): string {
   return v === null || v === undefined ? "" : String(v);
 }
 
+/** La nota de un changeset para una plantilla: siempre un objeto, con marcas para las secciones que traen algo. */
+const notaModelo = (n: Nota | null | undefined, enlazar: Enlazador) => ({
+  resumen: enlazar(n?.resumen ?? ""),
+  hayCriterios: !!n?.criterios.length,
+  criterios: (n?.criterios ?? []).map(enlazar),
+  hayPendientes: !!n?.pendientes.length,
+  pendientes: (n?.pendientes ?? []).map(enlazar),
+});
+
+/** Cada parte de un archivo que se nombra en un texto («13.20») se vuelve un enlace con el texto original. */
+type Enlazador = (texto: string) => string;
+function enlazador(p: Proyecto): Enlazador {
+  const rutas = new Map(p.fuentes().map((f) => [f.id, f.ruta]));
+  const indice = indiceRefs(p.grafoEn("actual").grafo, (id) => rutas.get(id) ?? `fuente ${id}`);
+  return (t) => enlazarRefs(t, indice);
+}
+
 const rutaDe = (p: Proyecto) => {
   const m = new Map(p.fuentes().map((f) => [f.id, f]));
   return (id: number | null) => (id === null ? null : (m.get(id)?.ruta ?? null));
 };
 
-const decision = (d: DecisionIncorporada) => ({
+const decision = (d: DecisionIncorporada, enlazar: Enlazador) => ({
   pregunta: d.pregunta,
   propuesta: d.propuesta,
-  textoPregunta: d.textoPregunta ?? "",
-  opcion: d.opcion,
-  comentario: d.comentario,
+  textoPregunta: enlazar(d.textoPregunta ?? ""),
+  opcion: d.opcion ? { id: d.opcion.id, texto: enlazar(d.opcion.texto) } : null,
+  comentario: d.comentario ? enlazar(d.comentario) : null,
   autor: d.autor,
 });
 
@@ -55,6 +73,7 @@ export function modeloInformeCambios(p: Proyecto, desde: string, hasta = "actual
   const b = p.grafoEn(hasta);
   const d = diferencias(a.grafo, b.grafo);
   const fuente = rutaDe(p);
+  const enlazar = enlazador(p);
   const cuenta = (t: EntradaDiff["tipo"]) => d.filter((x) => x.tipo === t).length;
   const grupos = (Object.keys(TITULO_GRUPO) as (keyof typeof TITULO_GRUPO)[])
     .map((t) => {
@@ -78,7 +97,7 @@ export function modeloInformeCambios(p: Proyecto, desde: string, hasta = "actual
   const changesets = p
     .changesets()
     .filter((c) => c.id > a.momento.changeset && c.id <= b.momento.changeset)
-    .map((c) => ({ id: c.id, fecha: dia(c.fecha), motivo: c.motivo, origen: c.origen, fuente: fuente(c.fuente), propuesta: c.propuesta, autor: c.autor, decisiones: p.decisionesDe(c.id).map(decision) }));
+    .map((c) => ({ id: c.id, fecha: dia(c.fecha), motivo: enlazar(c.motivo), nota: notaModelo(c.nota, enlazar), origen: c.origen, fuente: fuente(c.fuente), propuesta: c.propuesta, autor: c.autor, decisiones: p.decisionesDe(c.id).map((x) => decision(x, enlazar)) }));
   return {
     titulo: titulo || (p.titulo ? `Cambios de alcance — ${p.titulo}` : "Informe de cambios de alcance"),
     proyecto: { nombre: p.titulo },
@@ -159,16 +178,17 @@ export function modeloPropuesta(p: Proyecto, ref: string) {
   const pr = p.buscarPropuesta(ref);
   if (!pr) throw new Error(`no existe la propuesta ${ref}`);
   const rev = pr.estado === "pendiente" ? p.revisar(pr) : null;
+  const enlazar = enlazador(p);
   const preguntas = p.vistaPreguntas(pr).map((v) => ({
     id: v.pregunta.id,
-    texto: v.pregunta.texto,
-    contexto: v.pregunta.contexto ?? "",
+    texto: enlazar(v.pregunta.texto),
+    contexto: enlazar(v.pregunta.contexto ?? ""),
     estado: v.estado,
     asignadaA: v.asignadaA,
-    opciones: (v.pregunta.opciones ?? []).map((o) => ({ id: o.id, texto: o.texto })),
-    decision: v.decision ? textoDecision(v.pregunta, v.decision) : "",
-    respuestasCliente: v.respuestasCliente.map((r) => textoDecision(v.pregunta, r)),
-    comentarios: v.comentarios.map((c) => ({ autor: c.autor ?? c.rol, texto: c.texto ?? "" })),
+    opciones: (v.pregunta.opciones ?? []).map((o) => ({ id: o.id, texto: enlazar(o.texto) })),
+    decision: v.decision ? enlazar(textoDecision(v.pregunta, v.decision)) : "",
+    respuestasCliente: v.respuestasCliente.map((r) => enlazar(textoDecision(v.pregunta, r))),
+    comentarios: v.comentarios.map((c) => ({ autor: c.autor ?? c.rol, texto: enlazar(c.texto ?? "") })),
   }));
   return {
     titulo: `Propuesta ${pr.id} — ${pr.changeset.motivo}`,
@@ -176,7 +196,8 @@ export function modeloPropuesta(p: Proyecto, ref: string) {
     id: pr.id,
     estado: pr.estado,
     fase: pr.estado === "pendiente" ? p.fase(pr) : "",
-    motivo: pr.changeset.motivo,
+    motivo: enlazar(pr.changeset.motivo),
+    nota: notaModelo(pr.changeset.nota, enlazar),
     origen: pr.changeset.origen ?? "",
     fuente: pr.changeset.fuente ?? "",
     autor: pr.changeset.autor ?? "",

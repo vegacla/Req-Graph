@@ -1,7 +1,7 @@
 // Consultas puras sobre el grafo: historial de un nodo, búsqueda y diferencias entre dos momentos.
 
 import { Grafo } from "./grafo.ts";
-import type { Changeset, DecisionIncorporada, Evento, Nodo, OpNombre } from "./modelo.ts";
+import type { Changeset, DecisionIncorporada, Evento, Nodo, Nota, OpNombre } from "./modelo.ts";
 import { puntaje } from "./texto.ts";
 
 // ---- historial ----
@@ -24,6 +24,8 @@ export interface EntradaHistorial {
   cambios: CambioCampo[];
   razon: string | null;
   cascadaDesde: string | null;
+  /** El detalle del motivo: resumen, criterios y pendientes. */
+  nota: Nota | null;
   /** Ruta del archivo del que se extrajo el changeset, si lo tiene. */
   fuente: string | null;
   /** Propuesta que originó el changeset, si la hubo. */
@@ -72,6 +74,7 @@ export function construirHistorial(evs: Evento[], ctx: ContextoHistorial): Entra
       cambios,
       razon: d.razon ?? null,
       cascadaDesde: d.cascadaDesde ?? null,
+      nota: c.nota,
       fuente: c.fuente === null ? null : ctx.rutaFuente(c.fuente),
       propuesta: c.propuesta,
       decisiones: decisiones.get(e.changeset) ?? decisiones.set(e.changeset, ctx.decisionesDe(e.changeset)).get(e.changeset)!,

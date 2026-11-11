@@ -73,7 +73,8 @@ export const AYUDA_APPLY = `req apply — aplica un changeset (lote atómico de 
 
 Entrada JSON:
 {
-  "motivo": "obligatorio: por qué (p. ej. 'Reunión 6-nov: cliente pidió exportar a Excel')",
+  "motivo": "obligatorio: el titular, UNA línea de hasta 140 caracteres (p. ej. 'Reunión 6-nov: cliente pidió exportar a Excel')",
+  "nota":   {"resumen": "qué se hizo, 1-2 frases (hasta 400)", "criterios": ["cómo resolviste lo ambiguo, una frase cada uno"], "pendientes": ["lo que queda sin resolver"]},
   "origen": "opcional: etiqueta libre de dónde viene (asunto de un correo, ticket)",
   "fuente": "opcional: ruta (relativa al proyecto) del archivo del que se extrajo, p. ej. imports/documentos/anexo.pdf",
   "autor":  "opcional",
@@ -103,6 +104,8 @@ Operaciones:
   {"op":"restaurar", "id":"T-0003", "padre":"M-0002", "cascada":false}
 
 Reglas:
+  · El detalle del motivo va en "nota", no en el motivo. No escribas cifras que el sistema calcula (totales, conteos).
+  · "razon" (eliminar) es una frase de hasta 200 caracteres.
   · Las ops se aplican en orden; cada una ve el resultado de las anteriores.
   · Si una op falla, no se escribe nada. Los mensajes indican la op (índice 0-based).
   · Advertencias (p. ej. posibles duplicados, incluso de nodos eliminados) no bloquean,

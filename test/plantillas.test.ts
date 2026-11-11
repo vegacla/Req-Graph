@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resumenAtributos } from "../src/dominio/atributos.ts";
 import { Grafo } from "../src/dominio/grafo.ts";
+import { enlazarRefs, indiceRefs } from "../src/dominio/refs.ts";
 import { documentoHtml, enLinea, markdownAHtml } from "../src/plantillas/markdown.ts";
 import { renderizar } from "../src/plantillas/motor.ts";
 import { buscarNavegador, htmlAPdf } from "../src/plantillas/pdf.ts";
@@ -144,5 +145,27 @@ describe("PDF", () => {
         // Windows
       }
     }
+  });
+});
+
+describe("enlaces a partes de un archivo", () => {
+  const g = () => {
+    const g = new Grafo();
+    const f = "2026-11-01T00:00:00.000Z";
+    g.aplicar({ nodo: "R-1", op: "crear", datos: { tipo: "tarea", titulo: "Informe de gastos", padre: null, fuentes: [{ fuente: 1, ref: "13.20", cita: 'Reporte "del" gasto.\nConfigurable.' }] }, fecha: f, changeset: 1 });
+    return g;
+  };
+  const indice = () => indiceRefs(g(), () => "anexo.pdf");
+
+  test("cada referencia conocida se vuelve un enlace con el texto original en el título", () => {
+    expect(enlazarRefs("Es el mismo que el 13.20 y el 99.9.", indice())).toBe("Es el mismo que el [13.20](#ref-13.20 \"Reporte 'del' gasto. Configurable. (anexo.pdf)\") y el 99.9.");
+    expect(enlazarRefs("sin nada", indice())).toBe("sin nada");
+    expect(enlazarRefs("13.20", new Map())).toBe("13.20");
+  });
+
+  test("el Markdown a HTML conserva el título del enlace y escapa lo peligroso", () => {
+    const md = enlazarRefs("Ver 13.20.", indice());
+    expect(markdownAHtml(md)).toContain('<a href="#ref-13.20" title="Reporte &#39;del&#39; gasto. Configurable. (anexo.pdf)">13.20</a>'.replace("&#39;", "'").replace("&#39;", "'"));
+    expect(enLinea('[x](#a "<b>")')).toBe('<a href="#a" title="&lt;b&gt;">x</a>');
   });
 });

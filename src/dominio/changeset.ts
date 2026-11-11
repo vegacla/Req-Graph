@@ -2,7 +2,8 @@
 // lo que hay que escribir. Quien persiste es `aplicar` (src/aplicar.ts).
 
 import { Grafo } from "./grafo.ts";
-import { CAMPOS_EDITABLES, TIPOS, type Atributos, type ChangesetInput, type DefinicionAtributos, type FuenteNodo, type Nodo, type OpNombre, type Tipo } from "./modelo.ts";
+import { errorDeFrase, LIMITES } from "./limites.ts";
+import { CAMPOS_EDITABLES, TIPOS, type Atributos, type ChangesetInput, type DefinicionAtributos, type FuenteNodo, type Nodo, type Nota, type OpNombre, type Tipo } from "./modelo.ts";
 import { similitud } from "./texto.ts";
 
 export interface Mensaje {
@@ -57,7 +58,7 @@ const CLAVE_ATRIBUTO = /^[a-z][a-z0-9_-]*$/;
 
 /** Lo que hay que escribir si el changeset es válido y no es un dry-run. */
 export interface Escritura {
-  changeset: { motivo: string; origen: string | null; fuente: number | null; autor: string | null; fecha: string };
+  changeset: { motivo: string; nota: Nota | null; origen: string | null; fuente: number | null; autor: string | null; fecha: string };
   eventos: { nodo: string; op: OpNombre; datos: Record<string, unknown> }[];
 }
 
@@ -67,6 +68,44 @@ export interface Plan {
 }
 
 /** Valida el changeset contra `grafoBase` (el estado actual) sin escribir nada. */
+/**
+ * La nota de un changeset: `resumen` (una o dos frases), `criterios` y `pendientes` (listas de una frase cada una).
+ * Devuelve la nota normalizada (sin campos vacíos) o null si no dice nada.
+ */
+export function normalizarNota(raw: unknown, err: (mensaje: string) => void): Nota | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== "object" || Array.isArray(raw)) {
+    err('"nota" debe ser un objeto {"resumen": "…", "criterios": ["…"], "pendientes": ["…"]}');
+    return null;
+  }
+  const o = raw as Record<string, unknown>;
+  const desconocidas = Object.keys(o).filter((k) => !["resumen", "criterios", "pendientes"].includes(k));
+  if (desconocidas.length) err(`clave desconocida en "nota": ${desconocidas.map((k) => `"${k}"`).join(", ")}; válidas: resumen, criterios, pendientes`);
+  const nota: Nota = { criterios: [], pendientes: [] };
+  if (o.resumen !== undefined) {
+    if (typeof o.resumen !== "string") err('"nota.resumen" debe ser texto');
+    else if (o.resumen.trim()) {
+      const e = errorDeFrase('"nota.resumen"', o.resumen.trim(), LIMITES.resumen, "Resúmelo en una o dos frases; los criterios y lo pendiente van en sus listas.");
+      if (e) err(e);
+      else nota.resumen = o.resumen.trim();
+    }
+  }
+  for (const k of ["criterios", "pendientes"] as const) {
+    const v = o[k];
+    if (v === undefined) continue;
+    if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) {
+      err(`"nota.${k}" debe ser una lista de textos`);
+      continue;
+    }
+    v.forEach((x: string, j: number) => {
+      const e = errorDeFrase(`"nota.${k}[${j}]"`, x.trim(), LIMITES.itemNota, "Una frase por elemento: divide la lista en más elementos.");
+      if (e) err(e);
+      else if (x.trim()) nota[k].push(x.trim());
+    });
+  }
+  return nota.resumen || nota.criterios.length || nota.pendientes.length ? nota : null;
+}
+
 export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unknown, opts: OpcionesAplicar = {}): Plan {
   const fecha = opts.fecha ?? new Date().toISOString();
   const umbral = opts.umbralDuplicado ?? 0.6;
@@ -91,10 +130,15 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
   }
   if (typeof cs.motivo !== "string" || !cs.motivo.trim())
     err(null, '"motivo" es obligatorio: explica por qué se hace el cambio (p. ej. "Reunión 6-nov: cliente pidió X")');
+  else {
+    const e = errorDeFrase('"motivo"', cs.motivo.trim(), LIMITES.motivo, 'Deja aquí el titular y mueve el detalle a "nota": {"resumen": "…", "criterios": ["…"], "pendientes": ["…"]}');
+    if (e) err(null, e);
+  }
   if (!Array.isArray(cs.ops) || cs.ops.length === 0) err(null, '"ops" debe ser una lista no vacía de operaciones');
   for (const k of Object.keys(cs)) {
-    if (!["motivo", "origen", "fuente", "autor", "ops"].includes(k)) err(null, `clave desconocida en el changeset: "${k}"`);
+    if (!["motivo", "nota", "origen", "fuente", "autor", "ops"].includes(k)) err(null, `clave desconocida en el changeset: "${k}"`);
   }
+  const nota = normalizarNota(cs.nota, (m) => err(null, m));
   // la fuente del changeset: el archivo del que se extrajo
   let fuenteCs: number | null = null;
   if (cs.fuente !== undefined) {
@@ -350,6 +394,10 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
         const id = resolver(i, o.id, "id");
         if (res.errores.length > nErr || !id) return;
         if (o.razon !== undefined && typeof o.razon !== "string") return err(i, '"razon" debe ser texto');
+        if (typeof o.razon === "string") {
+          const e = errorDeFrase('"razon"', o.razon, LIMITES.razon, "Resúmela en una frase: el detalle va en la nota del changeset.");
+          if (e) return err(i, e);
+        }
         const n = g.get(id)!;
         if (n.eliminado) {
           adv(i, `${id} ya estaba eliminado; se omite`);
@@ -428,7 +476,7 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
   return {
     res,
     escribir: {
-      changeset: { motivo: cs.motivo!.trim(), origen: cs.origen ?? null, fuente: fuenteCs, autor: cs.autor ?? opts.autor ?? null, fecha },
+      changeset: { motivo: cs.motivo!.trim(), nota, origen: cs.origen ?? null, fuente: fuenteCs, autor: cs.autor ?? opts.autor ?? null, fecha },
       eventos,
     },
   };

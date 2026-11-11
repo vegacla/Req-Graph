@@ -113,6 +113,9 @@ export function historialTexto(id: string, h: EntradaHistorial[]): string {
     if (e.razon) l.push(`      razón: ${e.razon}`);
     if (e.cascadaDesde) l.push(`      en cascada desde ${e.cascadaDesde}`);
     if (e.fuente) l.push(`      fuente: ${e.fuente}`);
+    if (e.nota?.resumen) l.push(`      resumen: ${e.nota.resumen}`);
+    for (const c of e.nota?.criterios ?? []) l.push(`      criterio: ${c}`);
+    for (const c of e.nota?.pendientes ?? []) l.push(`      pendiente: ${c}`);
     for (const d of e.decisiones) {
       const elegida = d.opcion ? `${d.opcion.id}) ${d.opcion.texto}` : "";
       l.push(`      decisión ${d.pregunta} (${d.propuesta}): ${[elegida, d.comentario].filter(Boolean).join(" — ")}${d.autor ? ` (${d.autor})` : ""}`);

@@ -11,6 +11,27 @@
 
 La propuesta trae {{cantidadOps}} operaciones.
 
+{{#nota.resumen}}
+{{nota.resumen}}
+
+{{/nota.resumen}}
+{{#nota.hayCriterios}}
+**Criterios**
+
+{{#nota.criterios}}
+- {{.}}
+{{/nota.criterios}}
+
+{{/nota.hayCriterios}}
+{{#nota.hayPendientes}}
+**Pendientes**
+
+{{#nota.pendientes}}
+- {{.}}
+{{/nota.pendientes}}
+
+{{/nota.hayPendientes}}
+
 {{#hayErrores}}
 ## Errores
 

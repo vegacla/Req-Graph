@@ -10,7 +10,7 @@ import { aplicar } from "./aplicar.ts";
 import { carpetaProyecto, resolverFuente } from "../datos/fuentes.ts";
 import { cerrarPropuesta, hiloDe, insertarPropuesta, leerPropuestas, siguienteIdPropuesta } from "../datos/propuestas.ts";
 import type { Store } from "../datos/store.ts";
-import type { Resultado } from "../dominio/changeset.ts";
+import { normalizarNota, type Resultado } from "../dominio/changeset.ts";
 import type { Anotacion, Rol } from "../dominio/modelo.ts";
 import {
   clave,
@@ -147,7 +147,9 @@ export function crearPropuesta(
   if (!resultado.ok) return { ok: false, resultado };
 
   const id = siguienteIdPropuesta(store);
-  const changeset = autor && !input.autor ? { ...input, autor } : input;
+  const nota = normalizarNota(input.nota, () => {}); // ya validada por el dry-run
+  const { nota: _cruda, ...sinNota } = autor && !input.autor ? { ...input, autor } : input;
+  const changeset = nota ? { ...sinNota, nota } : sinNota;
   // El JSON tal como lo entregó el agente queda archivado como evidencia, registrado con su hash (si la base está en
   // la carpeta de un proyecto).
   const proy = carpetaProyecto(store);

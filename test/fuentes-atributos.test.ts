@@ -167,17 +167,21 @@ describe("informes", () => {
     p.crearBaseline("v1", null);
     const prop = p.crearPropuesta({
       motivo: "Segunda pasada",
+      nota: { resumen: "Se fusionan dos informes.", criterios: ["Se deja el más detallado."], pendientes: ["Confirmar con el cliente."] },
       ops: [{ op: "crear", id: "R-10-10", tipo: "tarea", titulo: "Informe de uso", padre: "M-INF" }],
       preguntas: [{ id: "Q1", texto: "¿Se fusionan?", opciones: [{ texto: "Sí" }, { texto: "No" }] }],
     });
     if (!prop.ok) throw new Error("no se creó la propuesta");
     p.responder(prop.propuesta, "Q1", { opcion: "a", texto: "dejar uno solo" }, "ana", "admin");
-    const p2 = p.crearPropuesta({ motivo: "Segunda pasada", ops: [{ op: "crear", id: "R-10-10", tipo: "tarea", titulo: "Informe de uso", padre: "M-INF" }] }, undefined, { reemplaza: prop.propuesta.id });
+    const p2 = p.crearPropuesta({ motivo: "Segunda pasada", nota: { resumen: "Se fusionan dos informes.", criterios: ["Se deja el más detallado."], pendientes: ["Confirmar con el cliente."] }, ops: [{ op: "crear", id: "R-10-10", tipo: "tarea", titulo: "Informe de uso", padre: "M-INF" }] }, undefined, { reemplaza: prop.propuesta.id });
     if (!p2.ok) throw new Error("no se creó la segunda");
     expect(p.aprobarPropuesta(p2.propuesta, "ana").resultado!.ok).toBe(true);
     const md = markdownDe(p, { que: "informe", desde: "v1" });
     expect(md).toContain("## Nuevos (1)");
     expect(md).toContain("## Origen de los cambios");
+    expect(md).toContain("Se fusionan dos informes.");
+    expect(md).toContain("**Criterios**\n\n- Se deja el más detallado.");
+    expect(md).toContain("**Pendientes**\n\n- Confirmar con el cliente.");
     expect(md).toContain("**Q1** ¿Se fusionan? → a) Sí — dejar uno solo (ana)");
     expect(markdownDe(p, { que: "alcance", baseline: "v1" })).toContain("**Alcance firmado:** v1");
     expect(markdownDe(p, { que: "propuesta", id: p2.propuesta.id })).toContain("**Estado:** aplicada");

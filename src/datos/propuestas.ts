@@ -50,8 +50,8 @@ export function insertarPropuesta(store: Store, n: NuevaPropuesta): void {
     const entrada = n.evidencia ? registrarFuente(store, n.evidencia.ruta, "propuesta", n.evidencia.contenido, n.creada).id : null;
     const cs = n.changeset;
     db.query(
-      "INSERT INTO propuestas (id, hilo, reemplaza, base_changeset, motivo, origen, fuente, entrada, autor, creada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-    ).run(n.id, n.hilo, n.reemplaza, n.baseChangeset, cs.motivo, cs.origen ?? null, n.fuente, entrada, cs.autor ?? null, n.creada);
+      "INSERT INTO propuestas (id, hilo, reemplaza, base_changeset, motivo, nota, origen, fuente, entrada, autor, creada) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).run(n.id, n.hilo, n.reemplaza, n.baseChangeset, cs.motivo, cs.nota ? JSON.stringify(cs.nota) : null, cs.origen ?? null, n.fuente, entrada, cs.autor ?? null, n.creada);
 
     const op = db.query("INSERT INTO propuesta_ops (propuesta, idx, op, nodo, datos) VALUES (?, ?, ?, ?, ?)");
     (cs.ops as any[]).forEach((o, i) => op.run(n.id, i, String(o.op), o.id ? String(o.id).toUpperCase() : null, JSON.stringify(o)));
@@ -137,6 +137,7 @@ export function leerPropuestas(store: Store): Propuesta[] {
       return p;
     });
     const changeset: Record<string, any> = { motivo: f.motivo };
+    if (f.nota !== null) changeset.nota = JSON.parse(f.nota);
     if (f.origen !== null) changeset.origen = f.origen;
     if (f.fuente_ruta !== null) changeset.fuente = f.fuente_ruta;
     if (f.autor !== null) changeset.autor = f.autor;

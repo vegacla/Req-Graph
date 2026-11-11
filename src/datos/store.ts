@@ -1,7 +1,7 @@
 // Almacenamiento: SQLite con tablas append-only. Nada se actualiza ni se borra. El esquema está en esquema.ts.
 
 import { Database } from "bun:sqlite";
-import type { Anotacion, Baseline, Changeset, DecisionIncorporada, Evento } from "../dominio/modelo.ts";
+import type { Anotacion, Baseline, Changeset, DecisionIncorporada, Evento, Nota } from "../dominio/modelo.ts";
 import { prepararEsquema, VERSION_ESQUEMA, versionDe } from "./esquema.ts";
 
 export class Store {
@@ -49,11 +49,11 @@ export class Store {
   }
 
   changesets(): Changeset[] {
-    return this.db.query("SELECT * FROM changesets ORDER BY id").all() as Changeset[];
+    return (this.db.query("SELECT * FROM changesets ORDER BY id").all() as any[]).map(filaChangeset);
   }
 
   changeset(id: number): Changeset | null {
-    return (this.db.query("SELECT * FROM changesets WHERE id = ?").get(id) as Changeset) ?? null;
+    return ((r) => (r ? filaChangeset(r) : null))(this.db.query("SELECT * FROM changesets WHERE id = ?").get(id));
   }
 
   ultimoChangeset(): number {
@@ -115,14 +115,14 @@ export class Store {
    * que lo originó y `decisiones` los ids de las anotaciones del admin incorporadas.
    */
   escribir(
-    cs: { motivo: string; origen: string | null; fuente?: number | null; autor: string | null; fecha: string },
+    cs: { motivo: string; nota?: Nota | null; origen: string | null; fuente?: number | null; autor: string | null; fecha: string },
     eventos: { nodo: string; op: string; datos: Record<string, unknown> }[],
     opts: { propuesta?: string | null; decisiones?: number[] } = {},
   ): number {
     const tx = this.db.transaction(() => {
       const r = this.db
-        .query("INSERT INTO changesets (motivo, origen, fuente, propuesta, autor, fecha) VALUES (?, ?, ?, ?, ?, ?) RETURNING id")
-        .get(cs.motivo, cs.origen, cs.fuente ?? null, opts.propuesta ?? null, cs.autor, cs.fecha) as { id: number };
+        .query("INSERT INTO changesets (motivo, nota, origen, fuente, propuesta, autor, fecha) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")
+        .get(cs.motivo, cs.nota ? JSON.stringify(cs.nota) : null, cs.origen, cs.fuente ?? null, opts.propuesta ?? null, cs.autor, cs.fecha) as { id: number };
       const ins = this.db.query("INSERT INTO eventos (changeset, nodo, op, datos, fecha) VALUES (?, ?, ?, ?, ?)");
       for (const e of eventos) ins.run(r.id, e.nodo, e.op, JSON.stringify(e.datos), cs.fecha);
       const dec = this.db.query("INSERT INTO decisiones_incorporadas (changeset, anotacion) VALUES (?, ?)");
@@ -157,6 +157,10 @@ export class Store {
       fecha: r.fecha,
     }));
   }
+}
+
+function filaChangeset(r: any): Changeset {
+  return { ...r, nota: r.nota ? JSON.parse(r.nota) : null };
 }
 
 function filaEvento(r: any): Evento {

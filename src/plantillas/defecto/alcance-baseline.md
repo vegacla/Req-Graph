@@ -48,6 +48,12 @@ Sin cambios desde la firma.
 
 {{#changesets}}
 - #{{id}} · {{fecha}} — {{motivo}}{{#fuente}} (fuente: `{{fuente}}`){{/fuente}}
+{{#nota.resumen}}
+  - {{nota.resumen}}
+{{/nota.resumen}}
+{{#nota.pendientes}}
+  - Pendiente: {{.}}
+{{/nota.pendientes}}
 {{#decisiones}}
   - **{{pregunta}}** {{textoPregunta}} → {{#opcion}}{{id}}) {{texto}}{{/opcion}}{{#comentario}} — {{comentario}}{{/comentario}}
 {{/decisiones}}
