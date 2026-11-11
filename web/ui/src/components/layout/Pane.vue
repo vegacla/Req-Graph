@@ -17,10 +17,11 @@ defineExpose({ cuerpo: () => cuerpo.value });
 </script>
 
 <template>
-  <section :class="['rg-pane', `rg-pane--${variante}`]">
+  <section :class="['rg-pane', `rg-pane--${variante}`]" :aria-label="$slots.titulo ? titulo : undefined">
     <div class="rg-pane__bar">
-      <h2 class="rg-pane__title">{{ titulo }}</h2>
-      <slot name="acciones" />
+      <slot name="titulo"><h2 class="rg-pane__title">{{ titulo }}</h2></slot>
+      <div v-if="$slots.meta" class="rg-pane__meta"><slot name="meta" /></div>
+      <div v-if="$slots.acciones" class="rg-pane__actions"><slot name="acciones" /></div>
     </div>
     <div ref="cuerpo" class="rg-pane__body"><slot /></div>
   </section>

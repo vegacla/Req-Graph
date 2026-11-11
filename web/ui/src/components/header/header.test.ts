@@ -8,6 +8,7 @@ import ProposalsButton from "./ProposalsButton.vue";
 import SearchBox from "./SearchBox.vue";
 import SearchResults from "./SearchResults.vue";
 import SessionMenu from "./SessionMenu.vue";
+import SettingsMenu from "./SettingsMenu.vue";
 import SummaryText from "./SummaryText.vue";
 
 afterEach(() => {
@@ -85,6 +86,38 @@ describe("ProposalsButton, SessionMenu, SummaryText", () => {
     await w.find("button").trigger("click");
     expect(w.emitted("salir")).toHaveLength(1);
     expect(mount(SummaryText, { props: { texto: "2 módulos" } }).text()).toBe("2 módulos");
+  });
+});
+
+describe("SettingsMenu", () => {
+  const montar = () =>
+    mount(SettingsMenu, { props: { etiqueta: "Ajustes" }, slots: { default: "<p class='x'>contenido</p>" }, attachTo: document.body });
+
+  test("está cerrado, se abre con el engranaje y expone aria-expanded", async () => {
+    const w = montar();
+    const boton = w.find("button");
+    expect(boton.attributes("aria-label")).toBe("Ajustes");
+    expect(boton.attributes("aria-expanded")).toBe("false");
+    expect(w.find(".x").exists()).toBe(false);
+    await boton.trigger("click");
+    expect(boton.attributes("aria-expanded")).toBe("true");
+    expect(w.find(".x").text()).toBe("contenido");
+    await boton.trigger("click");
+    expect(w.find(".x").exists()).toBe(false);
+    w.unmount();
+  });
+
+  test("se cierra con Esc (devolviendo el foco) y con un clic fuera", async () => {
+    const w = montar();
+    await w.find("button").trigger("click");
+    await w.find(".x").trigger("keydown", { key: "Escape" });
+    expect(w.find(".x").exists()).toBe(false);
+    expect(document.activeElement).toBe(w.find("button").element);
+    await w.find("button").trigger("click");
+    document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    await w.vm.$nextTick();
+    expect(w.find(".x").exists()).toBe(false);
+    w.unmount();
   });
 });
 

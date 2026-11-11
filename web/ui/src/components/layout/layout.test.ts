@@ -50,6 +50,21 @@ describe("Pane", () => {
     expect(w.classes()).toContain("rg-pane--lienzo");
     expect(mount(Pane, { props: { titulo: "D", variante: "detalle" } }).classes()).toContain("rg-pane--detalle");
   });
+
+  test("el slot titulo reemplaza al encabezado y el panel conserva su nombre accesible", () => {
+    const w = mount(Pane, { props: { titulo: "Grafo" }, slots: { titulo: "<i class='t'>sel</i>" } });
+    expect(w.find("h2").exists()).toBe(false);
+    expect(w.find(".t").exists()).toBe(true);
+    expect(w.attributes("aria-label")).toBe("Grafo");
+    expect(mount(Pane, { props: { titulo: "T" } }).attributes("aria-label")).toBeUndefined();
+  });
+
+  test("el slot meta va a la derecha del título y las acciones al final", () => {
+    const w = mount(Pane, { props: { titulo: "T" }, slots: { meta: "<i>m</i>", acciones: "<b>a</b>" } });
+    const hijos = [...w.find(".rg-pane__bar").element.children].map((e) => e.className);
+    expect(hijos).toEqual(["rg-pane__title", "rg-pane__meta", "rg-pane__actions"]);
+    expect(mount(Pane, { props: { titulo: "T" } }).find(".rg-pane__meta").exists()).toBe(false);
+  });
 });
 
 describe("FontSizeControl", () => {

@@ -41,7 +41,7 @@ export const ETIQUETA_ACCION_CAMBIO = {
 
 export const TEXTOS = {
   marca: ["Req", "·", "Graph"],
-  buscarPlaceholder: "Buscar por título, descripción, criterio o ID  ( / )",
+  buscarPlaceholder: "Buscar requerimientos  ( / )",
   sinResultados: "Sin resultados",
   momentoActual: "Actual",
   momentoNinguno: "— nada —",
@@ -50,6 +50,7 @@ export const TEXTOS = {
   grafoVacio: "El grafo está vacío.",
   grafoVacioAyuda: "Crea nodos con `req apply` (ver `req help apply`).",
   leyendaAyuda: "Clic en un nodo para ver su detalle e historial · doble clic en un módulo para plegarlo",
+  ajustes: "Ajustes",
   vivo: "Se actualiza solo cuando cambia la base",
   propuestasTitulo: "Propuestas pendientes",
   propuestasAyuda:

@@ -28,6 +28,50 @@
     color: var(--color-text-muted);
   }
 
+  .rg-settings {
+    position: relative;
+  }
+
+  .rg-settings__button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--size-control);
+    height: var(--size-control);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+
+  .rg-settings__button:hover,
+  .rg-settings__button[aria-expanded="true"] {
+    background: var(--color-bg-subtle);
+    color: var(--color-text-primary);
+  }
+
+  .rg-settings__button .rg-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .rg-settings__panel {
+    position: absolute;
+    top: calc(100% + var(--space-2));
+    right: 0;
+    z-index: var(--z-popover);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-5);
+    padding: var(--space-5);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    background: var(--color-bg-surface);
+    box-shadow: var(--shadow-2);
+  }
+
   .rg-live {
     display: inline-block;
     flex: none;

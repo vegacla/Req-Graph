@@ -119,11 +119,11 @@ describe("HeaderContainer", () => {
     return { ...e, w, prefs: usePreferences().prefs };
   }
 
-  test("muestra el proyecto, los momentos, el resumen y la cantidad de propuestas", async () => {
+  test("muestra el proyecto, los momentos y la cantidad de propuestas", async () => {
     const { w } = await montar();
     expect(w.text()).toContain("Req·Graph");
     expect((w.find("select").element as HTMLSelectElement).value).toBe("acme/tienda");
-    expect(w.text()).toContain("2 módulos · 2 tareas · 1 eliminados");
+    expect(w.text()).not.toContain("módulos ·");
     expect(w.text()).toContain("Propuestas (2)");
     expect(w.findAll("optgroup").map((g) => g.attributes("label"))).toEqual([
       "Baselines",
@@ -133,13 +133,8 @@ describe("HeaderContainer", () => {
     ]);
   });
 
-  test("cambiar la vista, «eliminados» y los momentos actualiza las preferencias", async () => {
+  test("cambiar «eliminados» y los momentos actualiza las preferencias", async () => {
     const { w, prefs } = await montar();
-    await w
-      .findAll("[role=radio]")
-      .find((r) => r.text() === "Grafo")!
-      .trigger("click");
-    expect(prefs.vista).toBe("grafo");
     await w.find("input[role=switch]").setValue(true);
     expect(prefs.elim).toBe(true);
     const [, ver, comparar] = w.findAll("select");
@@ -189,6 +184,8 @@ describe("HeaderContainer", () => {
     (api as unknown as Simulada).logout.mockResolvedValue({ ok: true });
     Object.assign(useSession().estado, { nombre: "Claudio", rol: "admin" });
     await flushPromises();
+    expect(w.text()).not.toContain("Claudio · admin");
+    await w.find(".rg-settings__button").trigger("click");
     expect(w.text()).toContain("Claudio · admin");
     await w
       .findAll("button")
@@ -200,6 +197,7 @@ describe("HeaderContainer", () => {
 
   test("el cambio de tema se aplica al documento", async () => {
     const { w } = await montar();
+    await w.find(".rg-settings__button").trigger("click");
     await w
       .findAll("[role=radio]")
       .find((r) => r.text() === "Oscuro")!
@@ -210,7 +208,42 @@ describe("HeaderContainer", () => {
   });
 });
 
+describe("LienzoMetaContainer", () => {
+  test("muestra el resumen del grafo y el indicador en vivo", async () => {
+    await entorno();
+    const { default: Meta } = await import("./LienzoMetaContainer.vue");
+    const w = mount(Meta);
+    await flushPromises();
+    expect(w.text()).toContain("2 módulos · 2 tareas · 1 eliminados");
+    expect(w.find(".rg-live").exists()).toBe(true);
+  });
+});
+
 describe("App", () => {
+  test("el selector de vista ocupa el lugar del título del panel principal", async () => {
+    const { prefs } = await (async () => {
+      await entorno();
+      const { usePreferences } = await import("@/stores/preferences");
+      return usePreferences();
+    })();
+    const { default: App } = await import("@/App.vue");
+    const w = mount(App, { attachTo: document.body });
+    await flushPromises();
+    const barra = w.findAll(".rg-pane__bar")[0]!;
+    expect(barra.find(".rg-pane__meta").text()).toContain("2 módulos · 2 tareas · 1 eliminados");
+    expect(barra.find(".rg-pane__title").exists()).toBe(false);
+    expect(barra.element.children[0]!.classList.contains("rg-segmented")).toBe(true);
+    expect(barra.element.children[1]!.classList.contains("rg-pane__meta")).toBe(true);
+    expect(barra.find(".rg-pane__actions .rg-font-size").exists()).toBe(true);
+    expect(w.find("header .rg-segmented").exists()).toBe(false);
+    await barra
+      .findAll("[role=radio]")
+      .find((r) => r.text() === "Grafo")!
+      .trigger("click");
+    expect(prefs.vista).toBe("grafo");
+  });
+
+
   test("la manija y el control de letra cambian el ancho y la escala, y se recuerdan", async () => {
     await entorno();
     const { default: App } = await import("@/App.vue");
@@ -235,7 +268,8 @@ describe("App", () => {
     const { default: App } = await import("@/App.vue");
     const w = mount(App, { attachTo: document.body });
     await flushPromises();
-    expect(w.findAll(".rg-pane__title").map((t) => t.text())).toEqual(["Grafo", "Detalle"]);
+    expect(w.findAll(".rg-pane__title").map((t) => t.text())).toEqual(["Detalle"]);
+    expect(w.findAll(".rg-pane")[0]!.attributes("aria-label")).toBe("Grafo");
     expect(w.findAll(".rg-font-size")[0]!.classes()).toContain("rg-font-size--off");
     expect(w.findAll(".rg-font-size")[1]!.classes()).not.toContain("rg-font-size--off");
   });

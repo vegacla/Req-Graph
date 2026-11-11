@@ -66,7 +66,7 @@ onBeforeUnmount(() => {
     <TextField
       ref="campo"
       :model-value="modelValue"
-      etiqueta="Buscar"
+      etiqueta="Buscar por título, descripción, criterio o ID"
       ocultar-etiqueta
       :placeholder="TEXTOS.buscarPlaceholder"
       autocomplete="off"

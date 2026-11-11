@@ -7,6 +7,8 @@ import PaneSplitter from "@/components/layout/PaneSplitter.vue";
 import DetailContainer from "@/containers/DetailContainer.vue";
 import FeedbackHost from "@/containers/FeedbackHost.vue";
 import HeaderContainer from "@/containers/HeaderContainer.vue";
+import LienzoMetaContainer from "@/containers/LienzoMetaContainer.vue";
+import SegmentedControl from "@/components/ui/SegmentedControl.vue";
 import LienzoContainer from "@/containers/LienzoContainer.vue";
 import { useLayoutPrefs } from "@/stores/layout";
 import { usePreferences } from "@/stores/preferences";
@@ -31,6 +33,10 @@ onMounted(() => {
 onBeforeUnmount(() => window.removeEventListener("resize", reajustar));
 
 // En la vista de grafo el texto va dentro de cajas de tamaño fijo: ahí se usa el zoom del propio grafo.
+const vistas = [
+  { valor: "arbol" as const, etiqueta: "Árbol" },
+  { valor: "grafo" as const, etiqueta: "Grafo" },
+];
 const tituloLienzo = computed(() => (prefs.vista === "grafo" ? "Grafo" : "Árbol"));
 </script>
 
@@ -39,6 +45,10 @@ const tituloLienzo = computed(() => (prefs.vista === "grafo" ? "Grafo" : "Árbol
     <template #header><HeaderContainer /></template>
 
     <Pane :titulo="tituloLienzo" :escala="layout.estado.fuente.arbol">
+      <template #titulo>
+        <SegmentedControl v-model="prefs.vista" etiqueta="Vista" :opciones="vistas" />
+      </template>
+      <template #meta><LienzoMetaContainer /></template>
       <template #acciones>
         <FontSizeControl
           :valor="layout.estado.fuente.arbol"
