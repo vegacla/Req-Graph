@@ -20,19 +20,24 @@ Los requerimientos viven en un workspace (la carpeta `workspace/` del repositori
 
 ## Material de entrada (imports)
 
-Guarda el material de la fuente en el proyecto antes de armar el changeset, para que el `origen` apunte a un archivo que siga existiendo:
+Guarda el material de la fuente en el proyecto antes de armar el changeset, para que la `fuente` apunte a un archivo que siga existiendo (y quede registrado con su hash):
 
 1. `req importar ruta/a/transcripcion.md -p cliente/proyecto` copia el archivo a `imports/transcripciones/` (o `correos/`, `documentos/`; usa `--tipo` si la extensión no basta) y muestra la ruta relativa. Con texto pegado en el chat: `req importar - --nombre reunion-6-nov.md` y el texto por stdin.
-2. Usa esa ruta como `origen` del changeset (p. ej. `imports/transcripciones/2026-11-06-reunion-6-nov.md`).
-3. `req apply` y `req propuesta aplicar` guardan solos cada changeset aplicado en `imports/changesets/cs-NNNN.json`, y las propuestas viven en la base del proyecto (el JSON que entregues queda archivado en `imports/propuestas/` como evidencia). No los guardes tú.
+2. Usa esa ruta como `fuente` del changeset (p. ej. `imports/transcripciones/2026-11-06-reunion-6-nov.md`). En cada nodo que crees, di de qué parte salió con `fuentes: [{"ref": "10.9", "cita": "texto original"}]`. `origen` queda para una etiqueta libre (el asunto de un correo).
+3. Las propuestas viven en la base del proyecto; el JSON que entregues queda archivado en `imports/propuestas/` como evidencia. No los guardes tú.
 
 ## Exports
 
 Cuando el usuario pida un entregable, genéralo con `req exportar` (se guarda en `exports/` del proyecto y devuelve la ruta):
 
-- `req exportar informe --desde alcance-v1` → cambios de alcance en Markdown, para el cliente.
-- `req exportar spec` → especificación completa con descripciones y criterios.
+- `req exportar informe --desde alcance-v1` → cambios de alcance, con su origen y las decisiones incorporadas, para el cliente.
+- `req exportar alcance alcance-v1` → el alcance firmado, lo que creció y los totales de atributos.
+- `req exportar spec` → especificación completa con descripciones, criterios, atributos y fuentes.
+- `req exportar trazabilidad` → de qué fuente salió cada requerimiento y cuáles no tienen.
+- `req exportar propuesta P-0001` → una propuesta con sus preguntas y avisos.
 - `req exportar csv` → nodos en CSV (`--deleted` incluye eliminados).
+- Agrega `--pdf` para obtener además el HTML y el PDF.
+- La forma de los informes la define una plantilla (`--plantilla`); no armes el informe a mano.
 
 ## Flujo obligatorio para cambiar requerimientos
 
@@ -42,7 +47,8 @@ Cuando el usuario pida un entregable, genéralo con `req exportar` (se guarda en
    - `req show ID` muestra el detalle de un nodo que vayas a modificar.
 2. **Arma un solo changeset** por fuente: una reunión, un correo o un documento.
    - `motivo`: qué pasó y qué decidió el cliente, en una frase. Por ejemplo: "Reunión 6-nov: cliente agrega retiro en tienda".
-   - `origen`: de dónde viene. Puede ser una ruta de archivo, el asunto de un correo o un enlace.
+   - `fuente`: el archivo del que sale (ruta relativa al proyecto, p. ej. `imports/documentos/anexo.pdf`).
+   - `origen`: opcional, una etiqueta libre (el asunto de un correo, un ticket).
 3. **Deja el changeset como propuesta** para que una persona lo revise: `req propuesta crear cambios.json` (o por stdin con `-`). Valida con dry-run y, si no hay errores, lo guarda como pendiente (`P-0001`…) sin tocar el grafo. Si hay errores no se guarda: corrígelos (los mensajes indican la op, con índice desde 0).
    - Revisa cada **advertencia de posible duplicado**. Si el nodo ya existe, edítalo en vez de crear otro. Si estaba eliminado, usa `restaurar` y menciónalo al usuario.
    - **Triage obligatorio de los avisos de parecido.** El detector solo compara títulos y no entiende el significado: propone candidatos y **tú decides**. Si quedan avisos sin clasificar, `req propuesta crear` no guarda la propuesta y te lista los pendientes. Para cada aviso agrega a `triage` una entrada `{"nodo":"ID que se crea","otro":"ID al que se parece","veredicto":"distintos|solape","nota":"por qué, en una frase","pregunta":"Q1"}`:
@@ -101,6 +107,8 @@ Cuando algo sea ambiguo o haya alternativas reales, **no lo resuelvas tú ni lo 
 - **`descripcion`**: contexto útil, por ejemplo por qué lo pidió el cliente o qué restricciones hay.
 - **`estado`**: es texto libre. Usa `propuesto` (por defecto), `aprobado`, `en-curso`, `hecho` o `descartado-temporal`, salvo que el proyecto use otros.
 - **`etiquetas`**: para cortes transversales como `fase-2`, `cliente-pidio`, `riesgo` o `pendiente-confirmar`.
+- **`atributos`**: los datos propios del proyecto, con clave y valor (`{"clasificacion": "indispensable", "puntaje": 10}`), en lugar de etiquetas o texto en la descripción. Si el proyecto los declara en `proyecto.json` (`atributos`), usa solo esos y sus valores. Sirven para sumar y filtrar en los informes.
+- **`fuentes`**: de dónde salió el nodo (`ref`: el ítem o la parte del documento; `cita`: el texto original). Cuando dos ítems del documento resultan ser el mismo requerimiento, deja un solo nodo con **una referencia por cada ítem**, no una nota en la descripción.
 - **Contradicciones**: si el material nuevo contradice un requerimiento existente, no lo sobrescribas en silencio. Edita el nodo, explica el cambio en el `motivo` y avísale al usuario.
 - **Dudas**: si algo es ambiguo, créalo con la etiqueta `pendiente-confirmar` y anota la pregunta en la `descripcion`.
 - **Eliminar**: siempre con `razon`. Un módulo con hijos necesita `"cascada": true`, o mover antes sus hijos.

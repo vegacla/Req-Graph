@@ -27,8 +27,8 @@ Nada se borra ni se modifica: crear, editar, mover, eliminar y restaurar son eve
 El ID de un nodo es estable. Título, descripción, padre, tipo y estado son versiones que se acumulan. Mover un nodo no lo recrea: un nodo que se elimina y se vuelve a crear pierde su historia.
 **Por qué:** la trazabilidad depende de que el ID siga al requerimiento.
 
-### Todo cambio lleva motivo y origen
-Un changeset exige un `motivo` (el porqué, en una frase) y un `origen` (la reunión, el correo o el documento). No hay cambios sin explicación.
+### Todo cambio lleva motivo y fuente
+Un changeset exige un `motivo` (el porqué, en una frase) y, cuando sale de un documento, su `fuente`: el archivo importado, registrado con su hash. El `origen` es una etiqueta libre (el asunto de un correo, un ticket). No hay cambios sin explicación.
 
 ### Solo las decisiones llegan al grafo
 Los comentarios aclaran y las respuestas del cliente informan, pero únicamente la **decisión del admin** se incorpora al grafo, en la siguiente pasada del agente. Una respuesta del cliente nunca es una decisión: el admin debe confirmarla.
@@ -59,8 +59,8 @@ Si quedan avisos sin clasificar, la propuesta no se guarda. Al reemplazar una pr
 ### Qué va en `clienteSugerido`
 Solo las preguntas de hechos o preferencias del negocio que el cliente conoce (cómo opera su proceso, qué significa un término, qué formato usan). Las decisiones técnicas, de alcance, de precio, de estimación o de estrategia no se sugieren al cliente. Es solo una sugerencia: el admin decide a quién dirigirla.
 
-### Las descripciones conservan la cita textual
-La `descripcion` de un nodo extraído de un documento incluye el texto original. El visor lo muestra al pasar el mouse sobre los ítems afectados de una pregunta, para que quien responde vea la fuente sin buscarla.
+### Las descripciones y las fuentes conservan el texto original
+La `descripcion` de un nodo extraído de un documento conserva el texto original, y `fuentes` dice de qué parte salió (`ref`) y con qué cita. El visor muestra la descripción al pasar el mouse sobre los ítems afectados de una pregunta, para que quien responde vea la fuente sin buscarla. Cuando dos ítems del documento son el mismo requerimiento, queda un solo nodo con una referencia por cada ítem.
 
 ### Lo ambiguo no se resuelve en silencio
 Cuando algo es ambiguo, el agente deja una pregunta; no lo esconde en una etiqueta ni elige por su cuenta. Si el material nuevo contradice un requerimiento existente, se edita explicando el cambio en el motivo, sin sobrescribir en silencio.
@@ -92,9 +92,13 @@ Se abre el visor a otras personas, con roles `admin` y `cliente`, usuarios con h
 La barra del panel principal lleva el selector Árbol/Grafo en el lugar del título, el resumen y el indicador en vivo a su derecha, y el tamaño de letra al final. La sesión y el tema están en el menú del engranaje de la cabecera.
 
 ### La deliberación pasa a la base (10-nov-2026)
-Propuestas, preguntas, triage y decisiones se guardan en filas append-only, no en JSON. El JSON que entrega el agente se ingiere y se archiva como evidencia. El diff entre versiones de una propuesta se hace en la base.
+Propuestas, preguntas, triage y decisiones se guardan en filas append-only, no en JSON. El JSON que entrega el agente se ingiere y se archiva como evidencia, registrado en `fuentes` con su hash. El diff entre versiones de una propuesta se hace en la base.
 **Por qué:** lo que hay que consultar, cruzar o auditar debe estar en filas. Mantener la deliberación en archivos obligaba a parsear texto (por ejemplo, las decisiones pegadas al motivo del changeset).
 **Alcance:** ver `Modelo de datos.md` y `Plan de refactor del backend.md`.
+
+### Las decisiones se enlazan, no se copian (10-nov-2026)
+Al aplicar una propuesta, las decisiones del admin que incorpora quedan en `decisiones_incorporadas`, que apunta a su anotación. El `motivo` del changeset es solo la frase humana. El historial, la CLI y los informes leen esas filas; nada reconstruye datos desde un texto.
+**Por qué:** el visor tenía un parser para volver a separar lo que se había pegado al motivo; era frágil y era justo el código que la regla 1 prohíbe.
 
 ### Regla de dónde va cada dato (10-nov-2026)
 Base: lo que se consulta o audita. JSON: formato de intercambio. Archivos: evidencia (`imports/`) o resultado (`exports/`).
@@ -103,12 +107,26 @@ Base: lo que se consulta o audita. JSON: formato de intercambio. Archivos: evide
 Los datos propios de un proyecto (la clasificación y el puntaje de un ítem del anexo, por ejemplo) son atributos de clave y valor en el nodo, versionados, y no columnas fijas ni texto en etiquetas.
 **Por qué:** cada proyecto tiene los suyos, y las plantillas necesitan filtrarlos y sumarlos.
 
-### Sin conversión de datos al modelo nuevo (10-nov-2026)
-La base v1 se actualiza sola al abrirla (la v2 solo agrega tablas y columnas opcionales), pero no se convierten sus datos al modelo nuevo; se rehace la extracción de SGM y se recrean las demos.
-**Por qué:** solo hay un changeset real; escribir una conversión no compensa. Actualizar el esquema, en cambio, no cuesta nada y no rompe lo existente.
+### No se escribe código para sostener legacy (10-nov-2026)
+Regla 1 de `AGENTS.md`: nada de migraciones, compatibilidad con formatos viejos, alias ni parsers de formatos abandonados. Lo que cambia se cambia por completo y los datos viejos se regeneran desde su fuente.
+**Por qué:** el proyecto es joven, con pocos datos reales; el código de compatibilidad cuesta más de lo que protege y nunca se borra.
 
-### Los informes incluyen PDF (10-nov-2026)
-Se generan desde plantillas sobre un modelo de datos estable. Cómo se produce el PDF sin agregar dependencias en ejecución está abierto en `Modelo de datos.md`.
+### Los datos viejos se regeneran, no se convierten (10-nov-2026)
+Al cambiar el esquema se rehízo SGM repitiendo sus dos pasadas con las mismas decisiones del admin, y las demos repitiendo sus changesets. Se hizo con un script de un solo uso que no se versiona.
+**Por qué:** regla 1 de `AGENTS.md`. El script fue la forma de regenerar; el código de la aplicación no sabe nada de los formatos anteriores.
+
+### Una sola versión del esquema (10-nov-2026)
+La base se crea con un único esquema (`src/datos/esquema.ts`, `PRAGMA user_version`). Una base con otro esquema se rechaza con el mensaje de regenerarla desde sus fuentes; no hay migraciones.
+**Por qué:** regla 1 de `AGENTS.md`. Al cambiar el modelo se regeneraron SGM y las demos pasando por el flujo nuevo.
+
+### Los informes salen de plantillas sobre un modelo de datos (10-nov-2026)
+Cada informe se arma como un modelo JSON desde la base (`src/servicios/informes.ts`) y una plantilla Markdown lo presenta. Hay cinco: cambios, alcance firmado, especificación, trazabilidad y propuesta. El CSV es un volcado y no pasa por plantilla. Las plantillas se buscan en `<proyecto>/plantillas/`, luego en `<workspace>/plantillas/` y, si no están, la incluida.
+- **Motor propio y mínimo** (variables, listas y condicionales, sin lógica), sin dependencias en ejecución. Las decisiones se toman al armar el modelo, no en la plantilla.
+- **PDF con el Edge o el Chrome del computador**, en modo sin interfaz (`--headless --print-to-pdf`, con un perfil temporal). Se puede elegir otro con `REQ_NAVEGADOR`. Sin navegador se avisa y el HTML, con estilos de impresión, se imprime desde cualquiera.
+**Por qué:** cambiar el aspecto de un informe no debe tocar el núcleo, y el mismo modelo sirve para Markdown, HTML y PDF.
+
+### Capas del backend (10-nov-2026)
+`dominio` (puro) ← `datos` ← `servicios` ← `interfaces`, con `workspace`, `plantillas` y `contrato` al lado. Un test comprueba qué capa puede importar a cuál. Las interfaces (CLI y HTTP) usan solo la fachada `Proyecto` y no tocan la base. El visor importa los tipos del servidor solo desde `src/contrato`.
 
 ---
 
@@ -118,4 +136,5 @@ Se generan desde plantillas sobre un modelo de datos estable. Cómo se produce e
 - La clasificación de los ítems 13.32 a 13.37 (Indispensables) y 13.38 (Deseable) se resolvió releyendo el PDF y cuadra con 14 deseables × 10 puntos = 140 puntos del total.
 - Segunda pasada (10-nov-2026): el admin decidió que 11.3 y 13.19 son el mismo requisito (se deja 13.19), que 13.20 y 13.21 se funden con 10.9 y 10.10, que 13.23 y 12.10 son el mismo indicador (uno solo, configurable), y que 13.4 y 13.32 son dos entregables distintos (capacitación a usuarios y transferencia al equipo TICS).
 - En Q2 el comentario del admin no decía cuál de los dos ítems se mantenía; se interpretó que se mantienen 10.9 y 10.10.
-- Esa propuesta se aplicó como el changeset 1 con 140 nodos. Va a repetirse con el formato versión 2.
+- SGM se regeneró con el esquema nuevo (10-nov-2026): un changeset con 140 nodos, cada uno con `clasificacion` y, en los 14 deseables, `puntaje` 10. Los totales salen de los datos: 106 indispensables y 14 deseables, 140 puntos. El proyecto declara esos dos atributos en su `proyecto.json`.
+- Los nodos fusionados por decisión del admin (10.9 con 13.20, 10.10 con 13.21, 12.10 con 13.23, 13.19 con 11.3) llevan una referencia por cada ítem del anexo en `fuentes`.

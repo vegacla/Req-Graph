@@ -136,11 +136,12 @@ El MVP ya cubre el ciclo completo de escribir, versionar, consultar y ver el gra
 | Núcleo | Varios clientes y varios proyectos por cliente, cada uno con su base, `imports/` y `exports/` (carpeta `workspace/` del repositorio, versionada junto con el código; el repositorio debe ser privado) | Hecho |
 | Agente | `req importar`: el material de entrada queda en la carpeta del proyecto y su ruta sirve de `origen` | Hecho |
 | Visor | Selector de proyecto y un solo visor para todo el workspace | Hecho |
-| Visor | Informe de cambios en Markdown (`req exportar informe`), especificación (`spec`) y CSV | Hecho |
+| Visor | Informes desde plantillas (`req exportar`): cambios con su origen y decisiones, alcance firmado, especificación, trazabilidad y propuesta, en Markdown, HTML y PDF, más CSV | Hecho |
+| Núcleo | Atributos por proyecto (clave y valor, con totales en los informes) y fuentes con hash: cada nodo dice de qué parte de qué documento salió | Hecho |
+| Núcleo | La deliberación (propuestas, preguntas, triage, decisiones) en la base, con las decisiones enlazadas al changeset que las incorporó | Hecho |
 | Núcleo | Relaciones transversales: dependencias, derivaciones por división o fusión, reemplazos | Fase 2 |
 | Núcleo | Estimación por tarea y totales por módulo y baseline; impacto del diff en esfuerzo | Fase 2 |
 | Agente | Detección de contradicciones y huecos: temas mencionados sin tarea, criterios en conflicto | Fase 2 |
-| Visor | Informe de cambios en PDF desde un diff | Fase 2 |
 | Visor | Comentarios del cliente también sobre nodos ya aplicados | Fase 2 |
 | Integración | Sincronización con Jira, Linear o GitHub Issues, manteniendo el vínculo al nodo | Fase 3 |
 | Integración | Ingesta directa desde grabaciones, correo y documentos compartidos | Fase 3 |
@@ -154,7 +155,7 @@ El orden lo define el uso real: primero que un equipo pueda trabajar con Req-Gra
 flowchart LR
     f0["Fase 0 · MVP<br/>grafo versionado, CLI,<br/>visor, propuestas<br/>(hecha)"]
     f1["Fase 1 · Trabajo en equipo seguro<br/>roles, sesiones, preguntas<br/>y decisiones, visor Vue<br/>(hecha; falta uso real)"]
-    f2["Fase 2 · Control del alcance<br/>estimación, relaciones,<br/>contradicciones y huecos,<br/>informe en PDF"]
+    f2["Fase 2 · Control del alcance<br/>estimación, relaciones,<br/>contradicciones y huecos"]
     f3["Fase 3 · Ejecución<br/>Jira, Linear o GitHub Issues,<br/>ingesta directa,<br/>registro de aprobaciones"]
     f0 --> f1
     f1 -->|"un proyecto real<br/>probado de punta a punta"| f2
@@ -206,15 +207,16 @@ El producto funciona si el alcance se mantiene al día sin esfuerzo y nadie pier
 
 ## Estado actual y siguientes pasos
 
-El proyecto está en [github.com/vegacla/Req-Graph](https://github.com/vegacla/Req-Graph) (privado) con 52 tests del servidor y 385 del visor pasando. Está instalado en local (Bun 1.4.4 y comando `req` global), con la skill copiada a `~/.claude/skills/req-graph`. El workspace está en la carpeta `workspace/` del repositorio, con proyectos de ejemplo (`demo/autopartes`, `demo/intranet`) y el proyecto real `hospital-ancud/sgm`, cuyo anexo técnico ya se extrajo como propuesta. El visor (Vue 3, fusionado en `main`) corre en http://localhost:3000 tras `bun run web:build`.
+El proyecto está en [github.com/vegacla/Req-Graph](https://github.com/vegacla/Req-Graph) (privado) con 123 tests del servidor y 400 del visor pasando. Está instalado en local (Bun 1.4.4 y comando `req` global), con la skill copiada a `~/.claude/skills/req-graph`. El workspace está en la carpeta `workspace/` del repositorio, con proyectos de ejemplo (`demo/autopartes`, `demo/intranet`) y el proyecto real `hospital-ancud/sgm`, cuyo anexo técnico ya se extrajo como propuesta. El visor (Vue 3, fusionado en `main`) corre en http://localhost:3000 tras `bun run web:build`.
 
 - [x] Instalar Bun y dejar el MVP funcionando en local, con ejemplos
 - [x] Decidir dónde corre el agente que escribe: en local, por la CLI
 - [x] Migrar el visor a Vue 3 y fusionarlo en `main` (10-nov-2026)
-- [ ] Revisar a mano en un navegador lo que los tests no cubren: aspecto claro y oscuro, arrastre de la manija y del grafo, tooltips en los bordes, animaciones y diseño con menos de 900 px
+- [x] Revisar a mano en un navegador lo que los tests no cubren: aspecto claro y oscuro, arrastre de la manija y del grafo, tooltips en los bordes, animaciones y diseño con menos de 900 px
 - [ ] Probar el flujo completo con las transcripciones de un proyecto real y ajustar las convenciones de la skill
 - [x] Decidir si el cliente verá el visor: sí, solo las preguntas dirigidas por el admin
 - [x] Fase C: interfaz para responder, decidir, comentar y redirigir preguntas desde el visor
 - [x] Fase D: usuarios admin y cliente, sesiones, permisos por proyecto, escucha en localhost y HTTPS
-- [ ] Volver a extraer el anexo de SGM con preguntas para las ambigüedades (clasificación por confirmar y solapes)
+- [x] Volver a extraer el anexo de SGM con preguntas para las ambigüedades; rehecho el 10-nov con el esquema nuevo (atributos, fuentes y decisiones enlazadas)
+- [x] Refactor del backend en capas, con esquema único, plantillas e informes en PDF (`Plan de refactor del backend.md`)
 - [x] Definir el flujo de revisión: propuestas pendientes que una persona aplica o rechaza (`req propuesta`)

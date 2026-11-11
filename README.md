@@ -35,8 +35,9 @@ workspace/                           ← se versiona junto con el código
   clientes/<cliente>/<proyecto>/
     req-graph.db                     grafo con todo su historial
     proyecto.json                    nombre y descripción
-    imports/{transcripciones,correos,documentos,changesets}/
+    imports/{transcripciones,correos,documentos,propuestas}/   material de entrada (fuentes) y el JSON de cada propuesta
     exports/{informes,specs,csv}/
+    plantillas/                      (opcional) plantillas propias de este proyecto
 ```
 
 ```bash
@@ -45,10 +46,11 @@ req proyecto crear acme/intranet            # otro proyecto del mismo cliente
 req proyecto                                # lista proyectos (* = activo)
 req proyecto usar acme/tienda               # fija el activo
 
-req importar reunion.md -p acme/tienda      # → imports/transcripciones/2026-11-06-reunion.md
-req apply cambios.json -p acme/tienda       # guarda el changeset en imports/changesets/
+req importar reunion.md -p acme/tienda      # → imports/transcripciones/2026-11-06-reunion.md, registrada como fuente con su hash
+req apply cambios.json -p acme/tienda
 req exportar informe --desde alcance-v1 -p acme/tienda
-req exportar spec | csv
+req exportar spec | trazabilidad | alcance alcance-v1 | csv
+req exportar alcance alcance-v1 --pdf       # además del Markdown, genera el HTML y el PDF
 
 req serve                                   # visor con selector de proyecto, http://localhost:3000
 ```
@@ -157,8 +159,7 @@ El workspace va dentro de este repositorio, así que código, proyectos, imports
 
 ```bash
 req proyecto crear demo/autopartes --nombre "Tienda de autopartes"
-req importar examples/01-kickoff.json -p demo/autopartes --tipo changeset
-req apply workspace/clientes/demo/autopartes/imports/changesets/*-01-kickoff.json -p demo/autopartes
+req apply examples/01-kickoff.json -p demo/autopartes
 req baseline crear alcance-v1 --desc "Alcance firmado" -p demo/autopartes
 req apply examples/02-reunion-seguimiento.json -p demo/autopartes
 req tree --since alcance-v1 -p demo/autopartes
@@ -190,8 +191,8 @@ req serve
 | `req baseline crear NOMBRE` / `req baseline` | Crea o lista fotos con nombre del alcance. |
 | `req proyecto [listar|crear|usar|info]` | Gestiona los proyectos del workspace. |
 | `req propuesta [listar|crear|ver|aplicar|rechazar]` | Propuestas de changeset pendientes de revisión humana. |
-| `req importar ARCHIVO [--tipo T]` | Copia material a `imports/` del proyecto y devuelve la ruta para usar de `origen`. |
-| `req exportar informe|spec|csv` | Genera entregables en `exports/` del proyecto. |
+| `req importar ARCHIVO [--tipo T]` | Copia material a `imports/` del proyecto, lo registra como fuente (con su hash) y devuelve la ruta para usar de `fuente`. |
+| `req exportar informe\|alcance\|spec\|trazabilidad\|propuesta\|csv` | Genera entregables en `exports/` desde plantillas, en Markdown (`--html`, `--pdf`). Ver «Informes y plantillas». |
 | `req serve [--port N]` | Visor web de todos los proyectos. |
 
 Un **momento** (`M`) puede ser el nombre de una baseline, `cs:N` (un changeset) o una fecha `YYYY-MM-DD`. Todos los comandos aceptan `--json`.
@@ -201,11 +202,13 @@ Un **momento** (`M`) puede ser el nombre de una baseline, `cs:N` (un changeset) 
 ```json
 {
   "motivo": "Reunión 6-nov: cliente pidió exportar a Excel",
-  "origen": "notas/2026-11-06.md",
+  "fuente": "imports/transcripciones/2026-11-06-reunion.md",
   "ops": [
     {"op": "crear", "ref": "$rep", "tipo": "modulo", "titulo": "Reportes", "padre": null},
     {"op": "crear", "tipo": "tarea", "titulo": "Exportar reporte a Excel", "padre": "$rep",
-     "criterios": ["Incluye filtros aplicados"]},
+     "criterios": ["Incluye filtros aplicados"],
+     "atributos": {"clasificacion": "indispensable", "puntaje": 10},
+     "fuentes": [{"ref": "10.9", "cita": "Exportar el reporte a Excel."}]},
     {"op": "editar", "id": "T-0003", "estado": "aprobado"},
     {"op": "mover", "id": "T-0007", "padre": "M-0002"},
     {"op": "eliminar", "id": "T-0009", "razon": "Lo resuelve el ERP del cliente"},
@@ -214,27 +217,39 @@ Un **momento** (`M`) puede ser el nombre de una baseline, `cs:N` (un changeset) 
 }
 ```
 
+### Atributos y fuentes
+
+- **`atributos`** son campos propios del proyecto, de clave y valor (texto, número o booleano), versionados como cualquier otro campo. Sirven para filtrar y sumar en los informes (por ejemplo, el puntaje total de los ítems deseables). Un proyecto puede declararlos en su `proyecto.json` para que se validen:
+  ```json
+  "atributos": { "clasificacion": { "tipo": "opcion", "valores": ["indispensable", "deseable"] }, "puntaje": { "tipo": "numero" } }
+  ```
+- **`fuente`** (en el changeset) es el archivo del que se extrajo, y **`fuentes`** (en un nodo) dicen de qué parte y con qué cita. Un archivo importado queda registrado con su hash, así se detecta si cambió. Con `req exportar trazabilidad` se ve de qué fuente salió cada requerimiento y cuáles no tienen.
+
+### Informes y plantillas
+
+Cada informe se arma como un modelo de datos desde la base y una plantilla lo presenta. Hay cinco: `informe` (cambios entre dos momentos, con su origen y las decisiones incorporadas), `alcance` (el alcance firmado, lo que creció y los totales de atributos), `spec` (la especificación completa), `trazabilidad` y `propuesta`. Las plantillas son Markdown con `{{campo}}`, `{{#lista}}…{{/lista}}` y `{{^vacío}}…{{/vacío}}`; se buscan en `<proyecto>/plantillas/`, luego en `<workspace>/plantillas/` y, si no están, se usa la incluida (`src/plantillas/defecto/`). `--plantilla NOMBRE|archivo.md` elige otra.
+
+`--html` agrega el HTML con estilos de impresión y `--pdf` lo convierte con el Edge o el Chrome del computador (o el que indique `REQ_NAVEGADOR`); sin navegador se avisa y el HTML se puede imprimir como PDF desde cualquiera.
+
 ## Diseño
 
 - **Identidad separada del contenido.** Un nodo tiene un ID estable (`M-0001`, `T-0001` o uno explícito como `M-PAGOS`). Su contenido es la proyección de sus eventos.
 - **Append-only.** Las tablas `eventos` y `changesets` tienen triggers que impiden `UPDATE` y `DELETE`. Eliminar un nodo es un evento más, y el nodo puede restaurarse.
-- **Changesets.** Cada cambio pertenece a un lote con `motivo` (obligatorio) y `origen`. Así se puede responder "¿de dónde salió esto?".
+- **Changesets.** Cada cambio pertenece a un lote con `motivo` (obligatorio), su `fuente` y, si salió de una propuesta, las decisiones del admin que incorporó (enlazadas, no copiadas). Así se puede responder "¿de dónde salió esto?".
 - **Atómico y validado.** Un changeset se aplica completo o no se aplica. Los errores le dicen al LLM qué corregir: padre inexistente, tarea con hijos, ciclos, claves mal escritas. Las advertencias detectan posibles duplicados, incluso entre nodos eliminados.
 - **Proyección en memoria.** El grafo se reconstruye reproduciendo los eventos. Con miles de nodos tarda milisegundos y permite viajar en el tiempo (`--at`) gratis.
 - **Una tarea puede crecer.** Una tarea puede convertirse en módulo (`editar` con `"tipo":"modulo"`) sin cambiar de ID, y entonces se puede desglosar.
 
 ```
 src/
-  db.ts         SQLite (bun:sqlite), esquema y triggers append-only
-  grafo.ts      proyección de eventos → grafo
-  aplicar.ts    validación y escritura de changesets
-  consultas.ts  momentos, historial, búsqueda, diff
-  formato.ts    salida de texto compacta para LLMs
-  workspace.ts  clientes, proyectos, imports y exports por proyecto
-  exportar.ts   informe de cambios, especificación y CSV
-  cli.ts        comando `req`
-  servidor.ts   API (lectura, más las anotaciones de propuestas), sesiones y visor
-  auth.ts       Usuarios, permisos por proyecto y sesiones (base propia, fuera de git)
+  dominio/      reglas puras, sin base ni archivos: modelo, grafo, validación de changesets, propuestas, consultas
+  datos/        SQLite (bun:sqlite): esquema único, store y repositorios (propuestas, fuentes)
+  servicios/    casos de uso y la fachada Proyecto: aplicar, propuestas, consultas, informes
+  plantillas/   motor de plantillas, Markdown a HTML, PDF y las plantillas incluidas
+  workspace/    clientes, proyectos, imports y exports; usuarios y sesiones (base propia, fuera de git)
+  contrato/     los tipos de la API que comparten el servidor y el visor
+  interfaces/   cli/ (un módulo por comando) y http/ (rutas, vistas por rol, sesión y estáticos)
+  cli.ts        punto de entrada del comando `req`
 web/ui/         visor: Vue 3 + Vite+ (api, domain, viewmodels, stores, containers, components, styles, tokens)
 skills/         instrucciones para el agente
 ```
@@ -243,7 +258,6 @@ skills/         instrucciones para el agente
 
 - Relaciones transversales entre tareas (`depende_de`, `derivado_de`).
 - Estimaciones por tarea y totales por módulo y por baseline.
-- Informe de cambios en PDF.
 
 ```bash
 bun test
