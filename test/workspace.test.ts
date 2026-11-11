@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { aplicar } from "../src/servicios/aplicar.ts";
 import { Store } from "../src/datos/store.ts";
 import { Proyecto } from "../src/servicios/proyecto.ts";
-import { csvNodos, informeMarkdown, specMarkdown } from "../src/servicios/informes.ts";
+import { csvNodos, markdownDe } from "../src/servicios/informes.ts";
 import { crearManejadorWorkspace } from "../src/interfaces/http/servidor.ts";
 import * as W from "../src/workspace/workspace.ts";
 
@@ -85,11 +85,11 @@ describe("workspace", () => {
     s.crearBaseline("v1", null, new Date().toISOString());
     ok({ motivo: "seguimiento", ops: [{ op: "crear", tipo: "tarea", titulo: "Pago con transferencia", padre: "M-0001" }] });
 
-    const informe = informeMarkdown(Proyecto.sobre(s), "v1");
+    const informe = markdownDe(Proyecto.sobre(s), { que: "informe", desde: "v1" });
     expect(informe).toContain("| 1 | 0 | 0 | 0 |");
     expect(informe).toContain("Pago con transferencia");
     expect(informe).not.toContain("Pago con tarjeta");
-    expect(specMarkdown(Proyecto.sobre(s))).toContain("## Pagos `M-0001`");
+    expect(markdownDe(Proyecto.sobre(s), { que: "spec" })).toContain("## Pagos `M-0001`");
     const csv = csvNodos(Proyecto.sobre(s));
     expect(csv).toContain('"Pago con tarjeta, cuotas"');
     expect(csv).toContain('"Acepta ""débito"""');

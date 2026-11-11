@@ -1,41 +1,33 @@
-// req exportar: informe de cambios, especificación y CSV.
+// req exportar: informes desde plantillas (Markdown, HTML o PDF) y CSV.
 
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { csvNodos, informeMarkdown, specMarkdown } from "../../../servicios/informes.ts";
-import * as W from "../../../workspace/workspace.ts";
+import { csvNodos, generar, markdownDe, type FormatoSalida, type PedidoInforme, type QueInforme } from "../../../servicios/informes.ts";
 import { fallar, salida, type Contexto } from "../contexto.ts";
+
+const QUE: QueInforme[] = ["informe", "spec", "trazabilidad", "propuesta", "alcance", "csv"];
 
 export async function exportar(ctx: Contexto) {
   const { pos, flags, json } = ctx;
-  const que = pos[1];
-  const dir = ctx.dir();
+  const que = pos[1] as QueInforme | undefined;
+  if (!que || !QUE.includes(que)) fallar("uso: req exportar informe|spec|trazabilidad|propuesta|alcance|csv  (ver `req help`)");
   const s = ctx.abrir();
-  const titulo = s.titulo;
-  let contenido: string;
-  let sub: string;
-  let nombre: string;
-  const hoy = W.fechaHoy();
-  if (que === "informe") {
-    const desde = (flags.desde as string) ?? pos[2];
-    if (!desde) fallar("uso: req exportar informe --desde BASELINE|cs:N|fecha [--hasta M]");
-    const hasta = (flags.hasta as string) ?? "actual";
-    contenido = informeMarkdown(s, desde, hasta, titulo ? `Cambios de alcance — ${titulo}` : "");
-    sub = "informes";
-    nombre = `${hoy}-${W.nombreSeguro(desde)}-a-${W.nombreSeguro(hasta)}.md`;
-  } else if (que === "spec") {
-    contenido = specMarkdown(s, flags.at as string, titulo ? `Especificación — ${titulo}` : "");
-    sub = "specs";
-    nombre = `${hoy}-spec-${W.nombreSeguro((flags.at as string) ?? "actual")}.md`;
-  } else if (que === "csv") {
-    contenido = csvNodos(s, flags.at as string, !!flags.deleted);
-    sub = "csv";
-    nombre = `${hoy}-nodos-${W.nombreSeguro((flags.at as string) ?? "actual")}.csv`;
-  } else fallar("uso: req exportar informe|spec|csv  (ver `req help`)");
-  if (flags.stdout) return void process.stdout.write(contenido);
-  mkdirSync(join(dir, "exports", sub), { recursive: true });
-  const destino = W.rutaLibre(join(dir, "exports", sub), nombre);
-  writeFileSync(destino, contenido, "utf8");
-  const rel = W.relativo(dir, destino);
-  return salida(json, { ruta: rel, absoluta: destino }, () => `generado ${rel}`);
+  const texto = (v: unknown) => (typeof v === "string" ? v : undefined);
+  const formatos: FormatoSalida[] = ["md", ...(flags.pdf ? (["pdf"] as const) : flags.html ? (["html"] as const) : [])];
+  const pedido: PedidoInforme = {
+    que,
+    desde: texto(flags.desde) ?? (que === "informe" ? pos[2] : undefined),
+    hasta: texto(flags.hasta),
+    at: texto(flags.at),
+    id: que === "propuesta" ? pos[2] : undefined,
+    baseline: que === "alcance" ? (pos[2] ?? texto(flags.baseline)) : undefined,
+    eliminados: !!flags.deleted,
+    plantilla: texto(flags.plantilla),
+    formatos,
+  };
+  try {
+    if (flags.stdout) return void process.stdout.write(que === "csv" ? csvNodos(s, pedido.at, !!pedido.eliminados) : markdownDe(s, pedido));
+    const archivos = await generar(s, pedido);
+    return salida(json, { archivos }, () => archivos.map((a) => `generado ${a.ruta}`).join("\n"));
+  } catch (e) {
+    fallar((e as Error).message);
+  }
 }

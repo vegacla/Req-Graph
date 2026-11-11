@@ -8,7 +8,7 @@ import { fallar, salida, type Contexto } from "../contexto.ts";
 export async function importar(ctx: Contexto) {
   const { pos, flags, json } = ctx;
   const origen = pos[1];
-  if (!origen) fallar("uso: req importar ARCHIVO [--tipo transcripcion|correo|documento|changeset] [--nombre NOMBRE]");
+  if (!origen) fallar("uso: req importar ARCHIVO [--tipo transcripcion|correo|documento] [--nombre NOMBRE]");
   const dir = ctx.dir();
   let ruta = origen;
   let nombre = flags.nombre as string | undefined;
@@ -22,5 +22,5 @@ export async function importar(ctx: Contexto) {
   if (!(tipo in W.IMPORTS)) fallar(`importar: tipo "${tipo}" no válido. Usa ${Object.keys(W.IMPORTS).join(", ")}`);
   const rel = ctx.abrir().importar(ruta, tipo, nombre);
   if (origen === "-") unlinkSync(ruta);
-  return salida(json, { tipo, ruta: rel, absoluta: join(dir, rel) }, () => `${rel}\n(úsalo como "origen" del changeset)`);
+  return salida(json, { tipo, ruta: rel, absoluta: join(dir, rel) }, () => `${rel}\n(úsalo como "fuente" del changeset)`);
 }

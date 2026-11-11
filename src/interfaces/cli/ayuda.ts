@@ -37,13 +37,17 @@ Propuestas (revisión humana antes de aplicar)
   req pendiente                          Cola de trabajo por estado: qué le toca al agente, al admin o al cliente.
 
 Imports y exports (dentro de la carpeta del proyecto)
-  req importar ARCHIVO|- [--tipo transcripcion|correo|documento|changeset] [--nombre N]
-                                         Copia el material a imports/<tipo>/ y muestra la ruta
-                                         para usarla como "origen" del changeset.
-  req exportar informe --desde M [--hasta M]   Cambios de alcance (Markdown) en exports/informes/.
-  req exportar spec [--at M]             Especificación completa (Markdown) en exports/specs/.
-  req exportar csv [--at M] [--deleted]  Nodos en CSV (exports/csv/). Con --stdout imprime en vez de guardar.
-  (req apply guarda cada changeset aplicado en imports/changesets/cs-NNNN.json)
+  req importar ARCHIVO|- [--tipo transcripcion|correo|documento] [--nombre N]
+                                         Copia el material a imports/<tipo>/, lo registra como fuente (con su hash)
+                                         y muestra la ruta, para usarla como "fuente" del changeset.
+  req exportar informe --desde M [--hasta M]   Cambios de alcance, con su origen y las decisiones (exports/informes/).
+  req exportar alcance BASELINE          El alcance firmado, lo que creció desde entonces y los totales de atributos.
+  req exportar spec [--at M]             Especificación completa con atributos y fuentes (exports/specs/).
+  req exportar trazabilidad [--at M]     De qué fuente salió cada requerimiento y cuáles no tienen.
+  req exportar propuesta ID              Una propuesta: cambios, preguntas, decisiones y avisos.
+  req exportar csv [--at M] [--deleted]  Nodos en CSV (exports/csv/).
+      Opciones de exportar: --html (agrega el HTML), --pdf (HTML y PDF; usa Edge o Chrome, o $REQ_NAVEGADOR),
+      --plantilla NOMBRE|archivo.md (la del proyecto en plantillas/, la del workspace, o la incluida), --stdout.
 
 Propuestas: los avisos de parecido necesitan "triage" (distintos|solape) del agente; --crudo muestra los descartados.
 
@@ -70,7 +74,8 @@ export const AYUDA_APPLY = `req apply — aplica un changeset (lote atómico de 
 Entrada JSON:
 {
   "motivo": "obligatorio: por qué (p. ej. 'Reunión 6-nov: cliente pidió exportar a Excel')",
-  "origen": "opcional: fuente (archivo de transcripción, correo, ticket)",
+  "origen": "opcional: etiqueta libre de dónde viene (asunto de un correo, ticket)",
+  "fuente": "opcional: ruta (relativa al proyecto) del archivo del que se extrajo, p. ej. imports/documentos/anexo.pdf",
   "autor":  "opcional",
   "ops": [ ... ]
 }
@@ -78,12 +83,18 @@ Entrada JSON:
 Operaciones:
   {"op":"crear", "tipo":"modulo"|"tarea", "titulo":"...", "padre":"M-0001"|"$ref"|null,
    "ref":"$nombre", "id":"M-PAGOS", "descripcion":"...", "estado":"propuesto",
-   "criterios":["..."], "etiquetas":["..."]}
+   "criterios":["..."], "etiquetas":["..."],
+   "atributos":{"clasificacion":"indispensable","puntaje":10},
+   "fuentes":[{"ref":"10.9","cita":"texto original"}]}
+      · "atributos": campos propios del proyecto (clave en minúsculas; valor texto, número o booleano). Si el proyecto los
+        declara en proyecto.json, se validan contra esa declaración.
+      · "fuentes": de dónde salió el nodo (parte del documento y cita). Usa la "fuente" del changeset, o indica otra con
+        {"ref":"2","fuente":"imports/correos/..."}.
       · "padre" es obligatorio para tareas; solo los módulos pueden ir en la raíz.
       · "ref" permite usar el nodo nuevo como padre en ops posteriores del mismo lote.
       · "id" es opcional; si se omite se genera M-0001 / T-0001.
-  {"op":"editar", "id":"T-0003", <cualquiera de: titulo, descripcion, tipo, estado, criterios, etiquetas>}
-      · criterios/etiquetas reemplazan la lista completa.
+  {"op":"editar", "id":"T-0003", <cualquiera de: titulo, descripcion, tipo, estado, criterios, etiquetas, atributos, fuentes>}
+      · criterios/etiquetas/atributos/fuentes reemplazan el valor completo.
       · Cambiar tipo tarea→modulo permite desglosarla en subtareas.
   {"op":"mover", "id":"T-0003", "padre":"M-0002"|null}
   {"op":"eliminar", "id":"T-0003", "razon":"...", "cascada":false}

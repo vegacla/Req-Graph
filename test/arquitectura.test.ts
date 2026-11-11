@@ -13,7 +13,7 @@ const PERMITIDO: Record<string, string[]> = {
   dominio: [],
   datos: ["dominio"],
   servicios: ["dominio", "datos", "workspace", "plantillas"],
-  plantillas: ["dominio", "datos"],
+  plantillas: ["dominio"],
   workspace: ["dominio"],
   contrato: ["dominio"],
   interfaces: ["servicios", "contrato", "dominio", "workspace"],
