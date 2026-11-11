@@ -24,7 +24,7 @@ Guarda el material de la fuente en el proyecto antes de armar el changeset, para
 
 1. `req importar ruta/a/transcripcion.md -p cliente/proyecto` copia el archivo a `imports/transcripciones/` (o `correos/`, `documentos/`; usa `--tipo` si la extensión no basta) y muestra la ruta relativa. Con texto pegado en el chat: `req importar - --nombre reunion-6-nov.md` y el texto por stdin.
 2. Usa esa ruta como `origen` del changeset (p. ej. `imports/transcripciones/2026-11-06-reunion-6-nov.md`).
-3. `req apply` y `req propuesta aplicar` guardan solos cada changeset aplicado en `imports/changesets/cs-NNNN.json`, y las propuestas viven en `imports/propuestas/`. No los guardes tú.
+3. `req apply` y `req propuesta aplicar` guardan solos cada changeset aplicado en `imports/changesets/cs-NNNN.json`, y las propuestas viven en la base del proyecto (el JSON que entregues queda archivado en `imports/propuestas/` como evidencia). No los guardes tú.
 
 ## Exports
 

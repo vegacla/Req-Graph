@@ -107,3 +107,21 @@ Orden: la fase 0 es previa a todo. Las fases 1 y 2 pueden ir en paralelo. De la 
 - Servidor MCP o API de escritura del grafo (siguen descartados).
 - Relaciones transversales entre nodos, estimaciones y las integraciones con Jira, Linear o GitHub (fases 2 y 3 del roadmap).
 - Cambios de Postgres o de motor de base de datos.
+
+## 8. Estado de la implementación
+
+Se trabaja directamente en `main`, con un commit por fase y los tests en verde en cada una.
+
+| Fase | Estado | Resultado |
+|---|---|---|
+| 0. Red de seguridad | Hecha | `test/caracterizacion.test.ts` ejecuta la CLI real y la API HTTP sobre un workspace temporal y compara 67 salidas con `test/golden/caracterizacion.json`. `test/arquitectura.test.ts` verifica las reglas de dependencia |
+| 1. Dominio puro | Hecha | `src/dominio/`: modelo, grafo, texto, consultas puras y `planificar` (la validación de changesets). `aplicar()` quedó como una capa fina que escribe. La salida de la CLI y la API no cambió |
+| 2. Capa de datos | Hecha | `src/datos/`: `store.ts` y `esquema.ts` con `PRAGMA user_version`. La v2 solo agrega, así que una base v1 se actualiza sola al abrirla |
+| 3. Propuestas en la base | Hecha | `src/datos/propuestas.ts` (repositorio) y `src/dominio/propuesta.ts` (reglas puras). El JSON del agente se archiva como evidencia, con hash en `fuentes`. Las decisiones incorporadas se derivan de la cadena de propuestas. La salida de la CLI y la API no cambió |
+| 4 a 9 | Pendientes | |
+
+Diferencias con lo diseñado:
+- Una base v1 no se rechaza: se actualiza (ver `Modelo de datos.md`, sección 8).
+- Las anotaciones de preguntas abiertas se copian a la propuesta siguiente en lugar de leerse por `(hilo, pregunta)`.
+- `src/propuestas.ts` todavía mezcla casos de uso y reexporta las reglas del dominio; se ordena en la fase 6.
+- Las propuestas que estaban como archivos JSON (por ejemplo, P-0004 y P-0005 de `demo/autopartes`) ya no se leen: lo vigente está en la base. Hay que recrearlas con `req propuesta crear`.

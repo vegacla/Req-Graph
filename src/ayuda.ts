@@ -25,7 +25,7 @@ Propuestas (revisión humana antes de aplicar)
   req propuesta crear ARCHIVO|-          Valida con dry-run y deja el changeset pendiente (P-0001…). Sin errores no se guarda.
   req propuesta [listar] [--todas]       Pendientes (y con --todas, también aplicadas y rechazadas).
   req propuesta ver ID                   Revalida contra el grafo actual y muestra los cambios.
-  req propuesta aplicar ID               Aplica (revalida) y la mueve a procesadas/.
+  req propuesta aplicar ID               Aplica (revalida) y la marca como aplicada.
   req propuesta rechazar ID --razon "…"  Descarta sin borrar.
   Preguntas del agente (las resuelven personas; solo las decisiones del admin pasan al grafo):
   req propuesta responder ID Q1 [--opcion b] [--texto "…"] [--como admin|cliente]

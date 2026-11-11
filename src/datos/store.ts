@@ -98,8 +98,10 @@ export class Store {
 
   anotar(a: Omit<Anotacion, "id" | "fecha"> & { fecha?: string }): number {
     const r = this.db
-      .query("INSERT INTO anotaciones (propuesta, pregunta, tipo, opcion, texto, autor, rol, fecha) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id")
-      .get(a.propuesta, a.pregunta, a.tipo, a.opcion, a.texto, a.autor, a.rol, a.fecha ?? new Date().toISOString()) as { id: number };
+      .query(
+        "INSERT INTO anotaciones (propuesta, hilo, pregunta, tipo, opcion, texto, autor, rol, fecha) VALUES (?, (SELECT hilo FROM propuestas WHERE id = ?), ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+      )
+      .get(a.propuesta, a.propuesta, a.pregunta, a.tipo, a.opcion, a.texto, a.autor, a.rol, a.fecha ?? new Date().toISOString()) as { id: number };
     return r.id;
   }
 

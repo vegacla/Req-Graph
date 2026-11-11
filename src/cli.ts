@@ -358,7 +358,7 @@ async function main() {
       // Cola de trabajo: qué le toca a quién, para retomar desde el estado en que quedó cada propuesta.
       const dir = dirDelProyecto(flags);
       const s = abrir(flags);
-      const cola = PR.pendientes(dir).map((p) => {
+      const cola = PR.pendientes(s).map((p) => {
         const an = s.anotaciones(p.id);
         const v = PR.vistaPreguntas(p, an);
         const f = PR.fase(p, an);
@@ -394,7 +394,7 @@ async function main() {
       const rol = como as "admin" | "cliente";
       const buscarP = (ref: string | undefined) => {
         if (!ref) fallar(`uso: req propuesta ${sub} ID   (p. ej. P-0001)`);
-        const p = PR.buscarPropuesta(dir, ref);
+        const p = PR.buscarPropuesta(s, ref);
         if (!p) fallar(`no existe la propuesta ${ref}. Mira las pendientes con \`req propuesta\``);
         return p;
       };
@@ -467,8 +467,8 @@ async function main() {
         );
       }
       if (sub === "listar" || sub === "list") {
-        const pend = PR.pendientes(dir);
-        const todas = flags.todas ? PR.procesadas(dir) : [];
+        const pend = PR.pendientes(s);
+        const todas = flags.todas ? PR.procesadas(s) : [];
         const lista = [...pend, ...todas];
         return salida(
           json,
@@ -546,8 +546,8 @@ async function main() {
         if (p.estado !== "pendiente") fallar(`la propuesta ${p.id} ya está ${p.estado}`);
         const razon = flags.razon as string;
         if (!razon || razon === "true") fallar('uso: req propuesta rechazar ID --razon "por qué se descarta"');
-        PR.rechazarPropuesta(dir, p, razon, autor);
-        return salida(json, { id: p.id, estado: "rechazada", razon }, () => `Propuesta ${p.id} rechazada (se conserva en imports/propuestas/procesadas/)`);
+        PR.rechazarPropuesta(s, p, razon, autor);
+        return salida(json, { id: p.id, estado: "rechazada", razon }, () => `Propuesta ${p.id} rechazada (se conserva en la base, con su razón)`);
       }
       fallar("uso: req propuesta [listar [--todas] | crear ARCHIVO|- [--reemplaza ID] | ver ID | responder ID Q | comentar ID [Q] texto | redirigir ID Q | revisar ID | aplicar ID [--forzar] | rechazar ID --razon …]");
     }

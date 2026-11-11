@@ -53,9 +53,7 @@ const json = (datos: unknown, status = 200, extra: Record<string, string> = {}) 
  *            solo la ven los admin.
  */
 export function crearManejador(store: Store, ref: string | null = null) {
-  /** Carpeta del proyecto (la de la base); vacía si la base es en memoria. */
-  const dirProy = store.db.filename && store.db.filename !== ":memory:" ? dirname(store.db.filename) : null;
-  const pendientes = () => (dirProy ? PR.pendientes(dirProy) : []);
+  const pendientes = () => PR.pendientes(store);
 
   /**
    * Los ítems a los que apuntan las preguntas (`refs`), con su texto original, para mostrarlos al pasar el mouse.
@@ -133,14 +131,13 @@ export function crearManejador(store: Store, ref: string | null = null) {
     const origen = req.headers.get("origin");
     if (origen && new URL(origen).host !== new URL(req.url).host) return json({ error: "origen no permitido" }, 403);
     if (!(req.headers.get("content-type") ?? "").startsWith("application/json")) return json({ error: "se espera JSON" }, 415);
-    if (!dirProy) return json({ error: "la base no está en un proyecto: no hay propuestas" }, 400);
     let b: any;
     try {
       b = await req.json();
     } catch {
       return json({ error: "JSON inválido" }, 400);
     }
-    const prop = PR.buscarPropuesta(dirProy, id);
+    const prop = PR.buscarPropuesta(store, id);
     if (!prop) return json({ error: `no existe la propuesta ${id}` }, 404);
     const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
     const rol = yo.rol;

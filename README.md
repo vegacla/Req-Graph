@@ -65,11 +65,11 @@ El agente no aplica cambios por su cuenta: deja un changeset como **propuesta** 
 req propuesta crear cambios.json -p acme/tienda   # valida (dry-run) y guarda P-0001 como pendiente
 req propuesta -p acme/tienda                       # lista las pendientes (--todas incluye las resueltas)
 req propuesta ver P-0001                           # revalida contra el grafo actual
-req propuesta aplicar P-0001                       # aplica, archiva cs-NNNN.json y la mueve a procesadas/
+req propuesta aplicar P-0001                       # aplica, archiva cs-NNNN.json y la marca como aplicada
 req propuesta rechazar P-0001 --razon "El cliente se arrepintió"
 ```
 
-Las propuestas están en `imports/propuestas/`, y las aplicadas o rechazadas se conservan en `imports/propuestas/procesadas/`, con quién las resolvió y por qué. Si el grafo cambió desde que se propuso, se avisa, y al aplicar siempre se revalida. El visor las muestra en el botón **Propuestas**, con los cambios, las preguntas (se responden, deciden, comentan y redirigen desde ahí) y el comando para aprobarlas; aprobar o rechazar sigue siendo cosa de la CLI. Quién puede hacerlo lo define la sesión (ver "Usuarios y acceso").
+Las propuestas viven en la base del proyecto (preguntas, triage, decisiones y estado), y las aplicadas o rechazadas se conservan con quién las resolvió y por qué. El JSON que entregó el agente queda archivado tal cual en `imports/propuestas/`, con su hash, como evidencia. Si el grafo cambió desde que se propuso, se avisa, y al aplicar siempre se revalida. El visor las muestra en el botón **Propuestas**, con los cambios, las preguntas (se responden, deciden, comentan y redirigen desde ahí) y el comando para aprobarlas; aprobar o rechazar sigue siendo cosa de la CLI. Quién puede hacerlo lo define la sesión (ver "Usuarios y acceso").
 
 ### Avisos de parecido y triage
 

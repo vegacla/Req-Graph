@@ -75,7 +75,7 @@ Es una anotación del admin sobre una pregunta. En lugar de copiar su texto al m
 
 ### Hilo
 
-Una cadena de propuestas que se reemplazan entre sí (`P-0003` → `P-0004`). La identidad de una pregunta es `(hilo, id)`, así que sus respuestas y comentarios viajan con ella de una propuesta a la siguiente.
+Una cadena de propuestas que se reemplazan entre sí (`P-0003` → `P-0004`). La identidad de una pregunta es `(hilo, id)`. Hoy las respuestas y comentarios de una pregunta que sigue abierta se **copian** a la propuesta siguiente (con el mismo `hilo`), de modo que cada propuesta ve sus propias anotaciones; leer directamente por `(hilo, pregunta)`, sin copiar, queda para más adelante.
 
 ## 4. Esquema de la base (versión 2)
 
