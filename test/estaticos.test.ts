@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AuthStore } from "../src/auth.ts";
-import { Store } from "../src/db.ts";
+import { Store } from "../src/datos/store.ts";
 import { crearManejador, crearManejadorWorkspace, MENSAJE_SIN_BUILD, protegido } from "../src/servidor.ts";
 import * as W from "../src/workspace.ts";
 

@@ -67,7 +67,7 @@ Cada fase deja `bun test` y `bun run web:test` en verde y termina con un commit,
 |---|---|---|
 | **0. Red de seguridad** | Tests de caracterización de la CLI (salida de `tree`, `show`, `history`, `diff`, `apply`, `propuesta`) y del HTTP (cada endpoint con su respuesta), guardados como fixtures. El test de reglas de dependencia, que al principio solo avisa | M |
 | **1. Dominio puro** | `grafo.ts`, la validación y los duplicados de `aplicar.ts`, `texto.ts` y `diferencias` pasan a `dominio/`. Solo se mueve código; el comportamiento no cambia | M |
-| **2. Capa de datos** | Esquema versión 2 con `PRAGMA user_version`, repositorios y transacciones. Tablas nuevas del modelo de datos. Una base de versión 1 se rechaza con un mensaje claro | L |
+| **2. Capa de datos** | Esquema versión 2 con `PRAGMA user_version`, repositorios y transacciones. Tablas nuevas del modelo de datos. Una base de versión 1 se actualiza sola, sin perder datos (la v2 solo agrega), y una base más nueva se rechaza con un mensaje claro | L |
 | **3. Propuestas en la base** | Servicios para crear, reemplazar, aplicar y rechazar propuestas sobre las tablas nuevas. El JSON del agente se ingiere y se archiva como fuente. Se retira la lectura de `imports/propuestas/*.json` como fuente de verdad. Diferencias entre propuestas por consulta | L |
 | **4. Fuentes, atributos y referencias** | `req importar` registra la fuente con su hash. Los nodos aceptan `atributos` y `fuentes`, con validación contra las declaraciones de `proyecto.json` | M |
 | **5. Decisiones por referencia** | `decisiones_incorporadas`. El motivo queda solo con la frase humana. Se deja de generar `cs-NNNN.json`. Se borra `partirMotivo` del visor | S |
@@ -83,7 +83,7 @@ Orden: la fase 0 es previa a todo. Las fases 1 y 2 pueden ir en paralelo. De la 
 - **Formato de entrada del agente (versión 2).** Agrega `version`, `fuente`, `atributos` y `fuentes` por nodo. Hay que actualizar `skills/req-graph/SKILL.md`, `req help apply` y los ejemplos de `examples/`. El agente sigue usando solo la CLI.
 - **Comandos de la CLI.** Los nombres actuales se mantienen. Se agregan `req exportar … --plantilla` y `--pdf`.
 - **Visor.** El panel de propuestas sigue igual, porque la API mantiene su forma. El historial deja de parsear el motivo y lee las decisiones ya estructuradas.
-- **Datos existentes.** No se migran. Se rehace SGM y se recrean las demos desde `examples/`.
+- **Datos existentes.** La base se actualiza sola (solo se agrega), pero no se convierten los datos al modelo nuevo. Se rehace SGM y se recrean las demos desde `examples/`.
 
 ## 5. Riesgos
 

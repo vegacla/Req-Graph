@@ -14,7 +14,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFile
 import { join } from "node:path";
 import { aplicar } from "./aplicar.ts";
 import type { Mensaje, Resultado } from "./dominio/changeset.ts";
-import type { Store } from "./db.ts";
+import type { Store } from "./datos/store.ts";
 import type { Anotacion, Rol } from "./dominio/modelo.ts";
 import { archivarChangeset, nombreSeguro } from "./workspace.ts";
 

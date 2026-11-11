@@ -1,6 +1,6 @@
 // Consultas de lectura sobre la base: momentos, grafo en un momento e historial. Las reglas puras están en dominio/.
 
-import type { Store } from "./db.ts";
+import type { Store } from "./datos/store.ts";
 import { construirHistorial, type EntradaHistorial } from "./dominio/consultas.ts";
 import { Grafo } from "./dominio/grafo.ts";
 

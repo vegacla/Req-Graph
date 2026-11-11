@@ -103,9 +103,9 @@ Base: lo que se consulta o audita. JSON: formato de intercambio. Archivos: evide
 Los datos propios de un proyecto (la clasificación y el puntaje de un ítem del anexo, por ejemplo) son atributos de clave y valor en el nodo, versionados, y no columnas fijas ni texto en etiquetas.
 **Por qué:** cada proyecto tiene los suyos, y las plantillas necesitan filtrarlos y sumarlos.
 
-### Sin migración de datos (10-nov-2026)
-No se migran los datos existentes al esquema nuevo; se rehace la extracción de SGM y se recrean las demos.
-**Por qué:** solo hay un changeset real; mantener el formato viejo no compensa.
+### Sin conversión de datos al modelo nuevo (10-nov-2026)
+La base v1 se actualiza sola al abrirla (la v2 solo agrega tablas y columnas opcionales), pero no se convierten sus datos al modelo nuevo; se rehace la extracción de SGM y se recrean las demos.
+**Por qué:** solo hay un changeset real; escribir una conversión no compensa. Actualizar el esquema, en cambio, no cuesta nada y no rompe lo existente.
 
 ### Los informes incluyen PDF (10-nov-2026)
 Se generan desde plantillas sobre un modelo de datos estable. Cómo se produce el PDF sin agregar dependencias en ejecución está abierto en `Modelo de datos.md`.

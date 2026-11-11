@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { aplicar } from "../src/aplicar.ts";
-import { Store } from "../src/db.ts";
+import { Store } from "../src/datos/store.ts";
 import { csvNodos, informeMarkdown, specMarkdown } from "../src/exportar.ts";
 import { crearManejadorWorkspace } from "../src/servidor.ts";
 import * as W from "../src/workspace.ts";

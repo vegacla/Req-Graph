@@ -1,6 +1,6 @@
 // Exports del grafo: informe de cambios (Markdown), especificación (Markdown) y CSV.
 
-import type { Store } from "./db.ts";
+import type { Store } from "./datos/store.ts";
 import { grafoEn, historial } from "./consultas.ts";
 import { diferencias, type EntradaDiff } from "./dominio/consultas.ts";
 import type { Grafo } from "./dominio/grafo.ts";

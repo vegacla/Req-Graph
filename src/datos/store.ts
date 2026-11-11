@@ -1,64 +1,12 @@
-// Almacenamiento: SQLite con tablas append-only. Nada se actualiza ni se borra.
+// Almacenamiento: SQLite con tablas append-only. Nada se actualiza ni se borra. El esquema y sus versiones están en esquema.ts.
 
 import { Database } from "bun:sqlite";
-import type { Anotacion, Baseline, Changeset, Evento } from "./dominio/modelo.ts";
+import type { Anotacion, Baseline, Changeset, Evento } from "../dominio/modelo.ts";
+import { migrar } from "./esquema.ts";
 
-const ESQUEMA = `
-CREATE TABLE IF NOT EXISTS changesets (
-  id      INTEGER PRIMARY KEY AUTOINCREMENT,
-  motivo  TEXT NOT NULL CHECK (length(trim(motivo)) > 0),
-  origen  TEXT,
-  autor   TEXT,
-  fecha   TEXT NOT NULL
-);
 
-CREATE TABLE IF NOT EXISTS eventos (
-  seq        INTEGER PRIMARY KEY AUTOINCREMENT,
-  changeset  INTEGER NOT NULL REFERENCES changesets(id),
-  nodo       TEXT NOT NULL,
-  op         TEXT NOT NULL CHECK (op IN ('crear','editar','mover','eliminar','restaurar')),
-  datos      TEXT NOT NULL DEFAULT '{}',
-  fecha      TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS eventos_nodo ON eventos(nodo, seq);
-CREATE INDEX IF NOT EXISTS eventos_cs ON eventos(changeset);
-
-CREATE TABLE IF NOT EXISTS baselines (
-  nombre       TEXT PRIMARY KEY,
-  changeset    INTEGER NOT NULL,
-  descripcion  TEXT,
-  fecha        TEXT NOT NULL
-);
-
--- Anotaciones sobre propuestas: respuestas, decisiones y comentarios de personas (append-only).
--- Solo las decisiones (rol admin) pueden llegar al grafo; las respuestas del cliente y los comentarios no.
-CREATE TABLE IF NOT EXISTS anotaciones (
-  id         INTEGER PRIMARY KEY AUTOINCREMENT,
-  propuesta  TEXT NOT NULL,
-  pregunta   TEXT,
-  tipo       TEXT NOT NULL CHECK (tipo IN ('comentario','respuesta','decision','redirigir')),
-  opcion     TEXT,
-  texto      TEXT,
-  autor      TEXT,
-  rol        TEXT NOT NULL CHECK (rol IN ('admin','cliente')),
-  fecha      TEXT NOT NULL
-);
-CREATE INDEX IF NOT EXISTS anotaciones_prop ON anotaciones(propuesta, id);
-CREATE TRIGGER IF NOT EXISTS anotaciones_no_update BEFORE UPDATE ON anotaciones
-  BEGIN SELECT RAISE(ABORT, 'anotaciones es append-only'); END;
-CREATE TRIGGER IF NOT EXISTS anotaciones_no_delete BEFORE DELETE ON anotaciones
-  BEGIN SELECT RAISE(ABORT, 'anotaciones es append-only'); END;
-
--- Historial inmutable: se prohíbe modificar o borrar eventos y changesets.
-CREATE TRIGGER IF NOT EXISTS eventos_no_update BEFORE UPDATE ON eventos
-  BEGIN SELECT RAISE(ABORT, 'eventos es append-only'); END;
-CREATE TRIGGER IF NOT EXISTS eventos_no_delete BEFORE DELETE ON eventos
-  BEGIN SELECT RAISE(ABORT, 'eventos es append-only'); END;
-CREATE TRIGGER IF NOT EXISTS changesets_no_update BEFORE UPDATE ON changesets
-  BEGIN SELECT RAISE(ABORT, 'changesets es append-only'); END;
-CREATE TRIGGER IF NOT EXISTS changesets_no_delete BEFORE DELETE ON changesets
-  BEGIN SELECT RAISE(ABORT, 'changesets es append-only'); END;
-`;
+/** Columnas de changesets que expone el modelo (las de la v2, fuente y propuesta, se suman a propósito más adelante). */
+const COLUMNAS_CHANGESET = "id, motivo, origen, autor, fecha";
 
 export class Store {
   readonly db: Database;
@@ -66,7 +14,7 @@ export class Store {
   constructor(path: string) {
     this.db = new Database(path, { create: true });
     this.db.exec("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;");
-    this.db.exec(ESQUEMA);
+    migrar(this.db);
   }
 
   /** Vuelca el WAL al archivo .db, para que el .db solo sea suficiente (p. ej. al versionarlo en git). */
@@ -96,11 +44,11 @@ export class Store {
   }
 
   changesets(): Changeset[] {
-    return this.db.query("SELECT * FROM changesets ORDER BY id").all() as Changeset[];
+    return this.db.query(`SELECT ${COLUMNAS_CHANGESET} FROM changesets ORDER BY id`).all() as Changeset[];
   }
 
   changeset(id: number): Changeset | null {
-    return (this.db.query("SELECT * FROM changesets WHERE id = ?").get(id) as Changeset) ?? null;
+    return (this.db.query(`SELECT ${COLUMNAS_CHANGESET} FROM changesets WHERE id = ?`).get(id) as Changeset) ?? null;
   }
 
   ultimoChangeset(): number {

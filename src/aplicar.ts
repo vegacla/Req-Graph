@@ -1,6 +1,6 @@
 // Aplicación de changesets: valida con el dominio y, si procede, escribe. Todo o nada.
 
-import type { Store } from "./db.ts";
+import type { Store } from "./datos/store.ts";
 import { planificar, type OpcionesAplicar, type Resultado } from "./dominio/changeset.ts";
 import { Grafo } from "./dominio/grafo.ts";
 

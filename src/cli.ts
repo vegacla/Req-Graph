@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "
 import { dirname, join, resolve, sep } from "node:path";
 import { aplicar } from "./aplicar.ts";
 import { AuthStore, claveAleatoria } from "./auth.ts";
-import { Store } from "./db.ts";
+import { Store } from "./datos/store.ts";
 import { grafoEn, historial } from "./consultas.ts";
 import { buscar, diferencias } from "./dominio/consultas.ts";
 import { csvNodos, informeMarkdown, specMarkdown } from "./exportar.ts";

@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AuthStore, puedeVer } from "../src/auth.ts";
-import { Store } from "../src/db.ts";
+import { Store } from "../src/datos/store.ts";
 import * as P from "../src/propuestas.ts";
 import { crearManejador, protegido } from "../src/servidor.ts";
 

@@ -286,8 +286,8 @@ Dónde viven las plantillas, el motor y la salida a PDF: ver el plan de refactor
 
 ## 8. Versión de la base y migración
 
-- La base declara su versión con `PRAGMA user_version = 2`. Una base de versión 1 no se abre y el error indica cómo regenerarla.
-- **No hay migración de los datos de la versión 1.** Se decidió rehacer el proceso con SGM desde el documento de origen, y recrear los proyectos de demostración desde `examples/`. Hay un solo changeset real hoy (cs-0001 de SGM), así que mantener el formato viejo no compensa.
+- La base declara su versión con `PRAGMA user_version = 2`. La v2 solo **agrega** (tablas nuevas y columnas opcionales), así que una base de la v1 se actualiza sola al abrirla, sin tocar ni perder datos. Una base más nueva que el programa se rechaza.
+- **No se convierten los datos existentes al modelo nuevo.** Lo ya aplicado conserva su forma (por ejemplo, las decisiones pegadas al motivo de cs-0001). Se decidió rehacer el proceso con SGM desde el documento de origen, y recrear las demos desde `examples/`, en lugar de escribir una conversión. Hay un solo changeset real hoy (cs-0001 de SGM), así que mantener el formato viejo no compensa.
 - El archivo `imports/changesets/cs-NNNN.json` deja de generarse: `eventos` ya contiene esa información.
 
 ## 9. Decisiones tomadas y pendientes

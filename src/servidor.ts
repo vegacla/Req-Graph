@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { AuthStore, puedeVer, rutaAuth, type Usuario } from "./auth.ts";
-import { Store } from "./db.ts";
+import { Store } from "./datos/store.ts";
 import type { Rol } from "./dominio/modelo.ts";
 import * as PR from "./propuestas.ts";
 import * as W from "./workspace.ts";

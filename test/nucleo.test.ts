@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { aplicar } from "../src/aplicar.ts";
 import { grafoEn, historial } from "../src/consultas.ts";
 import { buscar, diferencias } from "../src/dominio/consultas.ts";
-import { Store } from "../src/db.ts";
+import { Store } from "../src/datos/store.ts";
 import { crearManejador } from "../src/servidor.ts";
 
 let s: Store;
