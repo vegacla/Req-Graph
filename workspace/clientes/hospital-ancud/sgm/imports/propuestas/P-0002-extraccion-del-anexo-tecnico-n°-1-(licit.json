@@ -3,12 +3,780 @@
   "nota": {
     "resumen": "Extracción de los requerimientos del anexo técnico de calidad del software de gestión de mantenimiento del Hospital Ancud.",
     "criterios": [
-      "La clasificación de los ítems 13.32 a 13.38 se resolvió releyendo el PDF: 13.32 a 13.37 indispensables y 13.38 deseable.",
+      [
+        "La clasificación de los ítems ",
+        {
+          "ref": "13.32"
+        },
+        " a ",
+        {
+          "ref": "13.38"
+        },
+        " se resolvió releyendo el PDF: ",
+        {
+          "ref": "13.32"
+        },
+        " a ",
+        {
+          "ref": "13.37"
+        },
+        " indispensables y ",
+        {
+          "ref": "13.38"
+        },
+        " deseable."
+      ],
       "Los avisos de parecido se clasificaron uno a uno: los requisitos distintos se descartan y los solapes reales quedan como preguntas."
     ]
   },
-  "fuente": "imports/documentos/2026-11-07-anexo-tecnico.pdf",
+  "fuente": "imports/normalizados/2026-11-07-anexo-tecnico.md",
   "autor": "claude",
+  "referencias": {
+    "1.1": {
+      "lineas": [
+        14
+      ],
+      "celda": 2
+    },
+    "1.2": {
+      "lineas": [
+        15
+      ],
+      "celda": 2
+    },
+    "1.3": {
+      "lineas": [
+        16
+      ],
+      "celda": 2
+    },
+    "1.4": {
+      "lineas": [
+        17
+      ],
+      "celda": 2
+    },
+    "2.1": {
+      "lineas": [
+        19
+      ],
+      "celda": 2
+    },
+    "2.2": {
+      "lineas": [
+        20
+      ],
+      "celda": 2
+    },
+    "2.3": {
+      "lineas": [
+        21
+      ],
+      "celda": 2
+    },
+    "2.4": {
+      "lineas": [
+        22
+      ],
+      "celda": 2
+    },
+    "2.5": {
+      "lineas": [
+        23
+      ],
+      "celda": 2
+    },
+    "2.6": {
+      "lineas": [
+        24
+      ],
+      "celda": 2
+    },
+    "2.7": {
+      "lineas": [
+        25
+      ],
+      "celda": 2
+    },
+    "2.8": {
+      "lineas": [
+        26
+      ],
+      "celda": 2
+    },
+    "3.1": {
+      "lineas": [
+        28
+      ],
+      "celda": 2
+    },
+    "3.2": {
+      "lineas": [
+        29
+      ],
+      "celda": 2
+    },
+    "3.3": {
+      "lineas": [
+        30
+      ],
+      "celda": 2
+    },
+    "3.4": {
+      "lineas": [
+        31
+      ],
+      "celda": 2
+    },
+    "4.1.1": {
+      "lineas": [
+        34
+      ],
+      "celda": 2
+    },
+    "4.1.2": {
+      "lineas": [
+        35
+      ],
+      "celda": 2
+    },
+    "4.1.3": {
+      "lineas": [
+        36
+      ],
+      "celda": 2
+    },
+    "4.1.4": {
+      "lineas": [
+        37
+      ],
+      "celda": 2
+    },
+    "4.1.5": {
+      "lineas": [
+        38
+      ],
+      "celda": 2
+    },
+    "4.1.6": {
+      "lineas": [
+        39
+      ],
+      "celda": 2
+    },
+    "4.1.7": {
+      "lineas": [
+        40
+      ],
+      "celda": 2
+    },
+    "4.1.8": {
+      "lineas": [
+        41
+      ],
+      "celda": 2
+    },
+    "4.1.9": {
+      "lineas": [
+        42
+      ],
+      "celda": 2
+    },
+    "4.2.1": {
+      "lineas": [
+        44
+      ],
+      "celda": 2
+    },
+    "4.2.2": {
+      "lineas": [
+        45
+      ],
+      "celda": 2
+    },
+    "4.2.3": {
+      "lineas": [
+        46
+      ],
+      "celda": 2
+    },
+    "4.2.4": {
+      "lineas": [
+        47
+      ],
+      "celda": 2
+    },
+    "4.3.1": {
+      "lineas": [
+        51
+      ],
+      "celda": 2
+    },
+    "4.3.2": {
+      "lineas": [
+        52
+      ],
+      "celda": 2
+    },
+    "4.3.3": {
+      "lineas": [
+        53
+      ],
+      "celda": 2
+    },
+    "4.3.4": {
+      "lineas": [
+        54
+      ],
+      "celda": 2
+    },
+    "4.3.5": {
+      "lineas": [
+        55
+      ],
+      "celda": 2
+    },
+    "4.3.6": {
+      "lineas": [
+        56
+      ],
+      "celda": 2
+    },
+    "4.3.7": {
+      "lineas": [
+        57
+      ],
+      "celda": 2
+    },
+    "5.1": {
+      "lineas": [
+        59
+      ],
+      "celda": 2
+    },
+    "5.2": {
+      "lineas": [
+        60
+      ],
+      "celda": 2
+    },
+    "6.1": {
+      "lineas": [
+        62
+      ],
+      "celda": 2
+    },
+    "6.2": {
+      "lineas": [
+        63
+      ],
+      "celda": 2
+    },
+    "6.3": {
+      "lineas": [
+        64
+      ],
+      "celda": 2
+    },
+    "6.4": {
+      "lineas": [
+        65
+      ],
+      "celda": 2
+    },
+    "6.5": {
+      "lineas": [
+        66
+      ],
+      "celda": 2
+    },
+    "6.6": {
+      "lineas": [
+        67
+      ],
+      "celda": 2
+    },
+    "7.1": {
+      "lineas": [
+        69
+      ],
+      "celda": 2
+    },
+    "7.2": {
+      "lineas": [
+        70
+      ],
+      "celda": 2
+    },
+    "7.3": {
+      "lineas": [
+        71
+      ],
+      "celda": 2
+    },
+    "7.4": {
+      "lineas": [
+        72
+      ],
+      "celda": 2
+    },
+    "7.5": {
+      "lineas": [
+        73
+      ],
+      "celda": 2
+    },
+    "8.1": {
+      "lineas": [
+        75
+      ],
+      "celda": 2
+    },
+    "8.2": {
+      "lineas": [
+        76
+      ],
+      "celda": 2
+    },
+    "9.1": {
+      "lineas": [
+        78
+      ],
+      "celda": 2
+    },
+    "9.2": {
+      "lineas": [
+        79
+      ],
+      "celda": 2
+    },
+    "9.3": {
+      "lineas": [
+        80
+      ],
+      "celda": 2
+    },
+    "9.4": {
+      "lineas": [
+        81
+      ],
+      "celda": 2
+    },
+    "9.5": {
+      "lineas": [
+        82
+      ],
+      "celda": 2
+    },
+    "9.6": {
+      "lineas": [
+        83
+      ],
+      "celda": 2
+    },
+    "9.7": {
+      "lineas": [
+        84
+      ],
+      "celda": 2
+    },
+    "10.1": {
+      "lineas": [
+        88
+      ],
+      "celda": 2
+    },
+    "10.2": {
+      "lineas": [
+        89
+      ],
+      "celda": 2
+    },
+    "10.3": {
+      "lineas": [
+        90
+      ],
+      "celda": 2
+    },
+    "10.4": {
+      "lineas": [
+        91
+      ],
+      "celda": 2
+    },
+    "10.5": {
+      "lineas": [
+        92
+      ],
+      "celda": 2
+    },
+    "10.6": {
+      "lineas": [
+        93
+      ],
+      "celda": 2
+    },
+    "10.7": {
+      "lineas": [
+        94
+      ],
+      "celda": 2
+    },
+    "10.8": {
+      "lineas": [
+        95
+      ],
+      "celda": 2
+    },
+    "10.9": {
+      "lineas": [
+        96
+      ],
+      "celda": 2
+    },
+    "10.10": {
+      "lineas": [
+        97
+      ],
+      "celda": 2
+    },
+    "10.11": {
+      "lineas": [
+        98
+      ],
+      "celda": 2
+    },
+    "10.12": {
+      "lineas": [
+        99
+      ],
+      "celda": 2
+    },
+    "11.1": {
+      "lineas": [
+        101
+      ],
+      "celda": 2
+    },
+    "11.2": {
+      "lineas": [
+        102
+      ],
+      "celda": 2
+    },
+    "11.3": {
+      "lineas": [
+        103
+      ],
+      "celda": 2
+    },
+    "11.4": {
+      "lineas": [
+        104
+      ],
+      "celda": 2
+    },
+    "12.1": {
+      "lineas": [
+        106
+      ],
+      "celda": 2
+    },
+    "12.2": {
+      "lineas": [
+        107
+      ],
+      "celda": 2
+    },
+    "12.3": {
+      "lineas": [
+        108
+      ],
+      "celda": 2
+    },
+    "12.4": {
+      "lineas": [
+        109
+      ],
+      "celda": 2
+    },
+    "12.5": {
+      "lineas": [
+        110
+      ],
+      "celda": 2
+    },
+    "12.6": {
+      "lineas": [
+        111
+      ],
+      "celda": 2
+    },
+    "12.7": {
+      "lineas": [
+        112
+      ],
+      "celda": 2
+    },
+    "12.8": {
+      "lineas": [
+        113
+      ],
+      "celda": 2
+    },
+    "12.9": {
+      "lineas": [
+        114
+      ],
+      "celda": 2
+    },
+    "12.10": {
+      "lineas": [
+        115
+      ],
+      "celda": 2
+    },
+    "12.11": {
+      "lineas": [
+        116
+      ],
+      "celda": 2
+    },
+    "12.12": {
+      "lineas": [
+        117
+      ],
+      "celda": 2
+    },
+    "13.1": {
+      "lineas": [
+        119
+      ],
+      "celda": 2
+    },
+    "13.2": {
+      "lineas": [
+        120
+      ],
+      "celda": 2
+    },
+    "13.3": {
+      "lineas": [
+        121
+      ],
+      "celda": 2
+    },
+    "13.4": {
+      "lineas": [
+        122
+      ],
+      "celda": 2
+    },
+    "13.5": {
+      "lineas": [
+        123
+      ],
+      "celda": 2
+    },
+    "13.6": {
+      "lineas": [
+        124
+      ],
+      "celda": 2
+    },
+    "13.7": {
+      "lineas": [
+        125
+      ],
+      "celda": 2
+    },
+    "13.8": {
+      "lineas": [
+        126
+      ],
+      "celda": 2
+    },
+    "13.9": {
+      "lineas": [
+        127
+      ],
+      "celda": 2
+    },
+    "13.10": {
+      "lineas": [
+        129
+      ],
+      "celda": 2
+    },
+    "13.11": {
+      "lineas": [
+        131
+      ],
+      "celda": 2
+    },
+    "13.12": {
+      "lineas": [
+        132
+      ],
+      "celda": 2
+    },
+    "13.13": {
+      "lineas": [
+        133
+      ],
+      "celda": 2
+    },
+    "13.14": {
+      "lineas": [
+        134
+      ],
+      "celda": 2
+    },
+    "13.15": {
+      "lineas": [
+        135
+      ],
+      "celda": 2
+    },
+    "13.16": {
+      "lineas": [
+        136
+      ],
+      "celda": 2
+    },
+    "13.17": {
+      "lineas": [
+        137
+      ],
+      "celda": 2
+    },
+    "13.18": {
+      "lineas": [
+        138
+      ],
+      "celda": 2
+    },
+    "13.19": {
+      "lineas": [
+        139
+      ],
+      "celda": 2
+    },
+    "13.20": {
+      "lineas": [
+        140
+      ],
+      "celda": 2
+    },
+    "13.21": {
+      "lineas": [
+        141
+      ],
+      "celda": 2
+    },
+    "13.22": {
+      "lineas": [
+        142
+      ],
+      "celda": 2
+    },
+    "13.23": {
+      "lineas": [
+        143
+      ],
+      "celda": 2
+    },
+    "13.24": {
+      "lineas": [
+        144
+      ],
+      "celda": 2
+    },
+    "13.25": {
+      "lineas": [
+        145
+      ],
+      "celda": 2
+    },
+    "13.26": {
+      "lineas": [
+        146
+      ],
+      "celda": 2
+    },
+    "13.27": {
+      "lineas": [
+        147
+      ],
+      "celda": 2
+    },
+    "13.28": {
+      "lineas": [
+        148
+      ],
+      "celda": 2
+    },
+    "13.29": {
+      "lineas": [
+        149
+      ],
+      "celda": 2
+    },
+    "13.30": {
+      "lineas": [
+        150
+      ],
+      "celda": 2
+    },
+    "13.31": {
+      "lineas": [
+        151
+      ],
+      "celda": 2
+    },
+    "13.32": {
+      "lineas": [
+        152
+      ],
+      "celda": 2
+    },
+    "13.33": {
+      "lineas": [
+        153
+      ],
+      "celda": 2
+    },
+    "13.34": {
+      "lineas": [
+        154
+      ],
+      "celda": 2
+    },
+    "13.35": {
+      "lineas": [
+        155
+      ],
+      "celda": 2
+    },
+    "13.36": {
+      "lineas": [
+        156
+      ],
+      "celda": 2
+    },
+    "13.37": {
+      "lineas": [
+        157
+      ],
+      "celda": 2
+    },
+    "13.38": {
+      "lineas": [
+        158
+      ],
+      "celda": 2
+    }
+  },
   "ops": [
     {
       "op": "crear",
@@ -161,10 +929,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "1.1",
-          "cita": "El software debe permitir la integración con sistemas existentes en el hospital de Ancud. A lo menos con sistemas tipo ERP de proveedor experto y el mecanismo para la integración por API."
-        }
+        "1.1"
       ]
     },
     {
@@ -178,10 +943,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "1.2",
-          "cita": "El Software debe contar con la capacidad técnica de permitir la integración con sistemas SCADA/BMS."
-        }
+        "1.2"
       ]
     },
     {
@@ -196,10 +958,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "1.3",
-          "cita": "El Software debe permitir la integración con sensores IOT."
-        }
+        "1.3"
       ]
     },
     {
@@ -216,10 +975,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "1.4",
-          "cita": "El software debe permitir la carga de planos BIM o similares (Los planos se encuentran en formato Revit 2015)."
-        }
+        "1.4"
       ]
     },
     {
@@ -233,10 +989,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "2.1",
-          "cita": "El software debe permitir registrar eventos de alta, traslado y baja del equipo, a través de perfil usuario de gestión."
-        }
+        "2.1"
       ]
     },
     {
@@ -250,10 +1003,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "2.2",
-          "cita": "El software debe permitir mantener el historial de altas, traslado y bajas de equipos."
-        }
+        "2.2"
       ]
     },
     {
@@ -270,10 +1020,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "2.3",
-          "cita": "El software debe permitir registrar la identificación del equipo (marca, modelo, serie, número de inventario, NIC), a través de perfil usuario de gestión."
-        }
+        "2.3"
       ]
     },
     {
@@ -288,10 +1035,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "2.4",
-          "cita": "El software debe clasificar los equipos según su criticidad, a través de perfil usuario de gestión."
-        }
+        "2.4"
       ]
     },
     {
@@ -305,10 +1049,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "2.5",
-          "cita": "El software debe permitir identificar la ubicación y responsable del equipo."
-        }
+        "2.5"
       ]
     },
     {
@@ -322,10 +1063,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "2.6",
-          "cita": "El software debe permitir la búsqueda de equipos a través de distintos criterios."
-        }
+        "2.6"
       ]
     },
     {
@@ -340,10 +1078,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "2.7",
-          "cita": "El software debe permitir el cálculo automático de la vida útil."
-        }
+        "2.7"
       ]
     },
     {
@@ -358,10 +1093,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "2.8",
-          "cita": "El software debe permitir el ingreso masivo de equipos de iguales características (mismo equipo, marca, y modelo)."
-        }
+        "2.8"
       ]
     },
     {
@@ -375,10 +1107,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "3.1",
-          "cita": "El perfil usuario de gestión debe ser el único que genere la baja del equipo."
-        }
+        "3.1"
       ]
     },
     {
@@ -392,10 +1121,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "3.2",
-          "cita": "El software debe generar el documento para la baja del equipo."
-        }
+        "3.2"
       ]
     },
     {
@@ -409,10 +1135,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "3.3",
-          "cita": "El software no debe permitir que el perfil usuario clínico realice solicitudes de trabajo para un equipo dado de baja."
-        }
+        "3.3"
       ]
     },
     {
@@ -426,10 +1149,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "3.4",
-          "cita": "El software debe permitir la impresión del documento generado."
-        }
+        "3.4"
       ]
     },
     {
@@ -443,10 +1163,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.1.1",
-          "cita": "Se debe poder enviar solicitud de trabajo desde los servicios clínicos y de apoyo del Establecimiento Hospitalario al perfil de usuario de gestión."
-        }
+        "4.1.1"
       ]
     },
     {
@@ -460,10 +1177,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.1.2",
-          "cita": "En la solicitud de trabajo se debe poder identificar al responsable del requerimiento."
-        }
+        "4.1.2"
       ]
     },
     {
@@ -477,10 +1191,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.1.3",
-          "cita": "El software debe generar requerimientos con numeración correlativa, asociados a la fecha de la solicitud y la hora."
-        }
+        "4.1.3"
       ]
     },
     {
@@ -494,10 +1205,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.1.4",
-          "cita": "El perfil de cada servicio solicitante debe permitir visualizar sólo los equipos médicos de su propia Unidad."
-        }
+        "4.1.4"
       ]
     },
     {
@@ -514,10 +1222,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.1.5",
-          "cita": "El software debe permitir al usuario de servicio solicitante la búsqueda del equipo, mediante nombre, serie, número de inventario y NIC."
-        }
+        "4.1.5"
       ]
     },
     {
@@ -535,10 +1240,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "4.1.6",
-          "cita": "El perfil de cada servicio solicitante debe permitir a lo menos clasificar su requerimiento según tipo de trabajo en: mantención preventiva, mantención correctiva, otros."
-        }
+        "4.1.6"
       ]
     },
     {
@@ -552,10 +1254,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.1.7",
-          "cita": "El requerimiento realizado por el servicio solicitante debe contar con la opción de seleccionar equipos según base de datos, escribir motivo de envío del equipo y un campo para observaciones."
-        }
+        "4.1.7"
       ]
     },
     {
@@ -570,10 +1269,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "4.1.8",
-          "cita": "El requerimiento realizado por el servicio solicitante debe contar con la opción de impresión."
-        }
+        "4.1.8"
       ]
     },
     {
@@ -587,10 +1283,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.1.9",
-          "cita": "El servicio clínico debe poder visualizar el estado de su requerimiento a lo largo del proceso de mantenimiento."
-        }
+        "4.1.9"
       ]
     },
     {
@@ -607,10 +1300,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.2.1",
-          "cita": "El perfil usuario de gestión debe permitir cambiar el estado del requerimiento del servicio clínico, por ejemplo: Equipo recibido en UEM, Equipo en Servicio Técnico Externo, Equipo reparado, Trabajo realizado."
-        }
+        "4.2.1"
       ]
     },
     {
@@ -624,10 +1314,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.2.2",
-          "cita": "El perfil usuario de gestión debe permitir la asignación del requerimiento a un perfil de usuario técnico."
-        }
+        "4.2.2"
       ]
     },
     {
@@ -641,10 +1328,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.2.3",
-          "cita": "El perfil usuario de gestión debe permitir crear nuevos requerimientos sin que el perfil de usuario de servicio clínico lo solicite."
-        }
+        "4.2.3"
       ]
     },
     {
@@ -658,10 +1342,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.2.4",
-          "cita": "El software debe generar automáticamente un requerimiento mediante una programación de mantenimiento preventivo establecida previamente."
-        }
+        "4.2.4"
       ]
     },
     {
@@ -678,10 +1359,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.3.1",
-          "cita": "El perfil de usuario técnico debe a lo menos permitir cambiar el estado del requerimiento del perfil usuario de gestión, por ejemplo: Equipo en evaluación, solicitud de repuesto, equipo reparado."
-        }
+        "4.3.1"
       ]
     },
     {
@@ -695,10 +1373,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.3.2",
-          "cita": "El perfil usuario técnico debe permitir que se ingrese el detalle del trabajo realizado, los costos asociados a la reparación, las horas hombre utilizadas, entre otros."
-        }
+        "4.3.2"
       ]
     },
     {
@@ -712,10 +1387,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.3.3",
-          "cita": "El perfil usuario técnico debe permitir solicitar repuestos mediante la generación de un reporte con numeración correlativa y asociado al requerimiento."
-        }
+        "4.3.3"
       ]
     },
     {
@@ -730,10 +1402,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "4.3.4",
-          "cita": "El software debe permitir la impresión del documento de solicitud de repuesto."
-        }
+        "4.3.4"
       ]
     },
     {
@@ -747,10 +1416,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.3.5",
-          "cita": "El software debe permitir que el trabajo realizado por el usuario técnico sea impreso."
-        }
+        "4.3.5"
       ]
     },
     {
@@ -764,10 +1430,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.3.6",
-          "cita": "El software debe permitir la gestión de requerimientos a través de teléfonos o Tablet, ya sea on-line u off-line."
-        }
+        "4.3.6"
       ]
     },
     {
@@ -784,10 +1447,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "4.3.7",
-          "cita": "El software debe permitir incorporar a lo menos archivos como: fotografías, archivos Excel, PDF."
-        }
+        "4.3.7"
       ]
     },
     {
@@ -801,10 +1461,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "5.1",
-          "cita": "El software debe permitir calendarizar el mantenimiento preventivo de los equipos."
-        }
+        "5.1"
       ]
     },
     {
@@ -819,10 +1476,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "5.2",
-          "cita": "El software debe incluir la configuración de calendario laboral, para todo tipo de personal técnico."
-        }
+        "5.2"
       ]
     },
     {
@@ -836,10 +1490,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "6.1",
-          "cita": "El software debe contar con una base de datos de accesorios, repuestos e insumos, en la cual se puedan editar, agregar y eliminar datos."
-        }
+        "6.1"
       ]
     },
     {
@@ -856,10 +1507,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "6.2",
-          "cita": "La base de datos de accesorios, repuestos e insumos debe contar al menos con los siguientes campos de información: código, descripción del producto, cantidad en stock, costo del producto."
-        }
+        "6.2"
       ]
     },
     {
@@ -873,10 +1521,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "6.3",
-          "cita": "El software debe permitir la búsqueda de productos, a través del nombre o código."
-        }
+        "6.3"
       ]
     },
     {
@@ -890,10 +1535,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "6.4",
-          "cita": "El software debe descontar el producto del stock disponible, cada vez que el perfil de usuario de gestión asigne el accesorio, repuesto o insumo al requerimiento del perfil usuario técnico."
-        }
+        "6.4"
       ]
     },
     {
@@ -910,10 +1552,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "6.5",
-          "cita": "El software debe arrojar alerta al usuario de gestión, cuando la cantidad de productos en stock sea la mínima (dato configurable)."
-        }
+        "6.5"
       ]
     },
     {
@@ -928,10 +1567,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "6.6",
-          "cita": "El software debe permitir el uso de códigos de barra u otro sistema de codificación para la gestión de repuestos."
-        }
+        "6.6"
       ]
     },
     {
@@ -946,10 +1582,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "7.1",
-          "cita": "El software debe permitir gestionar solicitudes de compra, a través del perfil usuario de gestión y administrativo."
-        }
+        "7.1"
       ]
     },
     {
@@ -963,10 +1596,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "7.2",
-          "cita": "El software debe estar integrado con el software de la Unidad de Abastecimiento, de contabilidad y otros del Establecimiento Hospitalario."
-        }
+        "7.2"
       ]
     },
     {
@@ -980,10 +1610,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "7.3",
-          "cita": "El software debe permitir la búsqueda de solicitudes de compras a través de distintos criterios."
-        }
+        "7.3"
       ]
     },
     {
@@ -998,10 +1625,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "7.4",
-          "cita": "El software debe generar el documento para la solicitud de compra automáticamente."
-        }
+        "7.4"
       ]
     },
     {
@@ -1015,10 +1639,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "7.5",
-          "cita": "El software debe permitir la impresión del documento generado."
-        }
+        "7.5"
       ]
     },
     {
@@ -1032,10 +1653,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "8.1",
-          "cita": "El software debe permitir al usuario de perfil de gestión y administrativo, generar documento para el envío del equipo fuera del Establecimiento Hospitalario."
-        }
+        "8.1"
       ]
     },
     {
@@ -1049,10 +1667,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "8.2",
-          "cita": "El software debe permitir la impresión del documento generado."
-        }
+        "8.2"
       ]
     },
     {
@@ -1066,10 +1681,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "9.1",
-          "cita": "El software debe arrojar alerta al usuario del servicio clínico y usuario de gestión, cuando el usuario técnico finalice su trabajo mediante el cambio de estado según corresponda."
-        }
+        "9.1"
       ]
     },
     {
@@ -1083,10 +1695,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "9.2",
-          "cita": "El software debe arrojar alerta al usuario de gestión, cuando el usuario técnico solicite un repuesto."
-        }
+        "9.2"
       ]
     },
     {
@@ -1100,10 +1709,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "9.3",
-          "cita": "El software debe arrojar alerta al usuario de gestión, cuando el usuario técnico solicite envío de equipo a Servicio Técnico Empresa."
-        }
+        "9.3"
       ]
     },
     {
@@ -1120,10 +1726,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "9.4",
-          "cita": "El software debe arrojar alerta al usuario de gestión, cuando corresponda realizar mantenimiento preventivo programado (alertas mensuales, semanales y diarias según se requiera)."
-        }
+        "9.4"
       ]
     },
     {
@@ -1140,10 +1743,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "9.5",
-          "cita": "El software debe arrojar alerta al usuario de gestión, cuando la vida útil del equipo esté por vencer (dato configurable) y cuando haya vencido."
-        }
+        "9.5"
       ]
     },
     {
@@ -1160,10 +1760,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "9.6",
-          "cita": "El software debe arrojar alerta al usuario de gestión, cuando un convenio esté por vencer (dato configurable) y cuando haya vencido."
-        }
+        "9.6"
       ]
     },
     {
@@ -1177,10 +1774,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "9.7",
-          "cita": "El software debe arrojar alerta al usuario de gestión, según la frecuencia establecida de pago de un convenio."
-        }
+        "9.7"
       ]
     },
     {
@@ -1194,10 +1788,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.1",
-          "cita": "Detalle de equipos bajo convenio de mantenimiento."
-        }
+        "10.1"
       ]
     },
     {
@@ -1211,10 +1802,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.2",
-          "cita": "Detalle de equipos en garantía, por proveedor."
-        }
+        "10.2"
       ]
     },
     {
@@ -1228,10 +1816,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.3",
-          "cita": "Detalle de equipos con vida útil sobrepasada."
-        }
+        "10.3"
       ]
     },
     {
@@ -1245,10 +1830,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.4",
-          "cita": "Detalle de equipos con vida útil por cumplir."
-        }
+        "10.4"
       ]
     },
     {
@@ -1262,10 +1844,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.5",
-          "cita": "Detalle de equipos con planificación de mantenimiento preventivo mensual por servicio clínico."
-        }
+        "10.5"
       ]
     },
     {
@@ -1279,10 +1858,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.6",
-          "cita": "Detalle de equipos que se encuentran en servicio técnico empresa."
-        }
+        "10.6"
       ]
     },
     {
@@ -1299,10 +1875,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.7",
-          "cita": "Detalle de equipos que se encuentran pendientes de mantenimiento preventivo semestral, mensual y semanal."
-        }
+        "10.7"
       ]
     },
     {
@@ -1316,10 +1889,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.8",
-          "cita": "Detalle de equipos que se encuentran con mantenimiento correctivo por Servicio/Unidad y/o por usuario técnico."
-        }
+        "10.8"
       ]
     },
     {
@@ -1333,14 +1903,8 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.9",
-          "cita": "Informe configurable de gastos en mantenimiento preventivo."
-        },
-        {
-          "ref": "13.20",
-          "cita": "Reporte del gasto en mantenimiento preventivo, configurable."
-        }
+        "10.9",
+        "13.20"
       ]
     },
     {
@@ -1354,14 +1918,8 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.10",
-          "cita": "Informe configurable de gastos en mantenimiento correctivo."
-        },
-        {
-          "ref": "13.21",
-          "cita": "Reporte del gasto en mantenimiento correctivo, configurable."
-        }
+        "10.10",
+        "13.21"
       ]
     },
     {
@@ -1375,10 +1933,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.11",
-          "cita": "Detalle de Horas Hombre utilizadas, clasificadas por cada perfil de usuario técnico."
-        }
+        "10.11"
       ]
     },
     {
@@ -1395,10 +1950,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "10.12",
-          "cita": "Los informes y/o requerimientos a lo menos deben poder agregar archivos adjuntos, como: fotografías; Excel; PDF; DWG."
-        }
+        "10.12"
       ]
     },
     {
@@ -1416,10 +1968,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "11.1",
-          "cita": "El software a lo menos debe permitir generar una ficha resumen por convenio de mantenimiento, que incluya a lo menos: Equipos, Vigencia del convenio, valor del convenio, frecuencia de la mantención, información del proveedor."
-        }
+        "11.1"
       ]
     },
     {
@@ -1434,10 +1983,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "11.2",
-          "cita": "El software debe permitir almacenar información de las empresas asociadas a contratos."
-        }
+        "11.2"
       ]
     },
     {
@@ -1454,10 +2000,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "11.4",
-          "cita": "El software debe permitir adjuntar documentos asociados al Convenio. (Boletas de garantía, Contrato, Resoluciones, Órdenes de compra.)"
-        }
+        "11.4"
       ]
     },
     {
@@ -1471,10 +2014,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.1",
-          "cita": "Sumatoria de las mantenciones preventivas realizadas."
-        }
+        "12.1"
       ]
     },
     {
@@ -1491,10 +2031,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.2",
-          "cita": "% de cumplimiento de mantención preventiva = (MP Realizado/MP Programado) *100"
-        }
+        "12.2"
       ]
     },
     {
@@ -1508,10 +2045,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.3",
-          "cita": "Sumatoria de mantenciones correctivas realizadas."
-        }
+        "12.3"
       ]
     },
     {
@@ -1525,10 +2059,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.4",
-          "cita": "Sumatoria de solicitudes de trabajo no finalizadas."
-        }
+        "12.4"
       ]
     },
     {
@@ -1545,10 +2076,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.5",
-          "cita": "% de MC finalizado: (solicitudes de trabajo por MC finalizadas/total de solicitudes de trabajo por MC) *100"
-        }
+        "12.5"
       ]
     },
     {
@@ -1562,10 +2090,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.6",
-          "cita": "Sumatoria de solicitudes de compra emitidas."
-        }
+        "12.6"
       ]
     },
     {
@@ -1582,10 +2107,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.7",
-          "cita": "% de solicitudes de compra finalizadas: (solicitudes de compra finalizadas/solicitudes de compra emitidas) *100"
-        }
+        "12.7"
       ]
     },
     {
@@ -1599,10 +2121,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.8",
-          "cita": "Sumatoria de equipos dados de baja."
-        }
+        "12.8"
       ]
     },
     {
@@ -1619,10 +2138,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.9",
-          "cita": "% de bajas: (baja de equipos/total de equipos) *100"
-        }
+        "12.9"
       ]
     },
     {
@@ -1640,14 +2156,8 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.10",
-          "cita": "% de equipos en convenio: (número de equipos en convenio/total de equipos del Establecimiento Hospitalario) *100"
-        },
-        {
-          "ref": "13.23",
-          "cita": "(N° de equipos en convenio / n° total de equipos)*100, configurable."
-        }
+        "12.10",
+        "13.23"
       ]
     },
     {
@@ -1664,10 +2174,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.11",
-          "cita": "% de equipos en garantía: (número de equipos en garantía/total de equipos del Establecimiento Hospitalario)*100"
-        }
+        "12.11"
       ]
     },
     {
@@ -1684,10 +2191,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "12.12",
-          "cita": "% de equipos en programa de mantenimiento preventivo anual: (número de equipos en Programa de mantenimiento anual/total de equipos del Establecimiento Hospitalario) *100"
-        }
+        "12.12"
       ]
     },
     {
@@ -1701,10 +2205,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.1",
-          "cita": "Accesorios (conexión, cable u otro) necesarios para el correcto funcionamiento del sistema, que no hayan sido mencionadas en las presentes especificaciones."
-        }
+        "13.1"
       ]
     },
     {
@@ -1718,10 +2219,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.2",
-          "cita": "Manual de Uso en español versión digital e impresa."
-        }
+        "13.2"
       ]
     },
     {
@@ -1735,10 +2233,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.3",
-          "cita": "Manual de Servicio Técnico del servidor, versión digital e impresa."
-        }
+        "13.3"
       ]
     },
     {
@@ -1752,10 +2247,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.4",
-          "cita": "Instalación, puesta en marcha, capacitación e instrucción de uso."
-        }
+        "13.4"
       ]
     },
     {
@@ -1769,10 +2261,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.5",
-          "cita": "Garantía por la duración del convenio."
-        }
+        "13.5"
       ]
     },
     {
@@ -1786,10 +2275,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.6",
-          "cita": "El sistema debe registrar el préstamo y/o demostración del equipo de/a un determinado servicio clínico; Además debe permitir la impresión de este registro para la firma de los involucrados en el proceso."
-        }
+        "13.6"
       ]
     },
     {
@@ -1803,10 +2289,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.7",
-          "cita": "Entregue reporte, exportable y configurable, relativo a la frecuencia de rotación de los accesorios y/o piezas."
-        }
+        "13.7"
       ]
     },
     {
@@ -1820,10 +2303,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.8",
-          "cita": "Entregue reporte configurable para la solicitud de repuestos."
-        }
+        "13.8"
       ]
     },
     {
@@ -1837,10 +2317,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.9",
-          "cita": "El sistema debe permitir a la Unidad de Equipos Médicos modificar el plazo de reparación de un determinado equipo, siempre y cuando justifique y registre en una observación la razón del cambio."
-        }
+        "13.9"
       ]
     },
     {
@@ -1854,10 +2331,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.10",
-          "cita": "El sistema debe generar el reporte del Historial de fallas de cada equipo."
-        }
+        "13.10"
       ]
     },
     {
@@ -1871,10 +2345,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.11",
-          "cita": "El sistema debe generar el reporte de equipos que están bajo convenio de mantenimiento."
-        }
+        "13.11"
       ]
     },
     {
@@ -1888,10 +2359,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.12",
-          "cita": "El sistema debe generar el reporte de equipos que no están bajo convenio de mantenimiento."
-        }
+        "13.12"
       ]
     },
     {
@@ -1905,10 +2373,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.13",
-          "cita": "El sistema debe generar el reporte de equipos que tiene el mantenimiento al día."
-        }
+        "13.13"
       ]
     },
     {
@@ -1922,10 +2387,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.14",
-          "cita": "El sistema debe generar el reporte de equipos que tiene el mantenimiento vencido."
-        }
+        "13.14"
       ]
     },
     {
@@ -1939,10 +2401,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.15",
-          "cita": "El sistema debe generar el reporte de equipos que les corresponde mantención actualmente."
-        }
+        "13.15"
       ]
     },
     {
@@ -1956,10 +2415,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.16",
-          "cita": "El sistema debe dar aviso al usuario cuando esté por vencer el plazo de mantenimiento de un determinado equipo."
-        }
+        "13.16"
       ]
     },
     {
@@ -1973,10 +2429,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.17",
-          "cita": "El sistema debe dar aviso al usuario cuando el plazo de mantenimiento de un determinado equipo esté vencido."
-        }
+        "13.17"
       ]
     },
     {
@@ -1995,10 +2448,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.18",
-          "cita": "El software debe permitir registrar y relacionar el gasto de la reparación del equipo según la orden de trabajo correspondiente. Los datos a ingresar, una vez cerrada la orden de trabajo por la reparación del equipo, deben ser los siguientes: fecha de recepción de la factura, fecha de facturación, descripción de la factura, monto de la factura, fecha de envío de la factura. El sistema deberá emitir un informe, imprimible, con todos estos datos para su posterior envío a contabilidad; Cuente con capacidad de digitalización de la factura."
-        }
+        "13.18"
       ]
     },
     {
@@ -2016,14 +2466,8 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.19",
-          "cita": "El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos incluidos en el convenio con la empresa externa. Los datos a ingresar, una vez cerrada la orden de trabajo por la mantención del equipo, deben ser los siguientes: fecha de recepción de factura, fecha de facturación, descripción de la factura (período de facturación del convenio), monto de la factura, fecha de envío de la factura; Cuente con capacidad de digitalización de la factura."
-        },
-        {
-          "ref": "11.3",
-          "cita": "El software debe permitir registrar y relacionar el gasto del mantenimiento de los equipos en convenio con empresa externa."
-        }
+        "13.19",
+        "11.3"
       ]
     },
     {
@@ -2037,10 +2481,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.22",
-          "cita": "Tiempo de demora en la reparación de equipos, configurable."
-        }
+        "13.22"
       ]
     },
     {
@@ -2054,10 +2495,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.24",
-          "cita": "(N° de equipos sin convenio / n° total de equipos)*100, configurable."
-        }
+        "13.24"
       ]
     },
     {
@@ -2071,10 +2509,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.25",
-          "cita": "(N° equipos con mantención al día / N° de equipos en convenio de mantención)*100, configurable."
-        }
+        "13.25"
       ]
     },
     {
@@ -2088,10 +2523,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.26",
-          "cita": "(N° equipos con mantención vencida / N° de equipos en convenio de mantención)*100, configurable."
-        }
+        "13.26"
       ]
     },
     {
@@ -2105,10 +2537,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.27",
-          "cita": "(N° OT Cerradas / N° de OT Total)*100, configurable."
-        }
+        "13.27"
       ]
     },
     {
@@ -2122,10 +2551,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.28",
-          "cita": "(N° OT Abiertas / N° de OT Total)*100, configurable."
-        }
+        "13.28"
       ]
     },
     {
@@ -2139,10 +2565,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.29",
-          "cita": "(N° OT no asignadas / N° de OT Total)*100, configurable."
-        }
+        "13.29"
       ]
     },
     {
@@ -2156,10 +2579,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.30",
-          "cita": "N° OT Cerradas, configurable."
-        }
+        "13.30"
       ]
     },
     {
@@ -2173,10 +2593,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.31",
-          "cita": "N° OT Abiertas, configurable."
-        }
+        "13.31"
       ]
     },
     {
@@ -2190,10 +2607,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.32",
-          "cita": "Capacitación de usuarios y transferencia tecnológica para el equipo TICS (instalación y puesta en marcha)."
-        }
+        "13.32"
       ]
     },
     {
@@ -2207,10 +2621,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.33",
-          "cita": "La mantención correctiva no tiene costos asociados y se deben definir los tiempos aceptables para estas correcciones."
-        }
+        "13.33"
       ]
     },
     {
@@ -2224,10 +2635,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.34",
-          "cita": "El proveedor cuente con una mesa de ayuda que de soporte a los usuarios y al personal de TICS en caso de dudas, caídas o errores en el aplicativo."
-        }
+        "13.34"
       ]
     },
     {
@@ -2241,10 +2649,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.35",
-          "cita": "El sistema debe tributar información a lo menos en los ámbitos de inventarios, mantenciones, bajas próximas."
-        }
+        "13.35"
       ]
     },
     {
@@ -2258,10 +2663,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.36",
-          "cita": "El software debe permitir la actualización del software. Estas actualizaciones serán cargo del proveedor adjudicado y se realizarán las veces que sea necesario."
-        }
+        "13.36"
       ]
     },
     {
@@ -2275,10 +2677,7 @@
         "clasificacion": "indispensable"
       },
       "fuentes": [
-        {
-          "ref": "13.37",
-          "cita": "El software debe enviar notificación al administrador, como al responsable una vez creado un requerimiento."
-        }
+        "13.37"
       ]
     },
     {
@@ -2299,10 +2698,7 @@
         "puntaje": 10
       },
       "fuentes": [
-        {
-          "ref": "13.38",
-          "cita": "El software debe permitir la interacción de IA, a través de análisis de datos, detección de patrones de fallos, recomendación de planes de mantenimiento, métodos de verificación eficientes."
-        }
+        "13.38"
       ]
     }
   ],
