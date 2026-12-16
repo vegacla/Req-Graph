@@ -41,7 +41,7 @@ export function useSelection() {
   const graph = useGraph();
   return {
     historial: hist,
-    detalle: computed(() => (prefs.sel ? detalleVM(graph.grafo.value, prefs.sel, prefs.elim, (id) => graph.estado.datos?.fuentes.find((f) => f.id === id)?.ruta ?? `fuente ${id}`) : null)),
+    detalle: computed(() => (prefs.sel ? detalleVM(graph.grafo.value, prefs.sel, prefs.elim, (id) => graph.estado.datos?.referencias.find((r) => r.id === id)) : null)),
     eventos: computed(() => historialVM(hist.eventos, graph.grafo.value)),
     /** Selecciona un nodo, abre sus ancestros y, si estaba eliminado, activa «eliminados». */
     seleccionar(id: string, centrar = true): void {

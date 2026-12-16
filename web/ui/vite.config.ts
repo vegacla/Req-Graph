@@ -17,12 +17,25 @@ export default defineConfig({
     },
   },
   server: {
+    port: 5177,
+    strictPort: true,
     // en desarrollo, la API y el login los atiende el servidor de Req-Graph (`req serve`)
     proxy: {
-      "/api": "http://127.0.0.1:3000",
+      "/api": {
+        target: "http://127.0.0.1:8020",
+        changeOrigin: true,
+        configure: (proxy) => proxy.on("proxyReq", (proxyReq) => proxyReq.setHeader("origin", "http://127.0.0.1:8020")),
+      },
       "/p": {
-        target: "http://127.0.0.1:3000",
-        bypass: (req) => (req.headers.accept?.includes("text/html") ? req.url : undefined),
+        target: "http://127.0.0.1:8020",
+        changeOrigin: true,
+        configure: (proxy) => proxy.on("proxyReq", (proxyReq) => proxyReq.setHeader("origin", "http://127.0.0.1:8020")),
+        // Solo las navegaciones a la raíz del proyecto las sirve Vite (SPA).
+        // Las rutas /api deben llegar siempre al backend aunque el cliente pida HTML.
+        bypass: (req) =>
+          req.headers.accept?.includes("text/html") && /^\/p\/[^/]+\/[^/]+\/?(?:\?.*)?$/.test(req.url ?? "")
+            ? req.url
+            : undefined,
       },
     },
   },

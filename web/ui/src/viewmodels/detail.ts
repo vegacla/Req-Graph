@@ -1,3 +1,4 @@
+import type { Referencia } from "@/api/types";
 import { fecha } from "@/domain/format";
 import { ruta, type GrafoVista } from "@/domain/graph";
 import { ETIQUETA_DIFF } from "@/ui/labels";
@@ -5,7 +6,7 @@ import type { DetalleVM } from "@/ui/types";
 import { chipEstado } from "./tree";
 
 /** Todo lo que el panel de detalle muestra de un nodo, o null si el nodo no existe en este momento del grafo. */
-export function detalleVM(g: GrafoVista, id: string, mostrarEliminados: boolean, rutaFuente: (id: number) => string = (i) => `fuente ${i}`): DetalleVM | null {
+export function detalleVM(g: GrafoVista, id: string, mostrarEliminados: boolean, referencia: (id: number) => Referencia | undefined = () => undefined): DetalleVM | null {
   const n = g.nodos.get(id);
   if (!n) return null;
 
@@ -53,7 +54,10 @@ export function detalleVM(g: GrafoVista, id: string, mostrarEliminados: boolean,
     criterios: n.criterios,
     etiquetas: n.etiquetas,
     atributos: Object.entries(n.atributos).map(([clave, valor]) => ({ clave, valor: String(valor) })),
-    fuentes: n.fuentes.map((f) => ({ ref: f.ref, ruta: rutaFuente(f.fuente), cita: f.cita ?? null })),
+    fuentes: n.fuentes.flatMap((id) => {
+      const r = referencia(id);
+      return r ? [{ ref: r.ref, ruta: `${r.ruta}:${r.desde === r.hasta ? r.desde : `${r.desde}-${r.hasta}`}`, cita: r.cita }] : [];
+    }),
     contiene,
   };
 }

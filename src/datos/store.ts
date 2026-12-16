@@ -2,6 +2,8 @@
 
 import { Database } from "bun:sqlite";
 import type { Anotacion, Baseline, Changeset, DecisionIncorporada, Evento, Nota } from "../dominio/modelo.ts";
+import type { ReferenciaPlan } from "../dominio/modelo.ts";
+import { asegurarReferencias, conIds, datosConIds } from "./referencias.ts";
 import { prepararEsquema, VERSION_ESQUEMA, versionDe } from "./esquema.ts";
 
 export class Store {
@@ -117,14 +119,16 @@ export class Store {
   escribir(
     cs: { motivo: string; nota?: Nota | null; origen: string | null; fuente?: number | null; autor: string | null; fecha: string },
     eventos: { nodo: string; op: string; datos: Record<string, unknown> }[],
-    opts: { propuesta?: string | null; decisiones?: number[] } = {},
+    opts: { propuesta?: string | null; decisiones?: number[]; referencias?: ReferenciaPlan[] } = {},
   ): number {
     const tx = this.db.transaction(() => {
+      // las referencias primero: la nota y las fuentes de los nodos las nombran por su id
+      const ids = asegurarReferencias(this, opts.referencias ?? [], cs.fecha);
       const r = this.db
         .query("INSERT INTO changesets (motivo, nota, origen, fuente, propuesta, autor, fecha) VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id")
-        .get(cs.motivo, cs.nota ? JSON.stringify(cs.nota) : null, cs.origen, cs.fuente ?? null, opts.propuesta ?? null, cs.autor, cs.fecha) as { id: number };
+        .get(cs.motivo, cs.nota ? conIds(JSON.stringify(cs.nota), ids) : null, cs.origen, cs.fuente ?? null, opts.propuesta ?? null, cs.autor, cs.fecha) as { id: number };
       const ins = this.db.query("INSERT INTO eventos (changeset, nodo, op, datos, fecha) VALUES (?, ?, ?, ?, ?)");
-      for (const e of eventos) ins.run(r.id, e.nodo, e.op, JSON.stringify(e.datos), cs.fecha);
+      for (const e of eventos) ins.run(r.id, e.nodo, e.op, JSON.stringify(datosConIds(e.datos, ids)), cs.fecha);
       const dec = this.db.query("INSERT INTO decisiones_incorporadas (changeset, anotacion) VALUES (?, ?)");
       for (const a of new Set(opts.decisiones ?? [])) dec.run(r.id, a);
       return r.id;

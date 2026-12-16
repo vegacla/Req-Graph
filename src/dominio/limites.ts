@@ -5,6 +5,9 @@ export const LIMITES = {
   motivo: 140, // el titular del changeset o de la propuesta
   resumen: 400, // qué se hizo, en una o dos frases
   itemNota: 300, // cada criterio o pendiente de la nota
+  pregunta: 400, // el texto de una pregunta
+  opcion: 200, // el texto de una opción de respuesta
+  cita: 1200, // el texto original que copia una referencia
   contexto: 200, // el contexto de una pregunta
   razon: 200, // por qué se elimina un nodo
   notaTriage: 200, // el porqué de un veredicto de triage

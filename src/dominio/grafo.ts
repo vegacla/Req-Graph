@@ -16,7 +16,7 @@ export class Grafo {
   clonar(): Grafo {
     const g = new Grafo();
     for (const [id, n] of this.nodos) {
-      g.nodos.set(id, { ...n, criterios: [...n.criterios], etiquetas: [...n.etiquetas], atributos: { ...n.atributos }, fuentes: n.fuentes.map((f) => ({ ...f })) });
+      g.nodos.set(id, { ...n, criterios: [...n.criterios], etiquetas: [...n.etiquetas], atributos: { ...n.atributos }, fuentes: [...n.fuentes] });
     }
     g._orden = this._orden;
     return g;

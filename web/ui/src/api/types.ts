@@ -1,8 +1,11 @@
 // Tipos de lo que devuelve el servidor (src/interfaces/http). Los que comparte con el backend vienen de src/contrato.
 
-import type { Anotacion, Baseline, Changeset, EntradaHistorial, Fuente, Nodo, Nota, OpNombre, Rol } from "../../../../src/contrato";
+import type { Anotacion, Baseline, Changeset, EntradaHistorial, Fuente, Nodo, Nota, OpNombre, ReferenciaVista, Rol } from "../../../../src/contrato";
 
 export type { Anotacion, Baseline, Nodo, Nota, OpNombre, Rol };
+
+/** Una parte citada de un archivo normalizado, con su archivo (como la lista /api/estado). */
+export type Referencia = ReferenciaVista;
 
 /** Una fuente tal como la lista /api/estado (sin su hash). */
 export type FuenteResumen = Pick<Fuente, "id" | "ruta" | "tipo">;
@@ -39,6 +42,7 @@ export interface Estado {
   propuestas: number;
   baselines: Baseline[];
   fuentes: FuenteResumen[];
+  referencias: Referencia[];
   changesets: (Changeset & { eventos: number })[];
 }
 

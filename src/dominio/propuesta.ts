@@ -6,7 +6,7 @@
 // El estado de cada pregunta y de la propuesta se calcula con esos registros, así el agente puede retomar el trabajo
 // desde donde quedó (ver `fase`). Aquí no hay base ni archivos: eso está en datos/propuestas.ts.
 
-import type { Mensaje, Resultado } from "./changeset.ts";
+import { validarTexto, type ContextoTextos, type Mensaje, type Resultado } from "./changeset.ts";
 import { errorDeFrase, LIMITES } from "./limites.ts";
 import type { Anotacion, Rol } from "./modelo.ts";
 
@@ -68,23 +68,33 @@ export interface Propuesta {
 
 // ---------------------------------------------------------------- preguntas y estados
 
-/** Valida y normaliza las preguntas que trae el agente. Asigna Q1, Q2… si faltan. */
-export function normalizarPreguntas(raw: unknown): { preguntas: Pregunta[]; errores: string[] } {
+const SIN_REFERENCIAS: ContextoTextos = { conocidas: new Set(), usadas: new Set(), etiqueta: (a) => a };
+
+/**
+ * Valida y normaliza las preguntas que trae el agente. Asigna Q1, Q2… si faltan. Los textos pueden nombrar referencias
+ * (`ctx`): se guardan con marcas hasta que las referencias tienen su id.
+ */
+export function normalizarPreguntas(raw: unknown, ctx: ContextoTextos = SIN_REFERENCIAS): { preguntas: Pregunta[]; errores: string[] } {
   const errores: string[] = [];
   if (raw === undefined) return { preguntas: [], errores };
   if (!Array.isArray(raw)) return { preguntas: [], errores: ['"preguntas" debe ser una lista'] };
   const vistos = new Set<string>();
   const preguntas: Pregunta[] = raw.map((r: any, i) => {
-    const q: Pregunta = { id: String(r?.id ?? `Q${i + 1}`).trim().toUpperCase(), texto: String(r?.texto ?? "").trim() };
+    const q: Pregunta = { id: String(r?.id ?? `Q${i + 1}`).trim().toUpperCase(), texto: "" };
     const n = `pregunta ${i + 1}`;
     if (!/^Q\d+$/.test(q.id)) errores.push(`${n}: el id debe ser Q1, Q2… (recibido "${q.id}")`);
     if (vistos.has(q.id)) errores.push(`${n}: id repetido ${q.id}`);
     vistos.add(q.id);
-    if (!q.texto) errores.push(`${n} (${q.id}): "texto" es obligatorio`);
+    const texto = typeof r?.texto === "string" ? r.texto.trim() : r?.texto;
+    if (texto === undefined || texto === "") errores.push(`${n} (${q.id}): "texto" es obligatorio`);
+    else {
+      const g = validarTexto(texto, `${n} (${q.id}): "texto"`, LIMITES.pregunta, "Una pregunta concreta.", ctx, (m) => errores.push(m));
+      if (g) q.texto = g;
+    }
     if (r?.contexto) {
-      q.contexto = String(r.contexto).trim();
-      const e = errorDeFrase(`${n} (${q.id}): "contexto"`, q.contexto, LIMITES.contexto, 'Una frase; los ítems a los que se refiere van en "refs".');
-      if (e) errores.push(e);
+      const c = typeof r.contexto === "string" ? r.contexto.trim() : r.contexto;
+      const g = validarTexto(c, `${n} (${q.id}): "contexto"`, LIMITES.contexto, 'Una frase; los ítems a los que se refiere van en "refs".', ctx, (m) => errores.push(m));
+      if (g) q.contexto = g;
     }
     if (Array.isArray(r?.refs)) q.refs = r.refs.map(String);
     if (r?.opciones !== undefined) {
@@ -92,8 +102,13 @@ export function normalizarPreguntas(raw: unknown): { preguntas: Pregunta[]; erro
       else {
         const ids = new Set<string>();
         q.opciones = r.opciones.map((o: any, j: number) => {
-          const op = { id: String(o?.id ?? String.fromCharCode(97 + j)).trim().toLowerCase(), texto: String(o?.texto ?? "").trim() };
-          if (!op.texto) errores.push(`${n} (${q.id}): la opción ${op.id} no tiene texto`);
+          const op = { id: String(o?.id ?? String.fromCharCode(97 + j)).trim().toLowerCase(), texto: "" };
+          const t = typeof o?.texto === "string" ? o.texto.trim() : o?.texto;
+          if (t === undefined || t === "") errores.push(`${n} (${q.id}): la opción ${op.id} no tiene texto`);
+          else {
+            const g = validarTexto(t, `${n} (${q.id}): opción ${op.id}`, LIMITES.opcion, "Una opción corta.", ctx, (m) => errores.push(m));
+            if (g) op.texto = g;
+          }
           if (ids.has(op.id)) errores.push(`${n} (${q.id}): opción repetida "${op.id}"`);
           ids.add(op.id);
           return op;

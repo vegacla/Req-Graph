@@ -8,42 +8,39 @@ import RefText from "./RefText.vue";
 
 afterEach(() => document.body.replaceChildren());
 
+const refDe = (id: number, ref: string, cita: string, desde = id, hasta = id) => ({ id, fuente: 1, ref, desde, hasta, celda: null, cita, ruta: "imports/normalizados/anexo.md" });
+const referencias = [refDe(1, "10.9", "Informe configurable de gastos."), refDe(2, "13.20", "Reporte del gasto.", 20, 22), refDe(3, "5.5", "x")];
+
 const indice = (): IndiceRefs =>
   indiceRefs(
-    [
-      nodo("R-1", { titulo: "Informe de gastos", fuentes: [{ fuente: 1, ref: "10.9", cita: "Informe configurable de gastos." }, { fuente: 1, ref: "13.20", cita: "Reporte del gasto." }] }),
-      nodo("R-2", { titulo: "Borrado", eliminado: true, fuentes: [{ fuente: 1, ref: "5.5", cita: "x" }] }),
-    ],
-    (id) => `imports/documentos/anexo-${id}.pdf`,
+    [nodo("R-1", { titulo: "Informe de gastos", fuentes: [1, 2] }), nodo("R-2", { titulo: "Borrado", eliminado: true, fuentes: [3] })],
+    referencias,
   );
 
 describe("segmentar", () => {
-  test("parte el texto en tramos y referencias conocidas", () => {
-    expect(segmentar("¿Es lo mismo el 10.9 y el 13.20?", indice())).toEqual([
+  test("parte el texto por las marcas de referencia", () => {
+    expect(segmentar("¿Es lo mismo el ⟦1⟧ y el ⟦2⟧?", indice())).toEqual([
       { texto: "¿Es lo mismo el " },
-      { ref: "10.9", entradas: [expect.objectContaining({ nodo: "R-1" })] },
+      { entrada: expect.objectContaining({ ref: "10.9" }) },
       { texto: " y el " },
-      { ref: "13.20", entradas: [expect.objectContaining({ nodo: "R-1" })] },
+      { entrada: expect.objectContaining({ ref: "13.20" }) },
       { texto: "?" },
     ]);
   });
 
-  test("no toca números que no son referencias, códigos de nodo ni fechas, y acepta el punto final", () => {
-    const i = indice();
-    expect(segmentar("versión 2.5 del 2026-11-07, nodo R-13.20 y 99.9", i)).toEqual([{ texto: "versión 2.5 del 2026-11-07, nodo R-13.20 y 99.9" }]);
-    expect(segmentar("Ver el ítem 10.9.", i)).toEqual([{ texto: "Ver el ítem " }, { ref: "10.9", entradas: expect.any(Array) }, { texto: "." }]);
-    expect(segmentar("10.9.1 no es 10.9", i)).toEqual([{ texto: "10.9.1 no es " }, { ref: "10.9", entradas: expect.any(Array) }]);
+  test("un número con puntos sin marca es texto: el visor no reconoce referencias", () => {
+    expect(segmentar("Ver el ítem 10.9 y 13.20.", indice())).toEqual([{ texto: "Ver el ítem 10.9 y 13.20." }]);
   });
 
-  test("sin índice o sin referencias devuelve el texto tal cual", () => {
-    expect(segmentar("13.20", new Map())).toEqual([{ texto: "13.20" }]);
+  test("una marca de una referencia desconocida se omite; sin texto devuelve un tramo vacío", () => {
+    expect(segmentar("a ⟦99⟧ b", indice())).toEqual([{ texto: "a " }, { texto: " b" }]);
     expect(segmentar("", indice())).toEqual([{ texto: "" }]);
   });
 
-  test("el índice solo trae nodos vivos y junta las entradas de una misma referencia", () => {
-    const i = indiceRefs([nodo("A", { fuentes: [{ fuente: 1, ref: "1.1", cita: "a" }] }), nodo("B", { fuentes: [{ fuente: 2, ref: "1.1", cita: "b" }] }), nodo("C", { eliminado: true, fuentes: [{ fuente: 1, ref: "9.9" }] })], (id) => `f${id}`);
-    expect(i.get("1.1")!.map((e) => [e.nodo, e.ruta, e.cita])).toEqual([["A", "f1", "a"], ["B", "f2", "b"]]);
-    expect(i.has("9.9")).toBe(false);
+  test("el índice junta los nodos vivos que citan cada referencia", () => {
+    const i = indiceRefs([nodo("A", { fuentes: [1] }), nodo("B", { fuentes: [1] }), nodo("C", { eliminado: true, fuentes: [3] })], referencias);
+    expect(i.get(1)!.nodos.map((n) => n.id)).toEqual(["A", "B"]);
+    expect(i.get(3)!.nodos).toEqual([]);
   });
 });
 
@@ -52,17 +49,17 @@ describe("RefText", () => {
     mount(RefText, { props: { texto }, global: { provide: { [REFS as symbol]: { indice: ref(indice()), ir } } }, attachTo: document.body });
 
   test("las referencias conocidas son enlaces y el resto es texto", () => {
-    const w = montar("El 10.9 y 3 deseables");
+    const w = montar("El ⟦1⟧ y 3 deseables");
     expect(w.findAll("button.rg-ref").map((b) => b.text())).toEqual(["10.9"]);
     expect(w.text()).toBe("El 10.9 y 3 deseables");
   });
 
   test("al pasar el mouse muestra el texto original, el archivo y el nodo; al salir se oculta", async () => {
-    const w = montar("Ver 13.20");
+    const w = montar("Ver ⟦2⟧");
     expect(document.body.querySelector(".rg-tooltip")).toBeNull();
     await w.find("button").trigger("mouseenter");
     const tip = document.body.querySelector(".rg-tooltip")!;
-    expect(tip.textContent).toContain("13.20 · imports/documentos/anexo-1.pdf");
+    expect(tip.textContent).toContain("13.20 · imports/normalizados/anexo.md:20-22");
     expect(tip.querySelector(".rg-ref__quote")!.textContent).toBe("Reporte del gasto.");
     expect(tip.querySelector(".rg-ref__node")!.textContent).toBe("R-1 · Informe de gastos");
     await w.find("button").trigger("mouseleave");
@@ -70,7 +67,7 @@ describe("RefText", () => {
   });
 
   test("con el teclado también: el foco lo muestra", async () => {
-    const w = montar("Ver 13.20");
+    const w = montar("Ver ⟦2⟧");
     await w.find("button").trigger("focus");
     expect(document.body.querySelector(".rg-tooltip")).not.toBeNull();
     expect(w.find("button").attributes("aria-describedby")).toBeTruthy();
@@ -80,7 +77,7 @@ describe("RefText", () => {
 
   test("un clic lleva al nodo que cita la referencia", async () => {
     const ir = vi.fn();
-    await montar("Ver 10.9", ir).find("button").trigger("click");
+    await montar("Ver ⟦1⟧", ir).find("button").trigger("click");
     expect(ir).toHaveBeenCalledWith("R-1");
   });
 

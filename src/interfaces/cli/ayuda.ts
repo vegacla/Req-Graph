@@ -64,7 +64,7 @@ Usuarios del visor (admin ve todo; cliente solo los proyectos asignados y las pr
 
 Otros
   req init [--db RUTA]                   Crea req-graph.db suelta (sin workspace) en el directorio actual.
-  req serve [--port 3000]                Visor web (todos los proyectos del workspace).
+  req serve [--port 8020]                Visor web (todos los proyectos del workspace).
 
 MOMENTO: nombre de baseline, cs:N (changeset), o fecha YYYY-MM-DD.
 Globales: --json (salida estructurada), -p cliente/proyecto (o REQ_PROYECTO; también vale solo el
@@ -89,11 +89,12 @@ Operaciones:
    "ref":"$nombre", "id":"M-PAGOS", "descripcion":"...", "estado":"propuesto",
    "criterios":["..."], "etiquetas":["..."],
    "atributos":{"clasificacion":"indispensable","puntaje":10},
-   "fuentes":[{"ref":"10.9","cita":"texto original"}]}
+   "fuentes":["10.9"]}
       · "atributos": campos propios del proyecto (clave en minúsculas; valor texto, número o booleano). Si el proyecto los
         declara en proyecto.json, se validan contra esa declaración.
-      · "fuentes": de dónde salió el nodo (parte del documento y cita). Usa la "fuente" del changeset, o indica otra con
-        {"ref":"2","fuente":"imports/correos/..."}.
+      · "fuentes": alias de "referencias" (arriba del changeset): {"referencias":{"10.9":{"lineas":[42]}}}. Las líneas son
+        las del archivo normalizado ("fuente": imports/normalizados/….md, de req normalizar); el sistema copia el texto.
+        Los textos pueden nombrar una referencia con tramos: ["igual que el ", {"ref":"10.9"}]. Ver req formato.
       · "padre" es obligatorio para tareas; solo los módulos pueden ir en la raíz.
       · "ref" permite usar el nodo nuevo como padre en ops posteriores del mismo lote.
       · "id" es opcional; si se omite se genera M-0001 / T-0001.

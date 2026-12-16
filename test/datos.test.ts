@@ -12,7 +12,7 @@ const tablas = (db: Database) =>
 
 const TODAS = [
   "anotaciones", "baselines", "changesets", "decisiones_incorporadas", "eventos", "fuentes", "pregunta_opciones",
-  "pregunta_refs", "preguntas", "propuesta_estados", "propuesta_ops", "propuestas", "triage",
+  "pregunta_refs", "preguntas", "propuesta_estados", "propuesta_ops", "propuesta_referencias", "propuestas", "referencias", "triage",
 ];
 const INMUTABLES = TODAS.filter((t) => t !== "baselines");
 
@@ -96,7 +96,9 @@ describe("las tablas son append-only", () => {
      INSERT INTO changesets (motivo, fecha) VALUES ('c','2026-11-01T00:00:00.000Z');
      INSERT INTO eventos (changeset, nodo, op, datos, fecha) VALUES (1,'M-A','crear','{}','2026-11-01T00:00:00.000Z');
      INSERT INTO anotaciones (propuesta, pregunta, tipo, rol, fecha) VALUES ('P-0001','Q1','decision','admin','2026-11-01T00:00:00.000Z');
-     INSERT INTO decisiones_incorporadas (changeset, anotacion) VALUES (1, 1);`,
+     INSERT INTO decisiones_incorporadas (changeset, anotacion) VALUES (1, 1);
+     INSERT INTO referencias (fuente, ref, desde, hasta, cita, fecha) VALUES (1,'1.1',1,1,'x','2026-11-01T00:00:00.000Z');
+     INSERT INTO propuesta_referencias (propuesta, alias, referencia) VALUES ('P-0001','a',1);`,
   );
 
   for (const t of INMUTABLES) {

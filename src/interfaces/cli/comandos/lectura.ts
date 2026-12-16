@@ -45,7 +45,7 @@ export async function show(ctx: Contexto) {
       continue;
     }
     out.push({ ...n, ruta: grafo.ruta(n.id).map((r) => r.id), hijos: grafo.hijos(n.id).map((h) => h.id) });
-    textos.push(F.detalle(grafo, n, (id) => s.changeset(id), (id) => s.fuentes().find((f) => f.id === id)?.ruta ?? null));
+    textos.push(F.detalle(grafo, n, (id) => s.changeset(id), (id) => s.referencias().find((r) => r.id === id)));
   }
   return salida(json, out.length === 1 ? out[0] : out, () => textos.join("\n\n"));
 }

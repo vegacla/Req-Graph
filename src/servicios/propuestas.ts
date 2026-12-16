@@ -10,7 +10,8 @@ import { aplicar } from "./aplicar.ts";
 import { carpetaProyecto, resolverFuente } from "../datos/fuentes.ts";
 import { cerrarPropuesta, hiloDe, insertarPropuesta, leerPropuestas, siguienteIdPropuesta } from "../datos/propuestas.ts";
 import type { Store } from "../datos/store.ts";
-import { normalizarNota, type Resultado } from "../dominio/changeset.ts";
+import type { ContextoTextos, Resultado } from "../dominio/changeset.ts";
+import { citador } from "./citas.ts";
 import type { Anotacion, Rol } from "../dominio/modelo.ts";
 import {
   clave,
@@ -98,8 +99,18 @@ export function crearPropuesta(
 ): { ok: true; propuesta: Propuesta; resultado: Resultado } | { ok: false; resultado: Resultado } {
   const esObjeto = entrada && typeof entrada === "object" && !Array.isArray(entrada);
   const { preguntas: rawPreguntas, triage: rawTriage, reemplaza: reemplazaJson, ...input } = esObjeto ? entrada : ({} as any);
-  const resultado = aplicar(store, esObjeto ? input : entrada, { dryRun: true, autor });
-  const { preguntas, errores } = normalizarPreguntas(rawPreguntas);
+  const resultado = aplicar(store, esObjeto ? input : entrada, { dryRun: true, autor, citar: citador(store, false) });
+  const ctxTextos: ContextoTextos = {
+    conocidas: new Set(Object.keys(input.referencias && typeof input.referencias === "object" ? input.referencias : {})),
+    usadas: new Set(),
+    etiqueta: (a) => resultado.referencias.find((r) => r.alias === a)?.ref ?? a,
+  };
+  const { preguntas, errores } = normalizarPreguntas(rawPreguntas, ctxTextos);
+  // las referencias que solo usan las preguntas no sobran: el dry-run no las veía
+  resultado.advertencias = resultado.advertencias.filter((a) => {
+    const m = /^la referencia "(.*)" se define pero no se usa/.exec(a.mensaje);
+    return !(m && ctxTextos.usadas.has(m[1]!));
+  });
   for (const e of errores) resultado.errores.push({ op: null, mensaje: e });
   const { triage: triageNuevo, errores: erroresTriage } = normalizarTriage(rawTriage, preguntas);
   for (const e of erroresTriage) resultado.errores.push({ op: null, mensaje: e });
@@ -147,7 +158,7 @@ export function crearPropuesta(
   if (!resultado.ok) return { ok: false, resultado };
 
   const id = siguienteIdPropuesta(store);
-  const nota = normalizarNota(input.nota, () => {}); // ya validada por el dry-run
+  const nota = resultado.nota; // ya validada por el dry-run (los textos con referencias, con sus marcas)
   const { nota: _cruda, ...sinNota } = autor && !input.autor ? { ...input, autor } : input;
   const changeset = nota ? { ...sinNota, nota } : sinNota;
   // El JSON tal como lo entregó el agente queda archivado como evidencia, registrado con su hash (si la base está en
@@ -171,6 +182,7 @@ export function crearPropuesta(
     changeset,
     preguntas,
     triage: triageFinal,
+    referencias: resultado.referencias,
     creada: new Date().toISOString(),
     evidencia,
     fuente: typeof changeset.fuente === "string" ? resolverFuente(store, changeset.fuente) : null,

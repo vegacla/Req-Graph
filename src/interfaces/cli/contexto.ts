@@ -2,6 +2,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { comoTexto } from "../../dominio/enlaces.ts";
 import { Proyecto } from "../../servicios/proyecto.ts";
 import * as W from "../../workspace/workspace.ts";
 
@@ -35,8 +36,15 @@ export function fallar(msg: string, codigo = 1): never {
   process.exit(codigo);
 }
 
+/** Las referencias del proyecto abierto: en la salida de texto, cada texto que las nombra las escribe como «13.20». */
+let referencias = new Map<string, { ref: string; cita: string; ruta: string }>();
+
+/** Dentro de un JSON, la referencia se escribe con su etiqueta, escapada. */
+const escapar = (r?: { ref: string; cita: string; ruta: string }) => (r ? { ...r, ref: JSON.stringify(r.ref).slice(1, -1) } : undefined);
+
 export function salida(json: boolean, datos: unknown, texto: () => string) {
-  console.log(json ? JSON.stringify(datos, null, 2) : texto());
+  const salidaJson = json ? JSON.stringify(datos, null, 2) : null;
+  console.log(salidaJson !== null ? comoTexto(salidaJson, (c) => escapar(referencias.get(c))) : comoTexto(texto(), (c) => referencias.get(c)));
 }
 
 export async function leerEntrada(origen: string | undefined): Promise<string> {
@@ -101,6 +109,7 @@ export class Contexto {
     let proyecto: Proyecto;
     try {
       proyecto = Proyecto.abrir(p);
+      referencias = new Map(proyecto.referencias().map((r) => [String(r.id), r]));
     } catch (e) {
       fallar((e as Error).message);
     }

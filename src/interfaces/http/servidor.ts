@@ -66,7 +66,14 @@ export function crearManejadorWorkspace(): Manejador {
       const info = /^[a-z0-9-]+$/.test(m[1]!) && /^[a-z0-9-]+$/.test(m[2]!) ? W.infoProyecto(ref) : null;
       // para quien no tiene acceso, un proyecto ajeno es indistinguible de uno que no existe
       if (!info || !existsSync(info.db) || !puedeAbrir(yo, ref)) return json({ error: `no existe el proyecto ${ref}` }, 404);
-      if (!manejadores.has(ref)) manejadores.set(ref, crearManejador(Proyecto.abrir(info.db), ref));
+      if (!manejadores.has(ref)) {
+        // una base que no se puede abrir (p. ej. con otro esquema) se informa como JSON, para que el visor lo muestre
+        try {
+          manejadores.set(ref, crearManejador(Proyecto.abrir(info.db), ref));
+        } catch (e) {
+          return json({ error: `no se pudo abrir el proyecto ${ref}: ${(e as Error).message}` }, 500);
+        }
+      }
       const interno = new URL(m[3], url.origin);
       interno.search = url.search;
       return manejadores.get(ref)!(new Request(interno, req), yo);

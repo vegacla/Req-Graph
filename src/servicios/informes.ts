@@ -8,7 +8,7 @@ import { diferencias, type EntradaDiff } from "../dominio/consultas.ts";
 import type { Grafo } from "../dominio/grafo.ts";
 import type { DecisionIncorporada, Nodo, Nota } from "../dominio/modelo.ts";
 import { avisos, textoDecision } from "../dominio/propuesta.ts";
-import { enlazarRefs, indiceRefs } from "../dominio/refs.ts";
+import { comoMarkdown, comoTexto, type ParaTexto } from "../dominio/enlaces.ts";
 import { htmlAPdf } from "../plantillas/pdf.ts";
 import { aHtml, aMarkdown, leerPlantilla, type NombrePlantilla } from "../plantillas/render.ts";
 import { fechaHoy, home, nombreSeguro, relativo, rutaLibre } from "../workspace/workspace.ts";
@@ -35,12 +35,15 @@ const notaModelo = (n: Nota | null | undefined, enlazar: Enlazador) => ({
   pendientes: (n?.pendientes ?? []).map(enlazar),
 });
 
-/** Cada parte de un archivo que se nombra en un texto («13.20») se vuelve un enlace con el texto original. */
+/** Cada referencia que nombra un texto («13.20») se vuelve un enlace con el texto original. */
 type Enlazador = (texto: string) => string;
+const buscador = (p: Proyecto) => {
+  const m = new Map<string, ParaTexto>(p.referencias().map((r) => [String(r.id), r]));
+  return (clave: string) => m.get(clave);
+};
 function enlazador(p: Proyecto): Enlazador {
-  const rutas = new Map(p.fuentes().map((f) => [f.id, f.ruta]));
-  const indice = indiceRefs(p.grafoEn("actual").grafo, (id) => rutas.get(id) ?? `fuente ${id}`);
-  return (t) => enlazarRefs(t, indice);
+  const buscar = buscador(p);
+  return (t) => comoMarkdown(t, buscar);
 }
 
 const rutaDe = (p: Proyecto) => {
@@ -114,7 +117,7 @@ export function modeloInformeCambios(p: Proyecto, desde: string, hasta = "actual
 /** El alcance completo con descripciones, criterios, atributos y fuentes, y los totales de atributos. */
 export function modeloEspecificacion(p: Proyecto, at?: string, titulo = "") {
   const { grafo, momento } = p.grafoEn(at);
-  const fuente = rutaDe(p);
+  const refs = new Map(p.referencias().map((r) => [r.id, r]));
   const nodos: object[] = [];
   const recorrer = (n: Nodo, prof: number) => {
     nodos.push({
@@ -130,7 +133,7 @@ export function modeloEspecificacion(p: Proyecto, at?: string, titulo = "") {
       hayAtributos: Object.keys(n.atributos).length > 0,
       hayFuentes: n.fuentes.length > 0,
       atributos: atributosNodo(n),
-      fuentes: n.fuentes.map((f) => ({ ref: f.ref, ruta: fuente(f.fuente) ?? "", cita: f.cita ?? "" })),
+      fuentes: n.fuentes.map((id) => ({ ref: refs.get(id)?.ref ?? `ref ${id}`, ruta: refs.get(id)?.ruta ?? "", cita: refs.get(id)?.cita ?? "" })),
     });
     for (const h of grafo.hijos(n.id)) recorrer(h, prof + 1);
   };
@@ -151,14 +154,17 @@ export function modeloEspecificacion(p: Proyecto, at?: string, titulo = "") {
 export function modeloTrazabilidad(p: Proyecto, at?: string, titulo = "") {
   const { grafo, momento } = p.grafoEn(at);
   const registradas = new Map(p.fuentes().map((f) => [f.id, f]));
+  const refs = new Map(p.referencias().map((r) => [r.id, r]));
   const porFuente = new Map<number, { ruta: string; tipo: string; sha256: string; nodos: object[] }>();
   const sinFuente: { id: string; titulo: string }[] = [];
   for (const n of grafo.vivos()) {
     if (!n.fuentes.length) sinFuente.push({ id: n.id, titulo: n.titulo });
-    for (const f of n.fuentes) {
+    for (const id of n.fuentes) {
+      const f = refs.get(id);
+      if (!f) continue;
       const r = registradas.get(f.fuente);
       const g = porFuente.get(f.fuente) ?? porFuente.set(f.fuente, { ruta: r?.ruta ?? `fuente ${f.fuente}`, tipo: r?.tipo ?? "", sha256: r?.sha256 ?? "", nodos: [] }).get(f.fuente)!;
-      g.nodos.push({ id: n.id, titulo: n.titulo, ref: f.ref, cita: f.cita ?? "" });
+      g.nodos.push({ id: n.id, titulo: n.titulo, ref: f.ref, cita: f.cita });
     }
   }
   const total = grafo.vivos().length;
@@ -246,7 +252,7 @@ const csvCelda = (v: unknown): string => {
 /** CSV de los nodos vivos (o todos con `incluirEliminados`). */
 export function csvNodos(p: Proyecto, at?: string, incluirEliminados = false): string {
   const { grafo } = p.grafoEn(at);
-  const fuente = rutaDe(p);
+  const refs = new Map(p.referencias().map((r) => [r.id, r]));
   const cab = ["id", "tipo", "titulo", "padre", "ruta", "estado", "etiquetas", "atributos", "fuentes", "descripcion", "criterios", "eliminado", "version", "creado", "modificado"];
   const filas: string[] = [cab.join(",")];
   const recorrer = (id: string | null) => {
@@ -261,7 +267,7 @@ export function csvNodos(p: Proyecto, at?: string, incluirEliminados = false): s
           n.estado,
           n.etiquetas,
           n.atributos,
-          n.fuentes.map((f) => `${f.ref} (${fuente(f.fuente) ?? f.fuente})`),
+          n.fuentes.map((id) => `${refs.get(id)?.ref ?? id} (${refs.get(id)?.ruta ?? ""})`),
           n.descripcion,
           n.criterios,
           n.eliminado ? "si" : "no",

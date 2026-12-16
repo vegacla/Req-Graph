@@ -102,27 +102,53 @@ describe("fuentes", () => {
     expect(f.sha256).toBe(createHash("sha256").update(contenido).digest("hex"));
   });
 
-  test("un changeset con fuente la deja en el changeset y en cada nodo", () => {
-    const ruta = p.fuentes().find((x) => x.tipo === "documento")!.ruta;
+  test("un changeset con referencias las guarda con el texto original copiado del normalizado", () => {
+    const ruta = p.normalizar(join(raiz, "anexo.md")).normalizada.ruta;
     const r = p.aplicar({
       motivo: "Extracción del anexo",
       fuente: ruta,
+      referencias: { "10.9": { lineas: [3] } },
       ops: [
         { op: "crear", id: "M-INF", tipo: "modulo", titulo: "Informes", padre: null },
-        { op: "crear", id: "R-10-9", tipo: "tarea", titulo: "Informe de gastos", padre: "M-INF", fuentes: [{ ref: "10.9", cita: "Informe configurable de gastos." }] },
+        { op: "crear", id: "R-10-9", tipo: "tarea", titulo: "Informe de gastos", padre: "M-INF", fuentes: ["10.9"] },
       ],
     });
-    expect(r.ok).toBe(true);
+    expect(r.errores).toEqual([]);
     const idFuente = p.fuentes().find((x) => x.ruta === ruta)!.id;
     expect(p.changeset(r.changeset!)!.fuente).toBe(idFuente);
-    expect(p.grafoEn().grafo.get("R-10-9")!.fuentes).toEqual([{ fuente: idFuente, ref: "10.9", cita: "Informe configurable de gastos." }]);
+    const ref = p.referencias().find((x) => x.ref === "10.9")!;
+    expect(ref).toMatchObject({ fuente: idFuente, desde: 3, hasta: 3, celda: null, cita: "10.9 Informe configurable de gastos." });
+    expect(p.grafoEn().grafo.get("R-10-9")!.fuentes).toEqual([ref.id]);
     expect(p.historial("R-10-9")[0]!.fuente).toBe(ruta);
+  });
+
+  test("una cita que no coincide con las líneas, una línea que no existe y un alias sin definir son errores claros", () => {
+    const ruta = p.fuentes().find((x) => x.tipo === "normalizado")!.ruta;
+    const base = (referencias: any, fuentes: string[] = ["a"]) =>
+      p.aplicar({ motivo: "x", fuente: ruta, referencias, ops: [{ op: "crear", tipo: "tarea", titulo: "T", padre: "M-INF", fuentes }] }, { dryRun: true });
+    expect(base({ a: { lineas: [3], cita: "otra cosa" } }).errores[0]!.mensaje).toMatch(/la cita no coincide con las líneas 3-3/);
+    expect(base({ a: { lineas: [99] } }).errores[0]!.mensaje).toMatch(/tiene 3 líneas|tiene \d+ líneas/);
+    expect(base({ a: { lineas: [3] } }, ["b"]).errores[0]!.mensaje).toMatch(/"b" no está en "referencias"; definidas: a/);
+    expect(base({ a: { lineas: [3], cita: "10.9   Informe configurable de gastos." } }).ok).toBe(true); // los espacios no cuentan
+  });
+
+  test("una referencia que se define y no se usa es un aviso; las que solo usa una pregunta no", () => {
+    const ruta = p.fuentes().find((x) => x.tipo === "normalizado")!.ruta;
+    const r = p.aplicar({ motivo: "x", fuente: ruta, referencias: { a: { lineas: [3] } }, ops: [{ op: "crear", tipo: "tarea", titulo: "T", padre: "M-INF" }] }, { dryRun: true });
+    expect(r.ok).toBe(true);
+    expect(r.advertencias.some((a) => /"a" se define pero no se usa/.test(a.mensaje))).toBe(true);
+  });
+
+  test("las referencias solo apuntan a archivos normalizados", () => {
+    const original = p.fuentes().find((x) => x.tipo === "documento")!.ruta;
+    const r = p.aplicar({ motivo: "x", fuente: original, referencias: { a: { lineas: [1] } }, ops: [{ op: "crear", tipo: "tarea", titulo: "T", padre: "M-INF", fuentes: ["a"] }] }, { dryRun: true });
+    expect(r.errores[0]!.mensaje).toMatch(/no es un archivo normalizado/);
   });
 
   test("una fuente que no existe se rechaza con el modo de arreglarlo", () => {
     const r = p.aplicar({ motivo: "x", fuente: "imports/documentos/no-existe.pdf", ops: [{ op: "crear", tipo: "modulo", titulo: "Z", padre: null }] }, { dryRun: true });
     expect(r.ok).toBe(false);
-    expect(r.errores[0]!.mensaje).toMatch(/no está registrada ni existe.*req importar/);
+    expect(r.errores[0]!.mensaje).toMatch(/no está registrada ni existe.*req normalizar/);
   });
 
   test("no sale de la carpeta del proyecto", () => {
@@ -142,7 +168,7 @@ describe("fuentes", () => {
   });
 
   test("una referencia sin fuente (ni en el changeset ni en la referencia) es un error", () => {
-    const r = p.aplicar({ motivo: "x", ops: [{ op: "crear", tipo: "tarea", titulo: "T", padre: "M-INF", fuentes: [{ ref: "1" }] }] }, { dryRun: true });
+    const r = p.aplicar({ motivo: "x", referencias: { a: { lineas: [1] } }, ops: [{ op: "crear", tipo: "tarea", titulo: "T", padre: "M-INF", fuentes: ["a"] }] }, { dryRun: true });
     expect(r.errores[0]!.mensaje).toMatch(/falta la fuente/);
   });
 });

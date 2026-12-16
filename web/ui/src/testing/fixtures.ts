@@ -47,6 +47,7 @@ export const estadoEjemplo = (extra: Partial<Estado> = {}): Estado => ({
   anotaciones: 0,
   propuestas: 0,
   fuentes: [],
+  referencias: [],
   baselines: [{ nombre: "v1", changeset: 1, descripcion: null, fecha: "2026-11-01T10:00:00.000Z" }],
   changesets: [
     {

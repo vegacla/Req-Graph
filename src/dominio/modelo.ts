@@ -7,11 +7,43 @@ export const TIPOS: Tipo[] = ["modulo", "tarea"];
 export type ValorAtributo = string | number | boolean;
 export type Atributos = Record<string, ValorAtributo>;
 
-/** De qué fuente salió un nodo, en qué parte y con qué cita. */
-export interface FuenteNodo {
-  fuente: number; // id en la tabla fuentes
-  ref: string; // p. ej. "10.9"
-  cita?: string;
+/**
+ * Una parte citada de un archivo normalizado: sus líneas (y, si es una fila de tabla, una celda) y el texto original,
+ * copiado por el sistema. Se define una vez y los nodos y los textos la nombran.
+ */
+export interface Referencia {
+  id: number;
+  fuente: number; // id en la tabla fuentes (el archivo normalizado)
+  ref: string; // cómo la nombra el documento, p. ej. "10.9"
+  desde: number; // primera línea del normalizado
+  hasta: number; // última línea
+  celda: number | null; // columna (desde 1) si es una fila de tabla y se cita una sola celda
+  cita: string; // el texto original
+}
+
+/** Una referencia con la ruta de su archivo, como la entrega la API. */
+export interface ReferenciaVista extends Referencia {
+  ruta: string;
+}
+
+/** Lo que dice el agente de una referencia: dónde está. El sistema agrega el texto. */
+export interface ReferenciaEntrada {
+  fuente?: string; // por defecto, la del changeset
+  ref?: string; // por defecto, el alias
+  lineas: [number] | [number, number];
+  celda?: number;
+  cita?: string; // opcional: si se da, debe coincidir con el texto de esas líneas
+}
+
+/** Una referencia ya comprobada contra el archivo, lista para guardarse. */
+export interface ReferenciaPlan {
+  alias: string;
+  fuente: number;
+  ref: string;
+  desde: number;
+  hasta: number;
+  celda: number | null;
+  cita: string;
 }
 
 /** Declaración opcional de los atributos de un proyecto (en proyecto.json). */
@@ -28,7 +60,7 @@ export interface Nodo {
   criterios: string[]; // criterios de aceptación
   etiquetas: string[];
   atributos: Atributos;
-  fuentes: FuenteNodo[];
+  fuentes: number[]; // ids de las referencias que cita
   padre: string | null;
   eliminado: boolean;
   version: number; // nº de eventos aplicados al nodo
@@ -82,13 +114,6 @@ export type CampoEditable = (typeof CAMPOS_EDITABLES)[number];
 
 // ---- Entrada de `req apply` ----
 
-/** Referencia a la fuente tal como la escribe el agente: `fuente` es la ruta del archivo (por defecto, la del changeset). */
-export interface FuenteOp {
-  ref: string;
-  cita?: string;
-  fuente?: string;
-}
-
 export interface OpCrear {
   op: "crear";
   ref?: string; // "$algo": referencia temporal usable por ops posteriores
@@ -101,7 +126,7 @@ export interface OpCrear {
   criterios?: string[];
   etiquetas?: string[];
   atributos?: Atributos;
-  fuentes?: FuenteOp[];
+  fuentes?: string[]; // alias de `referencias`
 }
 export interface OpEditar {
   op: "editar";
@@ -113,7 +138,7 @@ export interface OpEditar {
   criterios?: string[];
   etiquetas?: string[];
   atributos?: Atributos;
-  fuentes?: FuenteOp[];
+  fuentes?: string[]; // alias de `referencias`
 }
 export interface OpMover {
   op: "mover";
@@ -135,10 +160,12 @@ export type Op = OpCrear | OpEditar | OpMover | OpEliminar | OpRestaurar;
 export interface ChangesetInput {
   motivo: string;
   /** {resumen, criterios[], pendientes[]}: el detalle del motivo, cada campo una frase. */
-  nota?: { resumen?: string; criterios?: string[]; pendientes?: string[] };
+  nota?: { resumen?: unknown; criterios?: unknown[]; pendientes?: unknown[] };
   origen?: string;
-  /** Ruta (relativa al proyecto) del archivo del que se extrajo el changeset. */
+  /** Ruta (relativa al proyecto) del archivo normalizado del que se extrajo el changeset. */
   fuente?: string;
+  /** Las partes citadas del archivo, por alias. */
+  referencias?: Record<string, ReferenciaEntrada>;
   autor?: string;
   ops: Op[];
 }

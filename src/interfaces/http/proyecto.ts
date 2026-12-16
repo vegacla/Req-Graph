@@ -75,6 +75,7 @@ export function crearManejador(proyecto: Proyecto, ref: string | null = null) {
           propuestas: vistaPropuestas(proyecto, yo).length,
           baselines: proyecto.baselines(),
           fuentes: proyecto.fuentes().map((f) => ({ id: f.id, ruta: f.ruta, tipo: f.tipo })),
+          referencias: proyecto.referencias(),
           changesets: proyecto.changesets().map((c) => ({ ...c, eventos: conteo.get(c.id) ?? 0 })),
         });
       }

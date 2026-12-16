@@ -3,10 +3,11 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, extname, join, resolve } from "node:path";
+import { referencias as referenciasDe } from "../datos/referencias.ts";
 import { carpetaProyecto, fuentes as fuentesDe, originalPorHash, registrarFuente, sha256, tipoDeRuta } from "../datos/fuentes.ts";
 import { Store } from "../datos/store.ts";
 import type { EntradaHistorial } from "../dominio/consultas.ts";
-import type { Anotacion, Baseline, Changeset, DecisionIncorporada, Fuente, Rol } from "../dominio/modelo.ts";
+import type { Anotacion, Baseline, Changeset, DecisionIncorporada, Fuente, ReferenciaVista, Rol } from "../dominio/modelo.ts";
 import type { Propuesta, VistaPregunta } from "../dominio/propuesta.ts";
 import { fase, vistaPreguntas } from "../dominio/propuesta.ts";
 import { inferirTipoImport, importarArchivo, nombreDeProyecto, NORMALIZADOS, relativo, rutaLibre, type TipoImport } from "../workspace/workspace.ts";
@@ -63,6 +64,7 @@ export class Proyecto {
   baselines = (): Baseline[] => this.store.baselines();
   decisionesDe = (changeset: number): DecisionIncorporada[] => this.store.decisionesDe(changeset);
   fuentes = (): Fuente[] => fuentesDe(this.store);
+  referencias = (): ReferenciaVista[] => referenciasDe(this.store);
 
   /** Cuántos eventos tiene cada changeset. */
   conteoEventos(): Map<number, number> {

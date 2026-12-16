@@ -4,7 +4,7 @@ import { REFS, segmentar } from "@/ui/refs";
 import Tooltip from "./Tooltip.vue";
 
 // Un texto en el que las partes de un archivo que se nombran («13.20») son enlaces. Al pasar el mouse o enfocarlos
-// muestran el texto original; un clic lleva al requerimiento que lo cita. Sin referencias conocidas es texto plano.
+// muestran el texto original; un clic lleva al requerimiento que lo cita. El servidor marca cada referencia en el texto.
 const props = defineProps<{ texto: string }>();
 const contexto = inject(REFS, null);
 
@@ -20,7 +20,7 @@ function mostrar(i: number, e: Event) {
 const ocultar = () => (abierto.value = null);
 const actual = computed(() => {
   const s = abierto.value === null ? null : segmentos.value[abierto.value];
-  return s && "ref" in s ? s : null;
+  return s && "entrada" in s ? s.entrada : null;
 });
 </script>
 
@@ -28,7 +28,7 @@ const actual = computed(() => {
   <span class="rg-reftext">
     <template v-for="(s, i) in segmentos" :key="i">
       <button
-        v-if="'ref' in s"
+        v-if="'entrada' in s"
         type="button"
         class="rg-link rg-ref"
         :aria-describedby="abierto === i ? idTooltip : undefined"
@@ -36,18 +36,18 @@ const actual = computed(() => {
         @mouseleave="ocultar"
         @focus="mostrar(i, $event)"
         @blur="ocultar"
-        @click="contexto?.ir(s.entradas[0]!.nodo)"
+        @click="s.entrada.nodos[0] && contexto?.ir(s.entrada.nodos[0].id)"
       >
-        {{ s.ref }}
+        {{ s.entrada.ref }}
       </button>
       <template v-else>{{ s.texto }}</template>
     </template>
     <Tooltip :visible="!!actual" :ancla="ancla" :id="idTooltip">
       <template v-if="actual">
-        <div v-for="(e, j) in actual.entradas" :key="j" class="rg-ref__entry">
-          <strong class="rg-ref__source">{{ actual.ref }} · {{ e.ruta }}</strong>
-          <blockquote v-if="e.cita" class="rg-ref__quote">{{ e.cita }}</blockquote>
-          <div class="rg-ref__node">{{ e.nodo }} · {{ e.titulo }}</div>
+        <div class="rg-ref__entry">
+          <strong class="rg-ref__source">{{ actual.ref }} · {{ actual.ruta }}:{{ actual.desde === actual.hasta ? actual.desde : `${actual.desde}-${actual.hasta}` }}</strong>
+          <blockquote class="rg-ref__quote">{{ actual.cita }}</blockquote>
+          <div v-for="n in actual.nodos" :key="n.id" class="rg-ref__node">{{ n.id }} · {{ n.titulo }}</div>
         </div>
       </template>
     </Tooltip>

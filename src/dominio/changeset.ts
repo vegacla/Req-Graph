@@ -2,8 +2,9 @@
 // lo que hay que escribir. Quien persiste es `aplicar` (src/aplicar.ts).
 
 import { Grafo } from "./grafo.ts";
+import { guardarEntrada, plano } from "./enlaces.ts";
 import { errorDeFrase, LIMITES } from "./limites.ts";
-import { CAMPOS_EDITABLES, TIPOS, type Atributos, type ChangesetInput, type DefinicionAtributos, type FuenteNodo, type Nodo, type Nota, type OpNombre, type Tipo } from "./modelo.ts";
+import { CAMPOS_EDITABLES, TIPOS, type Atributos, type ChangesetInput, type DefinicionAtributos, type Nodo, type Nota, type OpNombre, type ReferenciaPlan, type Tipo } from "./modelo.ts";
 import { similitud } from "./texto.ts";
 
 export interface Mensaje {
@@ -31,6 +32,9 @@ export interface Resultado {
   advertencias: Mensaje[];
   cambios: Cambio[];
   refs: Record<string, string>;
+  /** Lo que se validó del changeset y hay que guardar aparte: la nota y las referencias ya comprobadas contra el archivo. */
+  nota: Nota | null;
+  referencias: ReferenciaPlan[];
 }
 
 export interface OpcionesAplicar {
@@ -43,9 +47,16 @@ export interface OpcionesAplicar {
   atributos?: DefinicionAtributos;
   /** Resuelve la ruta de un archivo de entrada a su id en `fuentes` (la persistencia la pone quien llama). */
   resolverFuente?: (ruta: string) => number | null;
+  /**
+   * Lee las líneas `desde`-`hasta` (y, si se pide, la `celda`) de un archivo normalizado: devuelve su id en `fuentes` y
+   * el texto literal, o el motivo por el que no se puede. La lectura la pone quien llama (el dominio no toca archivos).
+   */
+  citar?: (ruta: string, desde: number, hasta: number, celda?: number) => { fuente: number; texto: string } | { error: string };
+  /** Alias de `referencias` que se usan fuera del changeset (en las preguntas de una propuesta), para no avisar de que sobran. */
+  referenciasUsadas?: Iterable<string>;
 }
 
-const CLAVES: Record<string, string[]> = {
+export const CLAVES_OPERACION: Record<string, string[]> = {
   crear: ["op", "ref", "id", "padre", "tipo", "titulo", "descripcion", "estado", "criterios", "etiquetas", "atributos", "fuentes"],
   editar: ["op", "id", "titulo", "descripcion", "tipo", "estado", "criterios", "etiquetas", "atributos", "fuentes"],
   mover: ["op", "id", "padre"],
@@ -60,6 +71,8 @@ const CLAVE_ATRIBUTO = /^[a-z][a-z0-9_-]*$/;
 export interface Escritura {
   changeset: { motivo: string; nota: Nota | null; origen: string | null; fuente: number | null; autor: string | null; fecha: string };
   eventos: { nodo: string; op: OpNombre; datos: Record<string, unknown> }[];
+  /** Las referencias que el changeset define; los eventos y la nota las nombran con marcas `@alias` que quien escribe cambia por su id. */
+  referencias: ReferenciaPlan[];
 }
 
 export interface Plan {
@@ -68,11 +81,36 @@ export interface Plan {
 }
 
 /** Valida el changeset contra `grafoBase` (el estado actual) sin escribir nada. */
+/** Contexto para validar los textos con referencias de un changeset o de una propuesta. */
+export interface ContextoTextos {
+  /** Los alias definidos en `referencias`. */
+  conocidas: ReadonlySet<string>;
+  /** Se anotan aquí los alias que algún texto usa. */
+  usadas: Set<string>;
+  /** Cómo se escribe una referencia (su `ref`) para medir el largo del texto. */
+  etiqueta: (alias: string) => string;
+}
+
+/** El largo de un texto guardado con marcas, contando cada referencia como la etiqueta con que se escribe. */
+export const largoPlano = (guardado: string, ctx: ContextoTextos): string => plano(guardado, (c) => ctx.etiqueta(c.replace(/^@/, "")));
+
+/** Valida un texto (string o tramos) con su tope y lo deja guardado con marcas. */
+export function validarTexto(valor: unknown, campo: string, max: number, donde: string, ctx: ContextoTextos, err: (m: string) => void): string | null {
+  const g = guardarEntrada(valor, campo, ctx.conocidas, err, ctx.usadas);
+  if (g === null) return null;
+  const e = errorDeFrase(campo, largoPlano(g, ctx), max, donde);
+  if (e) {
+    err(e);
+    return null;
+  }
+  return g;
+}
+
 /**
- * La nota de un changeset: `resumen` (una o dos frases), `criterios` y `pendientes` (listas de una frase cada una).
- * Devuelve la nota normalizada (sin campos vacíos) o null si no dice nada.
+ * La nota de un changeset: `resumen` (una o dos frases), `criterios` y `pendientes` (listas de una frase cada una); cada
+ * texto puede nombrar referencias. Devuelve la nota normalizada (sin campos vacíos) o null si no dice nada.
  */
-export function normalizarNota(raw: unknown, err: (mensaje: string) => void): Nota | null {
+export function normalizarNota(raw: unknown, err: (mensaje: string) => void, ctx: ContextoTextos): Nota | null {
   if (raw === undefined || raw === null) return null;
   if (typeof raw !== "object" || Array.isArray(raw)) {
     err('"nota" debe ser un objeto {"resumen": "…", "criterios": ["…"], "pendientes": ["…"]}');
@@ -82,29 +120,27 @@ export function normalizarNota(raw: unknown, err: (mensaje: string) => void): No
   const desconocidas = Object.keys(o).filter((k) => !["resumen", "criterios", "pendientes"].includes(k));
   if (desconocidas.length) err(`clave desconocida en "nota": ${desconocidas.map((k) => `"${k}"`).join(", ")}; válidas: resumen, criterios, pendientes`);
   const nota: Nota = { criterios: [], pendientes: [] };
-  if (o.resumen !== undefined) {
-    if (typeof o.resumen !== "string") err('"nota.resumen" debe ser texto');
-    else if (o.resumen.trim()) {
-      const e = errorDeFrase('"nota.resumen"', o.resumen.trim(), LIMITES.resumen, "Resúmelo en una o dos frases; los criterios y lo pendiente van en sus listas.");
-      if (e) err(e);
-      else nota.resumen = o.resumen.trim();
-    }
+  if (o.resumen !== undefined && !(typeof o.resumen === "string" && !o.resumen.trim())) {
+    const g = validarTexto(typeof o.resumen === "string" ? o.resumen.trim() : o.resumen, '"nota.resumen"', LIMITES.resumen, "Resúmelo en una o dos frases; los criterios y lo pendiente van en sus listas.", ctx, err);
+    if (g) nota.resumen = g;
   }
   for (const k of ["criterios", "pendientes"] as const) {
     const v = o[k];
     if (v === undefined) continue;
-    if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) {
+    if (!Array.isArray(v)) {
       err(`"nota.${k}" debe ser una lista de textos`);
       continue;
     }
-    v.forEach((x: string, j: number) => {
-      const e = errorDeFrase(`"nota.${k}[${j}]"`, x.trim(), LIMITES.itemNota, "Una frase por elemento: divide la lista en más elementos.");
-      if (e) err(e);
-      else if (x.trim()) nota[k].push(x.trim());
+    v.forEach((x: unknown, j: number) => {
+      if (typeof x === "string" && !x.trim()) return;
+      const g = validarTexto(typeof x === "string" ? x.trim() : x, `"nota.${k}[${j}]"`, LIMITES.itemNota, "Una frase por elemento: divide la lista en más elementos.", ctx, err);
+      if (g) nota[k].push(g);
     });
   }
   return nota.resumen || nota.criterios.length || nota.pendientes.length ? nota : null;
 }
+
+const espacios = (t: string) => t.replace(/\s+/g, " ").trim();
 
 export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unknown, opts: OpcionesAplicar = {}): Plan {
   const fecha = opts.fecha ?? new Date().toISOString();
@@ -118,6 +154,8 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
     advertencias: [],
     cambios: [],
     refs: {},
+    nota: null,
+    referencias: [],
   };
   const err = (op: number | null, m: string) => res.errores.push({ op, mensaje: m });
   const adv = (op: number | null, m: string, par?: { nodo: string; otro: string }) => res.advertencias.push({ op, mensaje: m, ...par });
@@ -136,15 +174,84 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
   }
   if (!Array.isArray(cs.ops) || cs.ops.length === 0) err(null, '"ops" debe ser una lista no vacía de operaciones');
   for (const k of Object.keys(cs)) {
-    if (!["motivo", "nota", "origen", "fuente", "autor", "ops"].includes(k)) err(null, `clave desconocida en el changeset: "${k}"`);
+    if (!["motivo", "nota", "origen", "fuente", "referencias", "autor", "ops"].includes(k)) err(null, `clave desconocida en el changeset: "${k}"`);
   }
-  const nota = normalizarNota(cs.nota, (m) => err(null, m));
   // la fuente del changeset: el archivo del que se extrajo
   let fuenteCs: number | null = null;
   if (cs.fuente !== undefined) {
     fuenteCs = typeof cs.fuente === "string" ? (opts.resolverFuente?.(cs.fuente) ?? null) : null;
-    if (fuenteCs === null) err(null, `"fuente" (${JSON.stringify(cs.fuente)}) no está registrada ni existe en el proyecto; impórtala con \`req importar\``);
+    if (fuenteCs === null) err(null, `"fuente" (${JSON.stringify(cs.fuente)}) no está registrada ni existe en el proyecto; normalízala con \`req normalizar\``);
   }
+
+  // ---- referencias: partes citadas del archivo normalizado; el sistema copia el texto literal ----
+  const catalogo = new Map<string, ReferenciaPlan>();
+  const conocidas = new Set<string>();
+  const usadas = new Set<string>(opts.referenciasUsadas ?? []);
+  if (cs.referencias !== undefined) {
+    const bruto = cs.referencias as unknown;
+    if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) err(null, '"referencias" debe ser un objeto {"alias": {"lineas": [desde, hasta]}}');
+    else {
+      for (const [alias, e] of Object.entries(bruto as Record<string, any>)) {
+        conocidas.add(alias);
+        const donde = `referencias["${alias}"]`;
+        if (!e || typeof e !== "object" || Array.isArray(e)) {
+          err(null, `${donde} debe ser un objeto {"lineas": [desde, hasta]}`);
+          continue;
+        }
+        const extra = Object.keys(e).filter((k) => !["fuente", "ref", "lineas", "celda", "cita"].includes(k));
+        if (extra.length) {
+          err(null, `${donde}: claves desconocidas ${extra.map((k) => `"${k}"`).join(", ")}; válidas: fuente, ref, lineas, celda, cita`);
+          continue;
+        }
+        const ls = e.lineas;
+        if (!Array.isArray(ls) || ls.length < 1 || ls.length > 2 || ls.some((n: unknown) => !Number.isInteger(n) || (n as number) < 1)) {
+          err(null, `${donde}: "lineas" debe ser [desde] o [desde, hasta], con enteros desde 1 (los números de línea del archivo normalizado)`);
+          continue;
+        }
+        const desde = ls[0] as number;
+        const hasta = (ls[1] ?? ls[0]) as number;
+        if (hasta < desde) {
+          err(null, `${donde}: "lineas" va de menor a mayor`);
+          continue;
+        }
+        if (e.celda !== undefined && (!Number.isInteger(e.celda) || e.celda < 1)) {
+          err(null, `${donde}: "celda" es la columna de la fila de tabla, desde 1`);
+          continue;
+        }
+        if (e.ref !== undefined && (typeof e.ref !== "string" || !e.ref.trim())) {
+          err(null, `${donde}: "ref" debe ser texto (cómo nombra el documento esa parte, p. ej. "10.9")`);
+          continue;
+        }
+        if (e.cita !== undefined && typeof e.cita !== "string") {
+          err(null, `${donde}: "cita" debe ser texto`);
+          continue;
+        }
+        const ruta = e.fuente !== undefined ? e.fuente : cs.fuente;
+        if (typeof ruta !== "string" || !ruta.trim()) {
+          err(null, `${donde}: falta la fuente; indica "fuente" en el changeset o en la referencia`);
+          continue;
+        }
+        if (!opts.citar) {
+          err(null, `${donde}: las referencias solo se pueden comprobar en un proyecto con carpeta`);
+          continue;
+        }
+        const r = opts.citar(ruta, desde, hasta, e.celda);
+        if ("error" in r) {
+          err(null, `${donde}: ${r.error}`);
+          continue;
+        }
+        if (e.cita !== undefined && espacios(e.cita) !== espacios(r.texto)) {
+          err(null, `${donde}: la cita no coincide con las líneas ${desde}-${hasta}; el texto ahí es: «${r.texto}». Quita "cita": el sistema copia el texto`);
+          continue;
+        }
+        catalogo.set(alias, { alias, fuente: r.fuente, ref: (e.ref ?? alias).trim(), desde, hasta, celda: e.celda ?? null, cita: r.texto });
+      }
+    }
+  }
+  const ctxTextos: ContextoTextos = { conocidas, usadas, etiqueta: (a) => catalogo.get(a)?.ref ?? a };
+  const nota = normalizarNota(cs.nota, (m) => err(null, m), ctxTextos);
+  res.nota = nota;
+  res.referencias = [...catalogo.values()];
   if (res.errores.length) return { res, escribir: null };
 
   const base = grafoBase;
@@ -245,45 +352,39 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
     return out;
   };
 
-  /** Referencias a la fuente: cada una se resuelve a un id de `fuentes` (la del changeset si no se indica otra). */
-  const normalizarFuentes = (i: number, v: unknown): FuenteNodo[] | undefined => {
+  /** Las referencias que cita un nodo: alias de `referencias`. Se guardan con la marca `@alias` hasta que se les da su id. */
+  const normalizarFuentes = (i: number, v: unknown): string[] | undefined => {
     if (v === undefined) return undefined;
-    if (!Array.isArray(v)) {
-      err(i, '"fuentes" debe ser una lista de {"ref": "10.9", "cita": "…"}');
+    if (!Array.isArray(v) || v.some((a) => typeof a !== "string")) {
+      err(i, '"fuentes" debe ser una lista de alias de "referencias", p. ej. ["10.9", "13.20"]');
       return undefined;
     }
-    const out: FuenteNodo[] = [];
-    v.forEach((f: any, j) => {
-      if (!f || typeof f !== "object" || Array.isArray(f)) return err(i, `fuentes[${j}] debe ser un objeto {"ref": "10.9", "cita": "…"}`);
-      const extra = Object.keys(f).filter((k) => !["ref", "cita", "fuente"].includes(k));
-      if (extra.length) return err(i, `fuentes[${j}]: claves desconocidas ${extra.map((k) => `"${k}"`).join(", ")}; válidas: ref, cita, fuente`);
-      if (typeof f.ref !== "string" || !f.ref.trim()) return err(i, `fuentes[${j}]: "ref" es obligatorio (p. ej. "10.9")`);
-      if (f.cita !== undefined && typeof f.cita !== "string") return err(i, `fuentes[${j}]: "cita" debe ser texto`);
-      let id: number | null = fuenteCs;
-      if (f.fuente !== undefined) {
-        id = typeof f.fuente === "string" ? (opts.resolverFuente?.(f.fuente) ?? null) : null;
-        if (id === null) return err(i, `fuentes[${j}]: la fuente ${JSON.stringify(f.fuente)} no está registrada ni existe en el proyecto`);
+    const out: string[] = [];
+    for (const alias of v as string[]) {
+      if (!conocidas.has(alias)) {
+        err(i, `fuentes: la referencia "${alias}" no está en "referencias"; definidas: ${[...conocidas].join(", ") || "ninguna"}`);
+        continue;
       }
-      if (id === null) return err(i, `fuentes[${j}]: falta la fuente; indica "fuente" en el changeset o en la referencia`);
-      out.push({ fuente: id, ref: f.ref.trim(), ...(f.cita?.trim() ? { cita: f.cita.trim() } : {}) });
-    });
+      usadas.add(alias);
+      if (!out.includes(`@${alias}`)) out.push(`@${alias}`);
+    }
     return out;
   };
 
   cs.ops!.forEach((raw, i) => {
     const o = raw as any;
-    if (!o || typeof o !== "object" || typeof o.op !== "string" || !CLAVES[o.op]) {
-      err(i, `op inválida; usa una de: ${Object.keys(CLAVES).join(", ")}`);
+    if (!o || typeof o !== "object" || typeof o.op !== "string" || !CLAVES_OPERACION[o.op]) {
+      err(i, `op inválida; usa una de: ${Object.keys(CLAVES_OPERACION).join(", ")}`);
       return;
     }
-    const desconocidas = Object.keys(o).filter((k) => !CLAVES[o.op]!.includes(k));
+    const desconocidas = Object.keys(o).filter((k) => !CLAVES_OPERACION[o.op]!.includes(k));
     if (desconocidas.length) {
-      err(i, `${o.op}: claves desconocidas ${desconocidas.map((k) => `"${k}"`).join(", ")}; válidas: ${CLAVES[o.op]!.slice(1).join(", ")}`);
+      err(i, `${o.op}: claves desconocidas ${desconocidas.map((k) => `"${k}"`).join(", ")}; válidas: ${CLAVES_OPERACION[o.op]!.slice(1).join(", ")}`);
       return;
     }
     const nErr = res.errores.length;
     let atr: Atributos | undefined;
-    let fue: FuenteNodo[] | undefined;
+    let fue: string[] | undefined;
     const validarCampos = () => {
       atr = normalizarAtributos(i, o.atributos);
       fue = normalizarFuentes(i, o.fuentes);
@@ -467,6 +568,7 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
 
   if (res.errores.length) return { res, escribir: null };
   res.ok = true;
+  for (const alias of conocidas) if (!usadas.has(alias)) adv(null, `la referencia "${alias}" se define pero no se usa en ningún nodo ni texto`);
   if (!eventos.length) {
     adv(null, "el changeset no produce cambios; no se escribió nada");
     return { res, escribir: null };
@@ -478,6 +580,7 @@ export function planificar(grafoBase: Grafo, ultimoChangeset: number, input: unk
     escribir: {
       changeset: { motivo: cs.motivo!.trim(), nota, origen: cs.origen ?? null, fuente: fuenteCs, autor: cs.autor ?? opts.autor ?? null, fecha },
       eventos,
+      referencias: res.referencias,
     },
   };
 }

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resumenAtributos } from "../src/dominio/atributos.ts";
 import { Grafo } from "../src/dominio/grafo.ts";
-import { enlazarRefs, indiceRefs } from "../src/dominio/refs.ts";
+import { comoMarkdown, comoTexto } from "../src/dominio/enlaces.ts";
 import { documentoHtml, enLinea, markdownAHtml } from "../src/plantillas/markdown.ts";
 import { renderizar } from "../src/plantillas/motor.ts";
 import { buscarNavegador, htmlAPdf } from "../src/plantillas/pdf.ts";
@@ -149,23 +149,18 @@ describe("PDF", () => {
 });
 
 describe("enlaces a partes de un archivo", () => {
-  const g = () => {
-    const g = new Grafo();
-    const f = "2026-11-01T00:00:00.000Z";
-    g.aplicar({ nodo: "R-1", op: "crear", datos: { tipo: "tarea", titulo: "Informe de gastos", padre: null, fuentes: [{ fuente: 1, ref: "13.20", cita: 'Reporte "del" gasto.\nConfigurable.' }] }, fecha: f, changeset: 1 });
-    return g;
-  };
-  const indice = () => indiceRefs(g(), () => "anexo.pdf");
+  const refs = new Map([["7", { ref: "13.20", cita: 'Reporte "del" gasto.\nConfigurable.', ruta: "anexo.md" }]]);
+  const buscar = (c: string) => refs.get(c);
 
-  test("cada referencia conocida se vuelve un enlace con el texto original en el título", () => {
-    expect(enlazarRefs("Es el mismo que el 13.20 y el 99.9.", indice())).toBe("Es el mismo que el [13.20](#ref-13.20 \"Reporte 'del' gasto. Configurable. (anexo.pdf)\") y el 99.9.");
-    expect(enlazarRefs("sin nada", indice())).toBe("sin nada");
-    expect(enlazarRefs("13.20", new Map())).toBe("13.20");
+  test("cada referencia marcada se vuelve un enlace con el texto original en el título", () => {
+    expect(comoMarkdown("Es el mismo que el ⟦7⟧ y el 99.9.", buscar)).toBe("Es el mismo que el [13.20](#ref-7 \"Reporte 'del' gasto. Configurable. (anexo.md)\") y el 99.9.");
+    expect(comoMarkdown("sin nada", buscar)).toBe("sin nada");
+    expect(comoTexto("el ⟦7⟧ y el ⟦8⟧", buscar)).toBe("el 13.20 y el ");
   });
 
   test("el Markdown a HTML conserva el título del enlace y escapa lo peligroso", () => {
-    const md = enlazarRefs("Ver 13.20.", indice());
-    expect(markdownAHtml(md)).toContain('<a href="#ref-13.20" title="Reporte &#39;del&#39; gasto. Configurable. (anexo.pdf)">13.20</a>'.replace("&#39;", "'").replace("&#39;", "'"));
+    const md = comoMarkdown("Ver ⟦7⟧.", buscar);
+    expect(markdownAHtml(md)).toContain("<a href=\"#ref-7\" title=\"Reporte 'del' gasto. Configurable. (anexo.md)\">13.20</a>");
     expect(enLinea('[x](#a "<b>")')).toBe('<a href="#a" title="&lt;b&gt;">x</a>');
   });
 });

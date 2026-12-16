@@ -4,6 +4,7 @@ import { carpetaProyecto, existeFuente, resolverFuente } from "../datos/fuentes.
 import type { Store } from "../datos/store.ts";
 import { planificar, type OpcionesAplicar, type Resultado } from "../dominio/changeset.ts";
 import { Grafo } from "../dominio/grafo.ts";
+import { citador } from "./citas.ts";
 import { atributosDeclarados } from "../workspace/workspace.ts";
 
 export interface OpcionesEscribir extends OpcionesAplicar {
@@ -20,9 +21,10 @@ export function aplicar(store: Store, input: unknown, opts: OpcionesEscribir = {
     ...opts,
     atributos: opts.atributos ?? (dir ? atributosDeclarados(dir) : undefined),
     resolverFuente: resolver,
+    citar: opts.citar ?? citador(store, !!opts.dryRun),
   });
   if (plan.escribir) {
-    plan.res.changeset = store.escribir(plan.escribir.changeset, plan.escribir.eventos, { propuesta: opts.propuesta, decisiones: opts.decisiones });
+    plan.res.changeset = store.escribir(plan.escribir.changeset, plan.escribir.eventos, { propuesta: opts.propuesta, decisiones: opts.decisiones, referencias: plan.escribir.referencias });
     plan.res.aplicado = true;
   }
   return plan.res;

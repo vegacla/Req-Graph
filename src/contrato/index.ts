@@ -8,7 +8,7 @@ export type {
   Changeset,
   DecisionIncorporada,
   Fuente,
-  FuenteNodo,
+  ReferenciaVista,
   Nodo,
   Nota,
   OpNombre,

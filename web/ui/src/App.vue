@@ -16,16 +16,17 @@ import { useSelection } from "@/stores/selection";
 import { REFS } from "@/ui/refs";
 import { indiceRefs } from "@/viewmodels/refs";
 import { usePreferences } from "@/stores/preferences";
+import { useWorkspace } from "@/stores/workspace";
 
 const layout = useLayoutPrefs();
 const graph = useGraph();
 const seleccion = useSelection();
+const workspace = useWorkspace();
+const esRaiz = location.pathname === "/";
 
-// Las referencias a partes de un archivo que se nombran en cualquier texto («13.20») son enlaces con el texto original.
+// Las referencias que nombra un texto («13.20») son enlaces con el texto original; el servidor las marca, aquí no se buscan.
 provide(REFS, {
-  indice: computed(() =>
-    indiceRefs(graph.grafo.value.nodos.values(), (id) => graph.estado.datos?.fuentes.find((f) => f.id === id)?.ruta ?? `fuente ${id}`),
-  ),
+  indice: computed(() => indiceRefs(graph.grafo.value.nodos.values(), graph.estado.datos?.referencias ?? [])),
   ir: (nodo) => seleccion.seleccionar(nodo, true),
 });
 const { prefs } = usePreferences();
@@ -55,7 +56,18 @@ const tituloLienzo = computed(() => (prefs.vista === "grafo" ? "Grafo" : "Árbol
 </script>
 
 <template>
-  <AppShell ref="shell" :ancho-panel="layout.estado.ancho">
+  <main v-if="esRaiz && workspace.estado.ref === ''" class="rg-workspace-picker">
+    <h1>Elige un proyecto</h1>
+    <button
+      v-for="proyecto in workspace.estado.proyectos"
+      :key="proyecto.ref"
+      type="button"
+      @click="workspace.cambiar(proyecto.ref)"
+    >
+      {{ proyecto.clienteNombre }} · {{ proyecto.nombre }}
+    </button>
+  </main>
+  <AppShell v-else ref="shell" :ancho-panel="layout.estado.ancho">
     <template #header><HeaderContainer /></template>
 
     <Pane :titulo="tituloLienzo" :escala="layout.estado.fuente.arbol">

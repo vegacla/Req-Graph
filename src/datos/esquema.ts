@@ -4,7 +4,7 @@
 import type { Database } from "bun:sqlite";
 
 /** Versión del esquema, guardada en `PRAGMA user_version`. Si cambia el esquema, sube y se regeneran las bases. */
-export const VERSION_ESQUEMA = 3;
+export const VERSION_ESQUEMA = 4;
 
 const ESQUEMA = `
 -- Capa 3: archivos de entrada registrados, con su hash
@@ -142,6 +142,28 @@ CREATE TABLE baselines (
   fecha        TEXT NOT NULL
 );
 
+-- Partes citadas de un archivo normalizado: sus líneas y el texto original, copiado por el sistema. Se definen una vez;
+-- los nodos y los textos las nombran por su id.
+CREATE TABLE referencias (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  fuente  INTEGER NOT NULL REFERENCES fuentes(id),   -- el archivo normalizado
+  ref     TEXT NOT NULL,                              -- cómo la nombra el documento («10.9»)
+  desde   INTEGER NOT NULL,                           -- primera línea
+  hasta   INTEGER NOT NULL,                           -- última línea
+  celda   INTEGER,                                    -- columna, si se cita una celda de una fila de tabla
+  cita    TEXT NOT NULL,                              -- el texto original
+  fecha   TEXT NOT NULL
+);
+CREATE UNIQUE INDEX referencias_unica ON referencias(fuente, ref, desde, hasta, IFNULL(celda, 0));
+
+-- Los alias con que una propuesta nombra sus referencias (para volver a validarla al aplicarla).
+CREATE TABLE propuesta_referencias (
+  propuesta   TEXT NOT NULL REFERENCES propuestas(id),
+  alias       TEXT NOT NULL,
+  referencia  INTEGER NOT NULL REFERENCES referencias(id),
+  PRIMARY KEY (propuesta, alias)
+);
+
 -- Las decisiones se incorporan por referencia a la anotación del admin, no copiando su texto.
 CREATE TABLE decisiones_incorporadas (
   changeset  INTEGER NOT NULL REFERENCES changesets(id),
@@ -164,6 +186,8 @@ const APPEND_ONLY = [
   "changesets",
   "eventos",
   "decisiones_incorporadas",
+  "referencias",
+  "propuesta_referencias",
 ];
 
 const TRIGGERS = APPEND_ONLY.map(

@@ -1,18 +1,22 @@
-// Referencias a partes de un archivo («13.20», «10.9»): un texto que las nombra las muestra como enlaces que, al pasar
-// el mouse, enseñan el texto original. El índice sale de las fuentes de los nodos y llega a los componentes por
-// inyección, así ninguno necesita saber de dónde viene. Puro, salvo la llave de inyección.
+// Referencias a partes de un archivo: un texto que las nombra las muestra como enlaces que, al pasar el mouse,
+// enseñan el texto original. El servidor entrega los textos con una marca ⟦id⟧ en cada referencia y la lista de
+// referencias (id → etiqueta, cita, archivo y líneas): aquí no se reconoce nada en el texto, solo se parte por la marca.
+// El índice llega a los componentes por inyección. Puro, salvo la llave de inyección.
 
 import type { InjectionKey, Ref } from "vue";
 
-/** Dónde aparece una referencia: el nodo que la cita, su archivo y el texto original. */
+/** Una referencia y los nodos que la citan. */
 export interface EntradaRef {
-  nodo: string;
-  titulo: string;
+  id: number;
+  ref: string;
   ruta: string;
-  cita: string | null;
+  desde: number;
+  hasta: number;
+  cita: string;
+  nodos: { id: string; titulo: string }[];
 }
 
-export type IndiceRefs = Map<string, EntradaRef[]>;
+export type IndiceRefs = Map<number, EntradaRef>;
 
 export interface ContextoRefs {
   indice: Ref<IndiceRefs>;
@@ -22,22 +26,18 @@ export interface ContextoRefs {
 
 export const REFS: InjectionKey<ContextoRefs> = Symbol("refs");
 
-export type Segmento = { texto: string } | { ref: string; entradas: EntradaRef[] };
+export type Segmento = { texto: string } | { entrada: EntradaRef };
 
-// Un número con puntos («13.20», «1.3.2»), que no sea parte de otro código («R-13-20», «2026-11-07») ni de un decimal
-// que sigue («10.9.5.») ni lleve letras pegadas.
-const PATRON = /(?<![\w.-])\d+(?:\.\d+)+(?![\w-]|\.\d)/g;
+const MARCA = /⟦(\d+)⟧/g;
 
-/** Parte un texto en tramos de texto y referencias conocidas. Un número con puntos que no es una referencia queda como texto. */
+/** Parte un texto en tramos de texto y referencias. Una marca de una referencia desconocida se omite. */
 export function segmentar(texto: string, indice: IndiceRefs): Segmento[] {
-  if (!indice.size) return [{ texto }];
   const out: Segmento[] = [];
   let desde = 0;
-  for (const m of texto.matchAll(PATRON)) {
-    const entradas = indice.get(m[0]);
-    if (!entradas) continue;
+  for (const m of texto.matchAll(MARCA)) {
     if (m.index! > desde) out.push({ texto: texto.slice(desde, m.index) });
-    out.push({ ref: m[0], entradas });
+    const entrada = indice.get(Number(m[1]));
+    if (entrada) out.push({ entrada });
     desde = m.index! + m[0].length;
   }
   if (desde < texto.length) out.push({ texto: texto.slice(desde) });

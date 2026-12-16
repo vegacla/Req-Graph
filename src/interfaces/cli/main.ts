@@ -4,6 +4,7 @@ import { AYUDA, AYUDA_APPLY } from "./ayuda.ts";
 import { apply } from "./comandos/aplicar.ts";
 import { exportar } from "./comandos/exportar.ts";
 import { importar } from "./comandos/importar.ts";
+import { formato } from "./comandos/formato.ts";
 import { normalizar } from "./comandos/normalizar.ts";
 import { baseline, diff, history, log, search, show, tree } from "./comandos/lectura.ts";
 import { pendiente, propuesta } from "./comandos/propuesta.ts";
@@ -45,6 +46,7 @@ export async function main(argv: string[]) {
       case "importar": return await importar(ctx);
       case "exportar": return await exportar(ctx);
       case "normalizar": return await normalizar(ctx);
+      case "formato": return await formato(ctx);
       case "baseline": return await baseline(ctx);
       case "log": return await log(ctx);
       case "serve": return await serve(ctx);
