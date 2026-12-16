@@ -153,3 +153,11 @@ Cada informe se arma como un modelo JSON desde la base (`src/servicios/informes.
 - En Q2 el comentario del admin no decía cuál de los dos ítems se mantenía; se interpretó que se mantienen 10.9 y 10.10.
 - SGM se regeneró con el esquema nuevo (10-nov-2026): un changeset con 140 nodos, cada uno con `clasificacion` y, en los 14 deseables, `puntaje` 10. Los totales salen de los datos: 106 indispensables y 14 deseables, 140 puntos. El proyecto declara esos dos atributos en su `proyecto.json`.
 - Los nodos fusionados por decisión del admin (10.9 con 13.20, 10.10 con 13.21, 12.10 con 13.23, 13.19 con 11.3) llevan una referencia por cada ítem del anexo en `fuentes`.
+- SGM y las demos se regeneraron con el esquema 4 (16-dic-2026). En SGM, cada ítem es una referencia a su fila del anexo normalizado (celda 2, la descripción) y la cita es el texto literal, no la transcripción anterior. Las preguntas y la nota nombran los ítems como referencias. Se repitieron las mismas decisiones del admin.
+
+## El JSON define las referencias; el sistema copia el texto (2026-11-10)
+
+- El agente trabaja solo sobre el Markdown normalizado y cita por número de línea: `referencias: {alias: {lineas:[desde,hasta], celda?, ref?, cita?}}`. El sistema copia el texto literal; si el agente da `cita` y no coincide, es un error. Tope de cita: 1200 caracteres.
+- Los nodos citan por alias (`fuentes: ["10.9"]`) y los textos aceptan tramos `["…", {"ref": alias}]`. Por dentro se guardan con la marca `⟦id⟧`; la API entrega esas marcas y la lista `referencias`, así que el visor no reconoce referencias con regex.
+- Esquema 4: tablas `referencias` y `propuesta_referencias` (append-only). `req formato` imprime el contrato vivo (JSON Schema y ejemplo) generado desde las constantes del validador.
+- **Por qué:** una sola regla en vez de dos regex duplicadas, y la cita siempre es el texto real del documento, no lo que el LLM recuerda.

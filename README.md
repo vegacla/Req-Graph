@@ -52,7 +52,7 @@ req exportar informe --desde alcance-v1 -p acme/tienda
 req exportar spec | trazabilidad | alcance alcance-v1 | csv
 req exportar alcance alcance-v1 --pdf       # además del Markdown, genera el HTML y el PDF
 
-req serve                                   # visor con selector de proyecto, http://localhost:3000
+req serve                                   # visor con selector de proyecto, http://localhost:8020
 ```
 
 Para saber qué proyecto usa un comando, `req` mira en este orden: `--db`, `REQ_DB`, `-p`/`--proyecto`, `REQ_PROYECTO`, un `req-graph.db` en la carpeta actual o sus padres, y el proyecto activo. `-p` acepta `cliente/proyecto` o solo `proyecto` si el nombre es único.
@@ -109,7 +109,7 @@ La CLI actúa como admin (`--como cliente` simula al cliente): es acceso local d
 Es una aplicación Vue 3 en `web/ui/`, compilada con [Vite+](https://viteplus.dev) (`vp`). El servidor solo sirve el resultado (`web/ui/dist/`), así que en ejecución no hay dependencias.
 
 ```bash
-bun run web:dev         # servidor de desarrollo (Vite+), con proxy a `req serve` en el puerto 3000
+bun run web:dev         # servidor de desarrollo (Vite+), con proxy a `req serve` en el puerto 8020
 bun run web:test        # pruebas del visor (Vitest, dentro de Vite+)
 bun run web:check       # lint y formato (Oxlint y Oxfmt)
 bun run web:typecheck   # tipos de los .vue (vue-tsc)
@@ -124,7 +124,7 @@ Cómo está armado (el plan completo, con lo que se decidió y por qué, está e
 - **Design tokens y temas.** `web/ui/tokens/tokens.json` es la fuente única y genera el CSS del tema claro, el oscuro y el automático (según el sistema). Los tests exigen los mismos tokens en ambos temas y contraste WCAG AA en 28 pares de colores.
 - **Diálogos y avisos propios.** Confirmaciones (`<dialog>` nativo), peticiones de texto y toasts reemplazan a `alert()`, `prompt()` y `confirm()`, que un test prohíbe.
 - **Galería.** Con `bun run web:dev`, `/gallery.html` muestra cada componente en claro y oscuro a la vez.
-- **Prueba de humo.** `REQ_SMOKE_URL=http://127.0.0.1:3000 bun run web:test` (con `req serve` en marcha) monta la aplicación contra el servidor real.
+- **Prueba de humo.** `REQ_SMOKE_URL=http://127.0.0.1:8020 bun run web:test` (con `req serve` en marcha) monta la aplicación contra el servidor real.
 
 ## Preferencias del visor
 
@@ -145,7 +145,7 @@ req usuario                                                            # lista
 - **Cliente:** ve el grafo de sus proyectos y, de las propuestas, solo las preguntas que el admin le dirigió. Su respuesta no es una decisión, y no ve las decisiones ni los comentarios internos.
 - **Credenciales:** contraseñas con argon2id (mínimo 10 caracteres) y sesiones en `workspace/.req/auth.db`, que git ignora. De cada sesión solo se guarda el hash del token, que va en una cookie `HttpOnly` y `SameSite=Strict` y dura 12 horas.
 - **Escritura:** los POST exigen token CSRF y origen propio, y el autor sale de la sesión. Tras 5 intentos fallidos seguidos se bloquea el acceso 10 minutos.
-- **Red:** el servidor escucha solo en `127.0.0.1`. Para abrirlo a otras personas ponlo detrás de un proxy con HTTPS; con `X-Forwarded-Proto: https` la cookie sale `Secure` y se envía HSTS. Con Caddy basta `visor.midominio.cl { reverse_proxy 127.0.0.1:3000 }`; con cloudflared, `cloudflared tunnel --url http://127.0.0.1:3000`. Crea los usuarios antes de exponerlo.
+- **Red:** el servidor escucha solo en `127.0.0.1`. Para abrirlo a otras personas ponlo detrás de un proxy con HTTPS; con `X-Forwarded-Proto: https` la cookie sale `Secure` y se envía HSTS. Con Caddy basta `visor.midominio.cl { reverse_proxy 127.0.0.1:8020 }`; con cloudflared, `cloudflared tunnel --url http://127.0.0.1:8020`. Crea los usuarios antes de exponerlo.
 
 ### Versionar el workspace en git
 
